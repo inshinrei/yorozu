@@ -3,7 +3,7 @@ import { PartialReadError } from "../errors"
 import { getDv } from "../_utils"
 
 export function uint8(readable: SyncReadable): number {
-    return readable.readSync(1)[0]
+    return _maybeRead(readable, 1)[0]
 }
 
 function _maybeRead(readable: SyncReadable | Uint8Array, size: number): Uint8Array {
@@ -41,27 +41,31 @@ export function uint24be(readable: SyncReadable | Uint8Array): number {
     return (b[0] << 16) | (b[1] << 8) | b[2]
 }
 
+function u32(b0: number, b1: number, b2: number, b3: number): number {
+    return (b0 | (b1 << 8) | (b2 << 16) | (b3 << 24)) >>> 0
+}
+
 export function uint32le(readable: SyncReadable | Uint8Array): number {
     let b = _maybeRead(readable, 4)
-    return b[0] | (b[1] << 8) | (b[2] << 16) | (b[3] << 24)
+    return u32(b[0], b[1], b[2], b[3])
 }
 
 export function uint32be(readable: SyncReadable | Uint8Array): number {
     let b = _maybeRead(readable, 4)
-    return (b[0] << 24) | (b[1] << 16) | (b[2] << 8) | b[3]
+    return u32(b[3], b[2], b[1], b[0])
 }
 
 export function uint64le(readable: SyncReadable | Uint8Array): bigint {
     let b = _maybeRead(readable, 8)
-    let lo = BigInt(b[0] | (b[1] << 8) | (b[2] << 16) | (b[3] << 24))
-    let hi = BigInt(b[4] | (b[5] << 8) | (b[6] << 16) | (b[7] << 24))
+    let lo = BigInt(u32(b[0], b[1], b[2], b[3]))
+    let hi = BigInt(u32(b[4], b[5], b[6], b[7]))
     return lo | (hi << 32n)
 }
 
 export function uint64be(readable: SyncReadable | Uint8Array): bigint {
     let b = _maybeRead(readable, 8)
-    let hi = BigInt((b[0] << 24) | (b[1] << 16) | (b[2] << 8) | b[3])
-    let lo = BigInt((b[4] << 24) | (b[5] << 16) | (b[6] << 8) | b[7])
+    let hi = BigInt(u32(b[3], b[2], b[1], b[0]))
+    let lo = BigInt(u32(b[7], b[6], b[5], b[4]))
     return (hi << 32n) | lo
 }
 

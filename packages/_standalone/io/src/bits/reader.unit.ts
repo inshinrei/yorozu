@@ -59,6 +59,23 @@ describe("BitReader", () => {
         expect(reader.isAligned).toBe(true)
     })
 
+    it("readBits leftover bits come from the high side of the remainder", () => {
+        mock = new MockSyncReadable(new Uint8Array([0b11100001]))
+        reader = new BitReader(mock)
+
+        expect(reader.readBits(3)).toBe(0b111)
+        expect(reader.readBits(3)).toBe(0b000)
+        expect(reader.readBits(2)).toBe(0b01)
+    })
+
+    it("readBitsBig leftover bitPosition is bits into the last byte", () => {
+        mock = new MockSyncReadable(new Uint8Array([0xff, 0xf0]))
+        reader = new BitReader(mock)
+
+        expect(reader.readBitsBig(12)).toBe(0xfffn)
+        expect(reader.bitPosition).toBe(4)
+    })
+
     it("readBits crossing byte boundary", () => {
         mock = new MockSyncReadable(new Uint8Array([0b11110000, 0b00001111]))
         reader = new BitReader(mock)
@@ -91,6 +108,15 @@ describe("BitReader", () => {
         reader.skipBits(5)
         expect(reader.bitPosition).toBe(5)
         expect(reader.readBits(3)).toBe(0b010)
+    })
+
+    it("skipBits that crosses a byte reads the next byte", () => {
+        mock = new MockSyncReadable(new Uint8Array([0b11100001, 0b10000000]))
+        reader = new BitReader(mock)
+
+        expect(reader.readBits(3)).toBe(0b111)
+        reader.skipBits(6)
+        expect(reader.readBits(7)).toBe(0)
     })
 
     it("readBits after skipBits", () => {

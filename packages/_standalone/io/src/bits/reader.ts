@@ -45,7 +45,7 @@ export class BitReader implements SyncReadable {
         if (this._currentBitIndex !== 0) {
             let bitsLeft = 8 - this._currentBitIndex
             if (size <= bitsLeft) {
-                result = this._currentByte & ((1 << size) - 1)
+                result = (this._currentByte >> (bitsLeft - size)) & ((1 << size) - 1)
                 this._currentBitIndex += size
                 if (this._currentBitIndex === 8) this._currentBitIndex = 0
                 return result
@@ -77,8 +77,8 @@ export class BitReader implements SyncReadable {
         if (this._currentBitIndex !== 0) {
             let bitsLeft = 8 - this._currentBitIndex
             if (size <= bitsLeft) {
-                result = BigInt(this._currentByte) & ((1n << BigInt(size)) - 1n)
-                this._currentBitIndex += Number(size)
+                result = (BigInt(this._currentByte) >> BigInt(bitsLeft - size)) & ((1n << BigInt(size)) - 1n)
+                this._currentBitIndex += size
                 if (this._currentBitIndex === 8) this._currentBitIndex = 0
                 return result
             }
@@ -99,7 +99,7 @@ export class BitReader implements SyncReadable {
 
         if (sizeBig > 0n) {
             this._currentByte = data[byteIdx]
-            this._currentBitIndex = size
+            this._currentBitIndex = Number(sizeBig)
             result = (result << sizeBig) | (BigInt(this._currentByte) >> (8n - sizeBig))
         }
 
@@ -107,18 +107,25 @@ export class BitReader implements SyncReadable {
     }
 
     skipBits(size: number): void {
-        if (size % 8 === 0) {
-            let buf = exactly(this._readable, size / 8)
-            this._currentByte = buf[buf.length - 1]
-            return
+        if (size <= 0) return
+        if (this._currentBitIndex !== 0) {
+            let bitsLeft = 8 - this._currentBitIndex
+            if (size < bitsLeft) {
+                this._currentBitIndex += size
+                return
+            }
+            size -= bitsLeft
+            this._currentBitIndex = 0
+            if (size === 0) return
         }
-
-        let bytesToRead = Math.ceil(size / 8)
-        if (this._currentBitIndex !== 0) bytesToRead -= 1
-        if (bytesToRead > 0) {
-            let buf = exactly(this._readable, bytesToRead)
-            this._currentByte = buf[bytesToRead - 1]
+        let fullBytes = Math.floor(size / 8)
+        if (fullBytes > 0) {
+            exactly(this._readable, fullBytes)
+            size -= fullBytes * 8
         }
-        this._currentBitIndex = (this._currentBitIndex + size) % 8
+        if (size > 0) {
+            this._currentByte = exactly(this._readable, 1)[0]
+            this._currentBitIndex = size
+        }
     }
 }
