@@ -189,6 +189,9 @@ abstract class NodeWebSocketServerBase<Connection> {
     abstract makeConnection(socket: WebSocket, request: IncomingMessage): Connection
 
     close(): void {
+        this._closed = true
+        this._waiter?.reject(new ListenerClosedError())
+        this._waiter = undefined
         this.server.close()
     }
 

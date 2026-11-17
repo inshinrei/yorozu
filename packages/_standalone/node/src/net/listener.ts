@@ -38,6 +38,7 @@ abstract class NodeListener<
     }
 
     close(): void {
+        this._closed = true
         this._waiter?.reject(new ListenerClosedError())
         this._waiter = undefined
         this.server.close()
