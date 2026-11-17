@@ -230,6 +230,51 @@ describe("createSqliteDriver", () => {
         await db.close()
     })
 
+    it("close waits for in-flight transact", async () => {
+        let driver = createSqliteDriver({ filename: ":memory:" })
+        let db = await driver.open(schema)
+        let order: string[] = []
+        let started!: () => void
+        let startedP = new Promise<void>((resolve) => {
+            started = resolve
+        })
+        let release!: () => void
+        let gate = new Promise<void>((resolve) => {
+            release = resolve
+        })
+        let txP = db.transact(["files"], "rw", async () => {
+            order.push("tx-start")
+            started()
+            await gate
+            order.push("tx-end")
+        })
+        await startedP
+        let closeP = db.close().then(() => {
+            order.push("closed")
+        })
+        await new Promise((r) => setTimeout(r, 20))
+        expect(order).toEqual(["tx-start"])
+        release()
+        await Promise.all([txP, closeP])
+        expect(order).toEqual(["tx-start", "tx-end", "closed"])
+    })
+
+    it("flush then throw in transact still returns the pre-tx batch row from get", async () => {
+        let driver = createSqliteDriver({ filename: ":memory:" })
+        let db = await driver.open(schema)
+        let col = db.collection<FileRow>("files")
+        let row = fileRow({ key: "a", storedAt: 1 })
+        await col.put(row, { flush: "batch" })
+        await expect(
+            db.transact(["files"], "rw", async (tx) => {
+                await tx.flush()
+                throw new Error("boom")
+            }),
+        ).rejects.toThrow("boom")
+        expect(await col.get("a")).toEqual(row)
+        await db.close()
+    })
+
     it("transact rolls back on throw", async () => {
         let driver = createSqliteDriver({ filename: ":memory:" })
         let db = await driver.open(schema)

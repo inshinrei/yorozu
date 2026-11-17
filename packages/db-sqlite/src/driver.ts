@@ -827,6 +827,7 @@ class SqliteDb implements Db {
         if (this._inTransact.getStore()) return Promise.reject(new Error("nested transact is not supported"))
         return this._lock.with(() =>
             this._inTransact.run(true, async () => {
+                let pendingSnap = this._snapshotPending()
                 this._handle.exec("BEGIN IMMEDIATE")
                 this._inSqlTx.value = true
                 this._txMode.value = mode
@@ -841,6 +842,7 @@ class SqliteDb implements Db {
                     } catch {
                         // not in a transaction
                     }
+                    this._restorePending(pendingSnap)
                     throw err
                 } finally {
                     this._inSqlTx.value = false
@@ -861,7 +863,12 @@ class SqliteDb implements Db {
         })
     }
 
-    async close(): Promise<void> {
+    close(): Promise<void> {
+        this._cancelIdle()
+        return this._lock.with(() => this._closeUnlocked())
+    }
+
+    protected async _closeUnlocked(): Promise<void> {
         this._cancelIdle()
         if (this._closed) return
         this._closed = true
@@ -871,6 +878,17 @@ class SqliteDb implements Db {
             this._handle.close()
             this._onClose()
         }
+    }
+
+    protected _snapshotPending(): Pending {
+        let snap: Pending = new Map()
+        for (let [name, rows] of this._pending) snap.set(name, new Map(rows))
+        return snap
+    }
+
+    protected _restorePending(snap: Pending): void {
+        this._pending.clear()
+        for (let [name, rows] of snap) this._pending.set(name, new Map(rows))
     }
 
     protected _pendingDistinct(): number {
