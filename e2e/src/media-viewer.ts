@@ -100,7 +100,7 @@ const paintHeader = (container: HTMLElement, api: MediaViewerChromeApi): (() => 
 }
 
 let viewer = createMediaViewer({ prefersReducedMotion })
-attachMediaViewer(viewer, document.body, { prefersReducedMotion })
+attachMediaViewer(viewer, document.body)
 
 let gallery = document.querySelector("#gallery")
 if (!(gallery instanceof HTMLElement)) {

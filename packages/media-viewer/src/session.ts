@@ -7,7 +7,7 @@ import {
 } from "./decode"
 import type {
     FilmstripItemSizes,
-    MediaViewer,
+    MediaViewerAttach,
     MediaViewerChromeSlots,
     MediaViewerItem,
     MediaViewerNavFrom,
@@ -29,9 +29,11 @@ export const DEFAULT_FILMSTRIP_OVERSCAN: number = 4
 
 export type {
     FilmstripItemSizes,
+    MediaFilmstripLayout,
     MediaFilmstripOpts,
     MediaKind,
     MediaViewer,
+    MediaViewerAttach,
     MediaViewerChrome,
     MediaViewerChromeApi,
     MediaViewerChromeSlots,
@@ -116,9 +118,10 @@ function toNeighbor(item: MediaViewerItem | undefined): MediaViewerNeighbor | nu
     return neighbor
 }
 
-export function createMediaViewer(opts?: MediaViewerSessionOpts): MediaViewer {
+export function createMediaViewer(opts?: MediaViewerSessionOpts): MediaViewerAttach {
     let alive = true
     let openFlag = false
+    let openGen = 0
     let items: MediaViewerItem[] = []
     let index = 0
     let origin: MediaViewerOrigin | null = null
@@ -212,6 +215,7 @@ export function createMediaViewer(opts?: MediaViewerSessionOpts): MediaViewer {
     function snapshot(): MediaViewerSnapshot {
         return {
             open: openFlag,
+            openGen,
             items: items.slice(),
             index,
             current: currentItem(),
@@ -222,6 +226,12 @@ export function createMediaViewer(opts?: MediaViewerSessionOpts): MediaViewer {
             ghost: openGhost,
             filmstrip: resolveFilmstrip(),
             filmstripMaxWidth,
+            filmstripLayout: {
+                virtualize: filmstripVirtualizeFlag,
+                sizes: { neighbor: filmstripSizes.neighbor, current: filmstripSizes.current },
+                explicitItemSize: filmstripExplicitItemSizeFlag,
+                overscan: filmstripOverscanValue,
+            },
         }
     }
 
@@ -250,6 +260,7 @@ export function createMediaViewer(opts?: MediaViewerSessionOpts): MediaViewer {
             filmstripMaxWidth = openOpts.filmstripMaxWidth.trim()
         }
         lastVisible = undefined
+        openGen += 1
         openFlag = true
         notify()
     }
@@ -374,26 +385,6 @@ export function createMediaViewer(opts?: MediaViewerSessionOpts): MediaViewer {
         notify()
     }
 
-    function filmstripVirtualize(): boolean {
-        return filmstripVirtualizeFlag
-    }
-
-    function filmstripItemSizePx(): number {
-        return filmstripSizes.current
-    }
-
-    function filmstripItemSizesGetter(): FilmstripItemSizes {
-        return { neighbor: filmstripSizes.neighbor, current: filmstripSizes.current }
-    }
-
-    function filmstripExplicitItemSize(): boolean {
-        return filmstripExplicitItemSizeFlag
-    }
-
-    function filmstripOverscan(): number {
-        return filmstripOverscanValue
-    }
-
     function filmstripThumbSrc(): ((item: MediaViewerItem) => string | null) | undefined {
         return filmstripThumbSrcFn
     }
@@ -470,11 +461,7 @@ export function createMediaViewer(opts?: MediaViewerSessionOpts): MediaViewer {
         goTo,
         setFilmstrip,
         setFilmstripMaxWidth,
-        filmstripVirtualize,
-        filmstripItemSizePx,
-        filmstripItemSizes: filmstripItemSizesGetter,
-        filmstripExplicitItemSize,
-        filmstripOverscan,
+        reducedMotion,
         filmstripThumbSrc,
         chrome,
         lastNav,

@@ -222,8 +222,10 @@ describe("attachMediaViewer", () => {
     })
 
     it("centers with smooth behavior when reduced motion is on after open", () => {
+        viewer.destroy()
+        viewer = createMediaViewer({ prefersReducedMotion: () => true, onIndexChange })
         stop?.()
-        stop = attachMediaViewer(viewer, root, { prefersReducedMotion: () => true })
+        stop = attachMediaViewer(viewer, root)
         let scrollTo = vi.fn()
         HTMLElement.prototype.scrollTo = scrollTo
         let layoutBox = {
@@ -1026,8 +1028,6 @@ describe("attachMediaViewer", () => {
 
     it("commit paint keeps interpolating leftover offset instead of snapping to rest", () => {
         vi.useFakeTimers({ toFake: ["performance", "requestAnimationFrame"] })
-        stop?.()
-        stop = attachMediaViewer(viewer, root, { prefersReducedMotion: () => false })
         viewer.open({
             items: [imgAspect("a", 16, 9), imgAspect("b", 1, 1), imgAspect("c", 16, 9)],
             index: 1,
@@ -1102,8 +1102,10 @@ describe("attachMediaViewer", () => {
 
     it("reduced-motion live swipe fattens incoming thumb before index changes", () => {
         vi.useFakeTimers({ toFake: ["performance", "requestAnimationFrame"] })
+        viewer.destroy()
+        viewer = createMediaViewer({ prefersReducedMotion: () => true, onIndexChange })
         stop?.()
-        stop = attachMediaViewer(viewer, root, { prefersReducedMotion: () => true })
+        stop = attachMediaViewer(viewer, root)
         viewer.open({
             items: [imgAspect("a", 16, 9), imgAspect("b", 1, 1), imgAspect("c", 16, 9)],
             index: 1,
@@ -1124,8 +1126,10 @@ describe("attachMediaViewer", () => {
 
     it("reduced-motion commit lands rest scrollLeft not leftover pair-center", async () => {
         vi.useFakeTimers({ toFake: ["performance", "requestAnimationFrame"] })
+        viewer.destroy()
+        viewer = createMediaViewer({ prefersReducedMotion: () => true, onIndexChange })
         stop?.()
-        stop = attachMediaViewer(viewer, root, { prefersReducedMotion: () => true })
+        stop = attachMediaViewer(viewer, root)
         viewer.open({
             items: [imgAspect("a", 16, 9), imgAspect("b", 1, 1), imgAspect("c", 16, 9)],
             index: 1,

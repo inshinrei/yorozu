@@ -63,7 +63,6 @@ function boot(): void {
     let viewer = createMediaViewer({ prefersReducedMotion: reducedMotion })
     attachMediaViewer(viewer, document.body, {
         getHistoryClipRoot: () => scroller,
-        prefersReducedMotion: reducedMotion,
     })
 
     function stripWidth(): string {

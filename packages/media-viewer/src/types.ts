@@ -65,6 +65,13 @@ export type MediaFilmstripOpts = {
     overscan?: number
 }
 
+export type MediaFilmstripLayout = {
+    virtualize: boolean
+    sizes: FilmstripItemSizes
+    explicitItemSize: boolean
+    overscan: number
+}
+
 export type MediaViewerOpenOpts = {
     items: readonly MediaViewerItem[]
     index?: number
@@ -82,6 +89,7 @@ export type MediaViewerOpenOpts = {
 
 export type MediaViewerSnapshot = {
     open: boolean
+    openGen: number
     items: readonly MediaViewerItem[]
     index: number
     current: MediaViewerItem | null
@@ -92,6 +100,7 @@ export type MediaViewerSnapshot = {
     ghost: boolean
     filmstrip: boolean
     filmstripMaxWidth: string
+    filmstripLayout: MediaFilmstripLayout
 }
 
 export type MediaVisibleIds = {
@@ -124,21 +133,20 @@ export type MediaViewer = {
     goTo: (index: number) => void
     setFilmstrip: (on: boolean) => void
     setFilmstripMaxWidth: (width: string) => void
-    filmstripVirtualize: () => boolean
-    filmstripItemSizePx: () => number
-    filmstripItemSizes: () => FilmstripItemSizes
-    filmstripExplicitItemSize: () => boolean
-    filmstripOverscan: () => number
-    filmstripThumbSrc: () => ((item: MediaViewerItem) => string | null) | undefined
-    chrome: () => MediaViewerChromeSlots | null
+    reducedMotion: () => boolean
     lastNav: () => MediaViewerNavFrom | null
     wantsGhost: (kind: "open" | "close") => boolean
     subscribe: (listener: () => void) => () => void
     snapshot: () => MediaViewerSnapshot
+    isGesturing: () => boolean
+    destroy: () => void
+}
+
+export type MediaViewerAttach = MediaViewer & {
+    filmstripThumbSrc: () => ((item: MediaViewerItem) => string | null) | undefined
+    chrome: () => MediaViewerChromeSlots | null
     decodeFn: () => ((req: MediaDecodeRequest) => Promise<CanvasImageSource | null>) | undefined
     decodeBudget: () => MediaDecodeBudget
-    isGesturing: () => boolean
     setGesturing: (on: boolean) => void
     notifyVisible: (ids: MediaVisibleIds) => void
-    destroy: () => void
 }

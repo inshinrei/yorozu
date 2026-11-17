@@ -1,7 +1,7 @@
 import { vi, type Mock } from "vitest"
 import { attachMediaViewer } from "./index"
 import { MEDIA_GHOST_ANIMATING_CLASS, MEDIA_GHOST_HANDOFF_CLASS } from "../ghost"
-import { createMediaViewer, type MediaViewer } from "../session"
+import { createMediaViewer, type MediaViewerAttach } from "../session"
 import type { MediaViewerItem, MediaViewerOrigin, MediaViewerSessionOpts } from "../types"
 
 export type IndexChangeFn = NonNullable<MediaViewerSessionOpts["onIndexChange"]>
@@ -92,7 +92,7 @@ export const origin: MediaViewerOrigin = {
 }
 
 export type AttachTestMount = {
-    viewer: MediaViewer
+    viewer: MediaViewerAttach
     root: HTMLElement
     stop: (() => void) | undefined
     animate: ReturnType<typeof vi.fn>

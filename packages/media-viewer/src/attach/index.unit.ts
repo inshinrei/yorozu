@@ -43,6 +43,21 @@ describe("attachMediaViewer", () => {
         teardownAttach({ viewer, root, stop, animate, onIndexChange })
     })
 
+    it("does not wrap viewer.open", () => {
+        let session = createMediaViewer()
+        let open = session.open
+        let host = document.createElement("div")
+        document.body.append(host)
+        let detach = attachMediaViewer(session, host)
+        try {
+            expect(session.open).toBe(open)
+        } finally {
+            detach()
+            session.destroy()
+            host.remove()
+        }
+    })
+
     it("detach removes overlay and stops keys", () => {
         viewer.open({ items: [img("a"), img("b")], index: 0 })
         expect(root.querySelector("[data-yorozu-media-viewer]")).toBeTruthy()

@@ -1,5 +1,5 @@
 import { applyCanvasImageSource, type MediaDecodePort, type MediaDecodeRole } from "../decode"
-import type { MediaViewer, MediaViewerItem, MediaViewerNeighbor, MediaViewerSnapshot } from "../types"
+import type { MediaViewerAttach, MediaViewerItem, MediaViewerNeighbor, MediaViewerSnapshot } from "../types"
 import { isZoomable } from "./css"
 
 export type AttachPanes = {
@@ -9,7 +9,7 @@ export type AttachPanes = {
 
 export function createPanes(opts: {
     getStrip: () => HTMLElement | null
-    viewer: MediaViewer
+    viewer: MediaViewerAttach
     decodePort: MediaDecodePort
     isDetached: () => boolean
     reducedMotion: () => boolean

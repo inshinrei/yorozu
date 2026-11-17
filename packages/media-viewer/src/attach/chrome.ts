@@ -1,5 +1,5 @@
 import { bindMediaViewerKeys } from "../keyboard"
-import type { MediaViewer, MediaViewerChrome, MediaViewerChromeApi, MediaViewerSnapshot } from "../types"
+import type { MediaViewerAttach, MediaViewerChrome, MediaViewerChromeApi, MediaViewerSnapshot } from "../types"
 import type { MediaImageZoom } from "../zoom-controller"
 import { isZoomable } from "./css"
 
@@ -17,7 +17,7 @@ export function createChrome(opts: {
     getHeader: () => HTMLElement | null
     getFooter: () => HTMLElement | null
     getChromeEl: () => HTMLElement | null
-    viewer: MediaViewer
+    viewer: MediaViewerAttach
     zoom: MediaImageZoom
     requestClose: (closeOpts?: { ghost?: boolean }) => void
     forceClose: () => void
@@ -26,7 +26,6 @@ export function createChrome(opts: {
 }): AttachChrome {
     let mounted: { header?: MediaViewerChrome; footer?: MediaViewerChrome; overlay?: MediaViewerChrome } = {}
     let unmounts: { header?: () => void; footer?: () => void; overlay?: () => void } = {}
-    // Zoom lives for attach; chrome remounts each open. Track overlay-scoped unsubs.
     let chromeZoomUnsubs: (() => void)[] = []
     let unbind: (() => void) | null = null
 

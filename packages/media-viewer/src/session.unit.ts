@@ -9,7 +9,7 @@ import {
     DEFAULT_FILMSTRIP_OVERSCAN,
     filmstripItemSizes,
     MEDIA_FILMSTRIP_MAX_WIDTH_DEFAULT,
-    type MediaViewer,
+    type MediaViewerAttach,
     type MediaViewerItem,
     type MediaVisibleIds,
 } from "./session"
@@ -24,7 +24,7 @@ function img(id: string, src: string | null = `${id}.jpg`): MediaViewerItem {
 }
 
 describe("createMediaViewer", () => {
-    let viewer: MediaViewer | undefined
+    let viewer: MediaViewerAttach | undefined
     let onClose: Mock<CloseFn>
     let onIndexChange: Mock<IndexChangeFn>
     let onRequestOlder: Mock<RequestFn>
@@ -47,6 +47,7 @@ describe("createMediaViewer", () => {
         let snap = viewer!.snapshot()
         expect(snap).toEqual({
             open: false,
+            openGen: 0,
             items: [],
             index: 0,
             current: null,
@@ -57,12 +58,43 @@ describe("createMediaViewer", () => {
             ghost: false,
             filmstrip: false,
             filmstripMaxWidth: MEDIA_FILMSTRIP_MAX_WIDTH_DEFAULT,
+            filmstripLayout: {
+                virtualize: false,
+                sizes: { neighbor: DEFAULT_FILMSTRIP_ITEM_SIZE_PX, current: DEFAULT_FILMSTRIP_ITEM_SIZE_PX },
+                explicitItemSize: false,
+                overscan: DEFAULT_FILMSTRIP_OVERSCAN,
+            },
         })
         expect(MEDIA_FILMSTRIP_MAX_WIDTH_DEFAULT).toBe("36%")
         expect(viewer!.snapshot()).not.toBe(viewer!.snapshot())
         expect(viewer!.chrome()).toBeNull()
         expect(viewer!.lastNav()).toBeNull()
         expect(viewer!.wantsGhost("open")).toBe(false)
+        expect(typeof viewer!.reducedMotion).toBe("function")
+        expect(viewer!.reducedMotion()).toBe(false)
+    })
+
+    it("open bumps openGen and close keeps it", () => {
+        expect(viewer!.snapshot().openGen).toBe(0)
+        viewer!.open({ items: [img("a")] })
+        expect(viewer!.snapshot().openGen).toBe(1)
+        viewer!.close()
+        expect(viewer!.snapshot().open).toBe(false)
+        expect(viewer!.snapshot().openGen).toBe(1)
+        viewer!.open({ items: [img("b")] })
+        expect(viewer!.snapshot().openGen).toBe(2)
+        expect(viewer!.snapshot().current?.id).toBe("b")
+    })
+
+    it("reducedMotion is true only when prefersReducedMotion returns true", () => {
+        expect(typeof viewer!.reducedMotion).toBe("function")
+        expect(viewer!.reducedMotion()).toBe(false)
+        let reduced = createMediaViewer({ prefersReducedMotion: () => true })
+        expect(reduced.reducedMotion()).toBe(true)
+        reduced.destroy()
+        let off = createMediaViewer({ prefersReducedMotion: () => false })
+        expect(off.reducedMotion()).toBe(false)
+        off.destroy()
     })
 
     it("open copies items, clamps index, derives neighbors", () => {
@@ -368,35 +400,40 @@ describe("createMediaViewer", () => {
             filmstripThumbSrc: srcOf,
         })
         expect(viewer!.snapshot().filmstrip).toBe(true)
-        expect(viewer!.filmstripVirtualize()).toBe(true)
-        expect(viewer!.filmstripItemSizePx()).toBe(40)
+        expect(viewer!.snapshot().filmstripLayout).toEqual({
+            virtualize: true,
+            sizes: { neighbor: 40, current: 40 },
+            explicitItemSize: true,
+            overscan: 2,
+        })
         expect(viewer!.filmstripThumbSrc()?.(img("a"))).toBe("thumb:a")
     })
 
     it("virtualize without itemSizePx uses mixed default pitches; number stays uniform", () => {
         viewer!.open({ items: [img("a"), img("b")], filmstrip: { virtualize: true } })
-        expect(viewer!.filmstripVirtualize()).toBe(true)
-        expect(viewer!.filmstripItemSizes()).toEqual(filmstripItemSizes())
-        expect(viewer!.filmstripItemSizePx()).toBe(filmstripItemSizes().current)
+        expect(viewer!.snapshot().filmstripLayout.virtualize).toBe(true)
+        expect(viewer!.snapshot().filmstripLayout.sizes).toEqual(filmstripItemSizes())
+        expect(viewer!.snapshot().filmstripLayout.explicitItemSize).toBe(false)
         viewer!.open({ items: [img("a"), img("b")], filmstrip: { virtualize: true, itemSizePx: 40 } })
-        expect(viewer!.filmstripItemSizes()).toEqual({ neighbor: 40, current: 40 })
-        expect(viewer!.filmstripItemSizePx()).toBe(40)
+        expect(viewer!.snapshot().filmstripLayout.sizes).toEqual({ neighbor: 40, current: 40 })
         viewer!.open({
             items: [img("a"), img("b")],
             filmstrip: { virtualize: true, itemSizePx: { neighbor: 20, current: 30 } },
         })
-        expect(viewer!.filmstripItemSizes()).toEqual({ neighbor: 20, current: 30 })
-        expect(viewer!.filmstripItemSizePx()).toBe(30)
+        expect(viewer!.snapshot().filmstripLayout.sizes).toEqual({ neighbor: 20, current: 30 })
         viewer!.open({
             items: [img("a"), img("b")],
             filmstrip: { virtualize: true, itemSizePx: { neighbor: 0, current: Number.NaN } },
         })
-        expect(viewer!.filmstripItemSizes()).toEqual(filmstripItemSizes())
+        expect(viewer!.snapshot().filmstripLayout.sizes).toEqual(filmstripItemSizes())
         viewer!.open({
             items: [img("a"), img("b")],
             filmstrip: { virtualize: true, itemSizePx: { neighbor: 20, current: -1 } },
         })
-        expect(viewer!.filmstripItemSizes()).toEqual({ neighbor: 20, current: filmstripItemSizes().current })
+        expect(viewer!.snapshot().filmstripLayout.sizes).toEqual({
+            neighbor: 20,
+            current: filmstripItemSizes().current,
+        })
     })
 
     it("filmstrip default pitches use cap 160 and current gap 8", () => {
@@ -411,52 +448,55 @@ describe("createMediaViewer", () => {
     })
 
     it("filmstripExplicitItemSize is true only for a valid itemSizePx", () => {
-        expect(viewer!.filmstripExplicitItemSize()).toBe(false)
+        expect(viewer!.snapshot().filmstripLayout.explicitItemSize).toBe(false)
         viewer!.open({ items: [img("a"), img("b")], filmstrip: { virtualize: true } })
-        expect(viewer!.filmstripExplicitItemSize()).toBe(false)
+        expect(viewer!.snapshot().filmstripLayout.explicitItemSize).toBe(false)
         viewer!.open({ items: [img("a"), img("b")], filmstrip: { virtualize: true, itemSizePx: 40 } })
-        expect(viewer!.filmstripExplicitItemSize()).toBe(true)
+        expect(viewer!.snapshot().filmstripLayout.explicitItemSize).toBe(true)
         viewer!.open({
             items: [img("a"), img("b")],
             filmstrip: { virtualize: true, itemSizePx: { neighbor: 20, current: 30 } },
         })
-        expect(viewer!.filmstripExplicitItemSize()).toBe(true)
+        expect(viewer!.snapshot().filmstripLayout.explicitItemSize).toBe(true)
         viewer!.open({
             items: [img("a"), img("b")],
             filmstrip: { virtualize: true, itemSizePx: { neighbor: 0, current: Number.NaN } },
         })
-        expect(viewer!.filmstripExplicitItemSize()).toBe(false)
+        expect(viewer!.snapshot().filmstripLayout.explicitItemSize).toBe(false)
         viewer!.open({ items: [img("a"), img("b")], filmstrip: true })
-        expect(viewer!.filmstripExplicitItemSize()).toBe(false)
+        expect(viewer!.snapshot().filmstripLayout.explicitItemSize).toBe(false)
     })
 
     it("filmstrip object defaults and boolean paths do not virtualize", () => {
-        expect(viewer!.filmstripVirtualize()).toBe(false)
-        expect(viewer!.filmstripItemSizePx()).toBe(DEFAULT_FILMSTRIP_ITEM_SIZE_PX)
-        expect(viewer!.filmstripOverscan()).toBe(DEFAULT_FILMSTRIP_OVERSCAN)
+        expect(viewer!.snapshot().filmstripLayout).toEqual({
+            virtualize: false,
+            sizes: { neighbor: DEFAULT_FILMSTRIP_ITEM_SIZE_PX, current: DEFAULT_FILMSTRIP_ITEM_SIZE_PX },
+            explicitItemSize: false,
+            overscan: DEFAULT_FILMSTRIP_OVERSCAN,
+        })
         expect(viewer!.filmstripThumbSrc()).toBeUndefined()
         viewer!.open({ items: [img("a"), img("b")] })
         expect(viewer!.snapshot().filmstrip).toBe(true)
-        expect(viewer!.filmstripVirtualize()).toBe(false)
-        expect(viewer!.filmstripItemSizePx()).toBe(DEFAULT_FILMSTRIP_ITEM_SIZE_PX)
-        expect(viewer!.filmstripOverscan()).toBe(DEFAULT_FILMSTRIP_OVERSCAN)
+        expect(viewer!.snapshot().filmstripLayout.virtualize).toBe(false)
+        expect(viewer!.snapshot().filmstripLayout.sizes.current).toBe(DEFAULT_FILMSTRIP_ITEM_SIZE_PX)
+        expect(viewer!.snapshot().filmstripLayout.overscan).toBe(DEFAULT_FILMSTRIP_OVERSCAN)
         viewer!.open({ items: [img("a"), img("b")], filmstrip: { itemSizePx: 32, overscan: 1 } })
         expect(viewer!.snapshot().filmstrip).toBe(true)
-        expect(viewer!.filmstripVirtualize()).toBe(false)
-        expect(viewer!.filmstripItemSizePx()).toBe(32)
-        expect(viewer!.filmstripOverscan()).toBe(1)
+        expect(viewer!.snapshot().filmstripLayout.virtualize).toBe(false)
+        expect(viewer!.snapshot().filmstripLayout.sizes.current).toBe(32)
+        expect(viewer!.snapshot().filmstripLayout.overscan).toBe(1)
         viewer!.open({ items: [img("a"), img("b")], filmstrip: false })
         expect(viewer!.snapshot().filmstrip).toBe(false)
-        expect(viewer!.filmstripVirtualize()).toBe(false)
+        expect(viewer!.snapshot().filmstripLayout.virtualize).toBe(false)
         viewer!.open({
             items: [img("a"), img("b")],
             filmstrip: { virtualize: true, itemSizePx: 40, overscan: 2 },
         })
-        expect(viewer!.filmstripVirtualize()).toBe(true)
-        expect(viewer!.filmstripOverscan()).toBe(2)
+        expect(viewer!.snapshot().filmstripLayout.virtualize).toBe(true)
+        expect(viewer!.snapshot().filmstripLayout.overscan).toBe(2)
         viewer!.open({ items: [img("a"), img("b")], filmstrip: true })
-        expect(viewer!.filmstripVirtualize()).toBe(false)
-        expect(viewer!.filmstripItemSizePx()).toBe(DEFAULT_FILMSTRIP_ITEM_SIZE_PX)
+        expect(viewer!.snapshot().filmstripLayout.virtualize).toBe(false)
+        expect(viewer!.snapshot().filmstripLayout.sizes.current).toBe(DEFAULT_FILMSTRIP_ITEM_SIZE_PX)
         expect(viewer!.filmstripThumbSrc()).toBeUndefined()
     })
 

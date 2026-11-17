@@ -249,9 +249,21 @@ describe("attachMediaViewer", () => {
         expect(root.querySelector('[data-side="newer"] [data-yorozu-media-loading]')).toBeNull()
     })
 
-    it("gif paints img stage, does not zoom, and uses poster when motion is reduced", () => {
+    it("gif uses poster when session prefersReducedMotion is true", () => {
+        viewer.destroy()
+        viewer = createMediaViewer({ prefersReducedMotion: () => true, onIndexChange })
         stop?.()
-        stop = attachMediaViewer(viewer, root, { prefersReducedMotion: () => true })
+        stop = attachMediaViewer(viewer, root)
+        viewer.open({ items: [{ id: "g", kind: "gif", src: "g.gif", poster: "g.jpg" }] })
+        let stage = root.querySelector("[data-yorozu-media-stage]") as HTMLImageElement
+        expect(stage.getAttribute("src")).toBe("g.jpg")
+    })
+
+    it("gif paints img stage, does not zoom, and uses poster when motion is reduced", () => {
+        viewer.destroy()
+        viewer = createMediaViewer({ prefersReducedMotion: () => true, onIndexChange })
+        stop?.()
+        stop = attachMediaViewer(viewer, root)
         let api: MediaViewerChromeApi | undefined
         viewer.open({
             items: [{ id: "g", kind: "gif", src: "g.gif", poster: "g.jpg" }],
@@ -288,8 +300,10 @@ describe("attachMediaViewer", () => {
         viewer.open({ items: [{ id: "g", kind: "gif", src: "g.gif" }] })
         expect(root.querySelector("[data-yorozu-media-zoom]")).toBeNull()
         expect(root.querySelector("[data-yorozu-media-stage]")?.tagName).toBe("IMG")
+        viewer.destroy()
+        viewer = createMediaViewer({ prefersReducedMotion: () => true, onIndexChange })
         stop?.()
-        stop = attachMediaViewer(viewer, root, { prefersReducedMotion: () => true })
+        stop = attachMediaViewer(viewer, root)
         viewer.open({ items: [{ id: "g", kind: "gif", src: "g.gif" }] })
         let stage = root.querySelector("[data-yorozu-media-stage]") as HTMLImageElement
         expect(stage.tagName).toBe("IMG")
@@ -339,9 +353,9 @@ describe("attachMediaViewer", () => {
         decoded.src = "blob:gif-poster"
         let decode = vi.fn<DecodeFn>(async () => decoded)
         viewer.destroy()
-        viewer = createMediaViewer({ decode, onIndexChange })
+        viewer = createMediaViewer({ decode, onIndexChange, prefersReducedMotion: () => true })
         stop?.()
-        stop = attachMediaViewer(viewer, root, { prefersReducedMotion: () => true })
+        stop = attachMediaViewer(viewer, root)
         viewer.open({ items: [{ id: "g", kind: "gif", src: "g.gif", poster: "g.jpg" }] })
         await vi.waitFor(() => {
             expect(root.querySelector("[data-yorozu-media-stage]")).toBe(decoded)
@@ -351,9 +365,11 @@ describe("attachMediaViewer", () => {
     })
 
     it("gif with poster remounts to poster when prefersReducedMotion flips to true", () => {
-        stop?.()
         let rm = false
-        stop = attachMediaViewer(viewer, root, { prefersReducedMotion: () => rm })
+        viewer.destroy()
+        viewer = createMediaViewer({ prefersReducedMotion: () => rm, onIndexChange })
+        stop?.()
+        stop = attachMediaViewer(viewer, root)
         let gif: MediaViewerItem = { id: "g", kind: "gif", src: "g.gif", poster: "g.jpg" }
         viewer.open({ items: [gif] })
         let stage = root.querySelector("[data-yorozu-media-stage]") as HTMLImageElement

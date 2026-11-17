@@ -10,6 +10,7 @@ export {
 } from "./session"
 export type {
     FilmstripItemSizes,
+    MediaFilmstripLayout,
     MediaFilmstripOpts,
     MediaKind,
     MediaViewer,
@@ -57,8 +58,6 @@ export {
     mediaSwipeParallaxTransformStyle,
 } from "./swipe"
 export type { MediaSwipeAxis, MediaSwipeCommit, CommitSwipeArgs } from "./swipe"
-export { createMediaSwipe } from "./swipe-controller"
-export type { MediaSwipe, MediaSwipeCallbacks } from "./swipe-controller"
 export {
     MEDIA_MIN_SCALE,
     MEDIA_MAX_ZOOM_FACTOR,
@@ -97,8 +96,7 @@ export {
     zoomStatesNearlyEqual,
 } from "./zoom"
 export type { MediaPoint, MediaZoomState, MediaZoomVelocity, MediaZoomSample } from "./zoom"
-export { createMediaImageZoom } from "./zoom-controller"
-export type { MediaImageZoom } from "./zoom-controller"
+
 export { stageContentSize, fitContain } from "./layout"
 export { MEDIA_ORIGIN_ATTR, mediaOriginSelector, queryMediaOriginEl, captureOriginFromDom } from "./origin"
 export {
@@ -110,18 +108,10 @@ export {
     MEDIA_GHOST_CLOSE_EASING,
     MEDIA_GHOST_END_MS,
     DEFAULT_MEDIA_INSETS,
-    createMediaGhost,
     computeStageFitRectFromElement,
 } from "./ghost"
 export type { MediaGhostHandle, MediaGhost } from "./ghost"
-export {
-    MEDIA_OPEN_MS,
-    MEDIA_CLOSE_MS,
-    MEDIA_CHROME_MS,
-    MEDIA_CHROME_CLOSE_MS,
-    MEDIA_SWITCH_MS,
-    createMediaShell,
-} from "./shell"
+export { MEDIA_OPEN_MS, MEDIA_CLOSE_MS, MEDIA_CHROME_MS, MEDIA_CHROME_CLOSE_MS, MEDIA_SWITCH_MS } from "./shell"
 export type { MediaOpenClosePhase, MediaSwitchDirection, MediaShell } from "./shell"
 export { bindMediaViewerKeys } from "./keyboard"
 export type { MediaViewerKeyHandlers } from "./keyboard"

@@ -20,7 +20,7 @@ import {
     DEFAULT_FILMSTRIP_THUMB_HEIGHT_PX,
 } from "../session"
 import type { MediaSwipe } from "../swipe-controller"
-import type { MediaViewer, MediaViewerItem, MediaViewerSnapshot } from "../types"
+import type { MediaFilmstripLayout, MediaViewerAttach, MediaViewerItem, MediaViewerSnapshot } from "../types"
 import { rootFontSizePx, tokenLengthPx, viewportFallback, type FilmstripMetrics } from "./css"
 
 export type FilmstripMorph = {
@@ -44,7 +44,7 @@ export function createFilmstripDom(opts: {
     getOverlay: () => HTMLElement | null
     getViewport: () => HTMLElement | null
     getAbortSignal: () => AbortSignal | null
-    viewer: MediaViewer
+    viewer: MediaViewerAttach
     swipe: MediaSwipe
     decodePort: MediaDecodePort
     isDetached: () => boolean
@@ -68,9 +68,13 @@ export function createFilmstripDom(opts: {
     let filmstripResizeObserver: ResizeObserver | null = null
     let thumbDecodeKeys = new WeakMap<HTMLElement, string>()
 
+    function layout(snap?: MediaViewerSnapshot): MediaFilmstripLayout {
+        return (snap ?? opts.viewer.snapshot()).filmstripLayout
+    }
+
     function paintedThumbIds(snap: MediaViewerSnapshot): string[] {
         if (!snap.filmstrip) return []
-        if (opts.viewer.filmstripVirtualize()) return filmstripList?.viewportIds() ?? []
+        if (layout(snap).virtualize) return filmstripList?.viewportIds() ?? []
         return snap.items.map((item) => item.id)
     }
 
@@ -274,7 +278,6 @@ export function createFilmstripDom(opts: {
             !opts.swipe.dismissing() &&
             (opts.swipe.gesturing() || opts.swipe.settling()) &&
             opts.swipe.axis() !== "vertical" &&
-            // settleTo(0, 0) clears axis to "none" at hop start; keep morphing leftover offsetX.
             (opts.swipe.axis() === "horizontal" || opts.swipe.settling())
         ) {
             let offsetX = opts.swipe.offsetX()
@@ -296,8 +299,9 @@ export function createFilmstripDom(opts: {
         morph: { neighborIndex: number | null },
         metrics: FilmstripMetrics,
     ): { neighborWidth: number; currentWidth: number; incomingWidth: number } {
-        if (opts.viewer.filmstripExplicitItemSize()) {
-            let live = opts.viewer.filmstripItemSizes()
+        let strip = layout(snap)
+        if (strip.explicitItemSize) {
+            let live = strip.sizes
             return { neighborWidth: live.neighbor, currentWidth: live.current, incomingWidth: live.current }
         }
         return {
@@ -349,8 +353,7 @@ export function createFilmstripDom(opts: {
         morph: { progress: number; neighborIndex: number | null },
         metrics: FilmstripMetrics,
     ): number {
-        // Host itemSizePx is already pitch (gap included). Interpolate those pitches; do not add gapAfter.
-        if (opts.viewer.filmstripExplicitItemSize()) {
+        if (layout(snap).explicitItemSize) {
             return filmstripWidthAt(index, snap, morph, metrics)
         }
         let width = filmstripWidthAt(index, snap, morph, metrics)
@@ -371,7 +374,7 @@ export function createFilmstripDom(opts: {
         morph: { progress: number; neighborIndex: number | null },
         metrics: FilmstripMetrics,
     ): number {
-        if (opts.viewer.filmstripVirtualize() && filmstripList != null) {
+        if (layout(snap).virtualize && filmstripList != null) {
             return filmstripList.rowTop(index) + filmstripWidthAt(index, snap, morph, metrics) / 2
         }
         let top = 0
@@ -394,7 +397,7 @@ export function createFilmstripDom(opts: {
         morph: { progress: number; neighborIndex: number | null },
         metrics: FilmstripMetrics,
     ): number {
-        if (opts.viewer.filmstripVirtualize() && filmstripList != null) return filmstripList.totalSize()
+        if (layout(snap).virtualize && filmstripList != null) return filmstripList.totalSize()
         return filmstripInFlowTotalSize(snap, morph, metrics)
     }
 
@@ -420,7 +423,6 @@ export function createFilmstripDom(opts: {
                 filmstripPitchAt(lastIndex, snap, morph, metrics) - filmstripWidthAt(lastIndex, snap, morph, metrics),
             )
         }
-        // Last pitch includes gap after the last thumb; clamp uses the last thumb's trailing edge.
         let totalSize = Math.max(0, contentSize - trailing)
         if (!overflows || snap.items.length === 0) {
             return { viewportWidth, totalSize, overflows, startPad: 0, endPad: 0 }
@@ -461,7 +463,7 @@ export function createFilmstripDom(opts: {
         let morph = filmstripMorph(snap)
         if (morph.live) filmstripEl.setAttribute("data-filmstrip-motion", "swipe")
         else stampFilmstripMotion()
-        if (opts.viewer.filmstripVirtualize() && filmstripList != null) {
+        if (layout(snap).virtualize && filmstripList != null) {
             if (morph.neighborIndex != null) {
                 let ids = filmstripList.viewportIds() ?? []
                 let from = filmstripList.fromOffset()
@@ -522,7 +524,7 @@ export function createFilmstripDom(opts: {
             endPad: geo.endPad,
         })
         filmstripEl.scrollLeft = left
-        if (opts.viewer.filmstripVirtualize()) syncFilmstripScroll(left)
+        if (layout(snap).virtualize) syncFilmstripScroll(left)
     }
 
     function stampFilmstripOverflow(): void {
@@ -558,7 +560,7 @@ export function createFilmstripDom(opts: {
             if (opts.isDetached() || !filmstripEl) return
             let strip = filmstripEl
             withFilmstripMetrics(() => {
-                if (opts.viewer.filmstripVirtualize() && filmstripList != null) {
+                if (layout().virtualize && filmstripList != null) {
                     applyFilmstripFitSlice(filmstripList, opts.viewer.snapshot())
                     let track = strip.querySelector('[role="list"]') as HTMLElement | null
                     if (track) rebuildVirtualThumbs(track, opts.viewer.snapshot())
@@ -589,8 +591,8 @@ export function createFilmstripDom(opts: {
     }
 
     function filmstripSlice(viewportWidth: number): number {
-        let itemSizePx = opts.viewer.filmstripItemSizePx()
-        let overscan = opts.viewer.filmstripOverscan()
+        let itemSizePx = layout().sizes.current
+        let overscan = layout().overscan
         return listSliceForViewport(viewportWidth, itemSizePx, {
             overscanRows: overscan,
             min: Math.max(4, overscan + 2),
@@ -631,7 +633,7 @@ export function createFilmstripDom(opts: {
     }
 
     function ensureFilmstripList(): VirtualList<string> {
-        let sizes = opts.viewer.filmstripItemSizes()
+        let sizes = layout().sizes
         if (
             filmstripList &&
             filmstripListNeighborSize === sizes.neighbor &&
@@ -650,7 +652,6 @@ export function createFilmstripDom(opts: {
             },
             listSlice: filmstripSlice(filmstripEl?.clientWidth ?? 0),
             onChange: onFilmstripWindowChange,
-            // Idle trim re-slices with LIST_SLICE_MIN (16); skip so a compact strip can stay smaller.
             scheduleIdle: (): { cancel(): void } => ({
                 cancel(): void {},
             }),
@@ -779,7 +780,7 @@ export function createFilmstripDom(opts: {
         } else {
             filmstripEl.scrollLeft = left
         }
-        if (!opts.viewer.filmstripVirtualize()) return
+        if (!layout(snap).virtualize) return
         // Smooth: live scrollLeft is still the old offset; let the scroll event drive the engine.
         if (behavior === "smooth") return
         syncFilmstripScroll(left)
@@ -815,7 +816,7 @@ export function createFilmstripDom(opts: {
             removeFilmstrip()
             return
         }
-        let virtualize = opts.viewer.filmstripVirtualize()
+        let virtualize = layout(snap).virtualize
         let createdThisPaint = false
         if (!filmstripEl) {
             createdThisPaint = true

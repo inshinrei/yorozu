@@ -1,7 +1,3 @@
-/**
- * Overlay + stage + optional filmstrip + chrome slots. Host paints chrome; this module owns gestures and ghost flight.
- */
-import { prefersReducedMotion } from "@yorozu/animations"
 import { createMediaDecodePort } from "../decode"
 import { fitContain, stageContentSize } from "../layout"
 import { createMediaShell, type MediaShell } from "../shell"
@@ -12,7 +8,7 @@ import {
     mediaSwipeParallaxX,
 } from "../swipe"
 import { createMediaSwipe, type MediaSwipe } from "../swipe-controller"
-import type { MediaViewer, MediaViewerNavFrom, MediaViewerOpenOpts, MediaVisibleIds } from "../types"
+import type { MediaViewerAttach, MediaViewerNavFrom, MediaVisibleIds } from "../types"
 import { createMediaImageZoom, type MediaImageZoom } from "../zoom-controller"
 import { createChrome } from "./chrome"
 import { isZoomable, readPadding, viewportFallback } from "./css"
@@ -25,11 +21,14 @@ import { createZoomInput, type AttachZoomInput } from "./zoom-input"
 export type AttachMediaViewerOpts = {
     getGhostHost?: () => HTMLElement | null
     getHistoryClipRoot?: () => HTMLElement | null
-    prefersReducedMotion?: () => boolean
     ariaLabel?: string
 }
 
-export function attachMediaViewer(viewer: MediaViewer, root: HTMLElement, opts?: AttachMediaViewerOpts): () => void {
+export function attachMediaViewer(
+    viewer: MediaViewerAttach,
+    root: HTMLElement,
+    opts?: AttachMediaViewerOpts,
+): () => void {
     root.setAttribute("data-yorozu-media-root", "")
 
     let detached = false
@@ -40,17 +39,11 @@ export function attachMediaViewer(viewer: MediaViewer, root: HTMLElement, opts?:
     let rafId: number | null = null
     let shell: MediaShell | null = null
 
-    let openSeq = 0
-    let paintedOpenSeq = -1
+    let paintedOpenGen = -1
     let chromeHidden = false
-    let innerOpen = viewer.open
-    viewer.open = (openOpts: MediaViewerOpenOpts): void => {
-        openSeq += 1
-        innerOpen(openOpts)
-    }
 
     function reducedMotion(): boolean {
-        return (opts?.prefersReducedMotion ?? prefersReducedMotion)()
+        return viewer.reducedMotion()
     }
 
     function ghostHost(): HTMLElement {
@@ -457,7 +450,6 @@ export function attachMediaViewer(viewer: MediaViewer, root: HTMLElement, opts?:
         lastContentId = null
         startedOpen = false
         chromeHidden = false
-        // zoom.reset may have scheduled a frame while overlay was still set.
         cancelRaf()
         overlayHandle.unmount({ linger })
     }
@@ -466,10 +458,10 @@ export function attachMediaViewer(viewer: MediaViewer, root: HTMLElement, opts?:
         let snap = viewer.snapshot()
         if (!snap.open) {
             tearDownOverlay()
-            paintedOpenSeq = -1
+            paintedOpenGen = -1
             return
         }
-        let isFreshOpen = overlayNodes() == null || openSeq !== paintedOpenSeq
+        let isFreshOpen = overlayNodes() == null || snap.openGen !== paintedOpenGen
         if (isFreshOpen && overlayNodes() != null) tearDownOverlay()
         let created = overlayNodes() == null
         if (created) {
@@ -477,7 +469,7 @@ export function attachMediaViewer(viewer: MediaViewer, root: HTMLElement, opts?:
             bindZoomInputListeners(nodes)
             startedOpen = false
         }
-        paintedOpenSeq = openSeq
+        paintedOpenGen = snap.openGen
         ensureShell()
         panes.paintPanes(snap)
         if (snap.current?.id !== lastContentId) {
@@ -538,7 +530,6 @@ export function attachMediaViewer(viewer: MediaViewer, root: HTMLElement, opts?:
     return (): void => {
         if (detached) return
         detached = true
-        viewer.open = innerOpen
         unsub()
         tearDownOverlay()
         overlayHandle.clearLinger()
