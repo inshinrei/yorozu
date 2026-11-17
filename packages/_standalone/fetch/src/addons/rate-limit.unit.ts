@@ -31,6 +31,27 @@ describe("rateLimitHandler", () => {
         expect(fetch_).toHaveBeenCalledTimes(3)
     })
 
+    it("retries a POST body by cloning the request", async () => {
+        let bodies: string[] = []
+        let times = 0
+        let fetch_ = vi.fn<FetchLike>(async (req) => {
+            bodies.push(await req.text())
+            if (times++ === 0) {
+                return new Response(null, { status: 429, headers: { "X-RateLimit-Reset": "0" } })
+            }
+            return new Response("OK")
+        })
+
+        let client = createFetch({
+            fetch: fetch_,
+            addons: [rateLimitHandler()],
+            rateLimit: { defaultWaitTime: 0, jitter: 0 },
+        })
+
+        expect(await client("https://example.com", { method: "POST", body: "payload" }).text()).toBe("OK")
+        expect(bodies).toEqual(["payload", "payload"])
+    })
+
     it("uses isRejected", async () => {
         let times = 0
         let fetch_ = vi.fn<FetchLike>(async () => {

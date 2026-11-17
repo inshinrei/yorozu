@@ -38,4 +38,15 @@ describe("timeout addon", () => {
         setTimeout(() => controller.abort(err), 10)
         await expect(promise).rejects.toThrow(err)
     })
+
+    it("clears the timer when the signal is already aborted", async () => {
+        let controller = new AbortController()
+        controller.abort(new Error("done"))
+        let clear = vi.spyOn(globalThis, "clearTimeout")
+        await expect(
+            client("https://example.com", { timeout: 10_000, extra: { signal: controller.signal } }),
+        ).rejects.toThrow("done")
+        expect(clear).toHaveBeenCalled()
+        clear.mockRestore()
+    })
 })

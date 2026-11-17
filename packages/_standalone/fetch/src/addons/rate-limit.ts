@@ -96,7 +96,7 @@ function rateLimitMiddleware(options: NonNullable<RateLimitAddon["rateLimit"]>):
             if (attempts > maxRetries) throw new Error("Rate limit exceeded, maximum retries exceeded.")
             attempts += 1
 
-            let res = await next(req)
+            let res = await next(req.clone())
 
             let rejected = await isRejected(res)
             if (!rejected) return res
