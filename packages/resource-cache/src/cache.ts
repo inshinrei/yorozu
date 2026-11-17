@@ -43,11 +43,13 @@ export function createResourceCache<Meta = unknown>(opts: {
     let evictMetaEveryNPuts = opts.evictMetaEveryNPuts
     let preferDrop = opts.preferDrop
     let usePreferDrop = preferDrop != null && preferDrop.length > 0
+    let generation = 0
 
     async function applyDrop(keys: string[], reason: DropReason): Promise<void> {
         if (keys.length === 0) return
         await drop.apply(items, { keys, reason })
         onDropped?.(keys, reason)
+        generation++
         if (l1) {
             for (let key of keys) l1.delete(key)
         }
@@ -114,15 +116,24 @@ export function createResourceCache<Meta = unknown>(opts: {
         async get(key: string): Promise<ResourceRow<Meta> | null> {
             let hit = l1?.get(key)
             if (hit) return hit
-            let row = await items.get(key)
-            if (row) l1?.set(key, row)
-            return row
+            for (;;) {
+                let gen = generation
+                let row = await items.get(key)
+                if (generation !== gen) {
+                    let current = l1?.peek(key)
+                    if (current !== undefined) return current
+                    continue
+                }
+                if (row) l1?.set(key, row)
+                return row
+            }
         },
         async put(record: Omit<ResourceRow<Meta>, "bytes"> & { bytes?: number }): Promise<void> {
             let bytes = record.blob?.size ?? record.bytes ?? 0
             if (caps.maxBytes != null && bytes > caps.maxBytes) return
             let rec: ResourceRow<Meta> = { ...record, bytes }
             await items.put(rec)
+            generation++
             l1?.set(rec.key, rec)
             if (bytes > 0 && caps.maxBytes != null) await evict("bytes")
             if (evictMetaEveryNPuts != null && evictMetaEveryNPuts > 0) {
@@ -135,12 +146,14 @@ export function createResourceCache<Meta = unknown>(opts: {
         },
         async delete(keys: string[]): Promise<void> {
             await items.delete(keys)
+            generation++
             if (l1) {
                 for (let key of keys) l1.delete(key)
             }
         },
         async clear(): Promise<void> {
             await items.clear()
+            generation++
             l1?.clear()
         },
         evict,

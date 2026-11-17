@@ -266,6 +266,44 @@ describe("createResourceCache", () => {
         expect(await cache.getBytesTotal()).toBe(0)
     })
 
+    it("get does not fill L1 after a concurrent delete of that key", async () => {
+        let col = await filesCol()
+        let l1 = new BytesLruMap<string, ResourceRow>({
+            maxBytes: 1000,
+            sizeOf: (r) => r.bytes,
+        })
+        let cache = createResourceCache({
+            collection: col,
+            drop: dropDelete,
+            l1,
+        })
+        await col.put({ key: "a", storedAt: 1, bytes: 4, blob: blobOf(4), meta: {} })
+        let stale = await col.get("a")
+        let origGet = col.get.bind(col)
+
+        let release!: () => void
+        let gate = new Promise<void>((resolve) => {
+            release = resolve
+        })
+        let staleOnce = true
+        vi.spyOn(col, "get").mockImplementation(async (key: string) => {
+            await gate
+            if (staleOnce) {
+                staleOnce = false
+                return stale
+            }
+            return origGet(key)
+        })
+
+        let pending = cache.get("a")
+        await cache.delete(["a"])
+        release()
+        expect(await pending).toBeNull()
+        expect(cache.peekL1("a")).toBeUndefined()
+        vi.mocked(col.get).mockRestore()
+        expect(await cache.get("a")).toBeNull()
+    })
+
     it("peekL1 does not promote L1 eviction order", async () => {
         let col = await filesCol()
         let l1 = new BytesLruMap<string, ResourceRow>({
