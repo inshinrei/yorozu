@@ -288,6 +288,7 @@ class NestedTxDb implements Db {
     constructor(
         protected _inner: Db,
         protected _flushUnlocked: () => Promise<void>,
+        protected _closeUnlocked: () => Promise<void>,
         protected _mode: { value: TxMode | null },
     ) {}
 
@@ -311,7 +312,7 @@ class NestedTxDb implements Db {
     }
 
     close(): Promise<void> {
-        return this._inner.close()
+        return this._closeUnlocked()
     }
 }
 
@@ -412,11 +413,17 @@ class IdbCollection<T extends Row> implements Collection<T> {
             this._onBatchQueued()
             return
         }
+        let prev = this._colPending()?.get(pk)
         this._colPending()?.delete(pk)
         nextSeq(this._seq)
-        await runTx(this._idb(), [this.name], "readwrite", (tx) => {
-            tx.objectStore(this.name).put(stored)
-        })
+        try {
+            await runTx(this._idb(), [this.name], "readwrite", (tx) => {
+                tx.objectStore(this.name).put(stored)
+            })
+        } catch (err) {
+            if (prev !== undefined) this._ensurePending().set(pk, prev)
+            throw err
+        }
     }
 
     async putMany(rows: readonly T[], opts?: PutOpts): Promise<void> {
@@ -432,36 +439,67 @@ class IdbCollection<T extends Row> implements Collection<T> {
             return
         }
         let live = this._colPending()
-        await runTx(this._idb(), [this.name], "readwrite", (tx) => {
-            let store = tx.objectStore(this.name)
-            for (let row of rows) {
-                let pk = primaryKeyOf(row, this._keyPath)
-                live?.delete(pk)
-                nextSeq(this._seq)
-                store.put(withStringPk(row, this._keyPath, pk))
+        let saved: Array<[string, PendingEntry | undefined]> = []
+        for (let row of rows) {
+            let pk = primaryKeyOf(row, this._keyPath)
+            saved.push([pk, live?.get(pk)])
+        }
+        try {
+            await runTx(this._idb(), [this.name], "readwrite", (tx) => {
+                let store = tx.objectStore(this.name)
+                for (let row of rows) {
+                    let pk = primaryKeyOf(row, this._keyPath)
+                    live?.delete(pk)
+                    nextSeq(this._seq)
+                    store.put(withStringPk(row, this._keyPath, pk))
+                }
+            })
+        } catch (err) {
+            for (let [pk, prev] of saved) {
+                if (prev !== undefined) this._ensurePending().set(pk, prev)
             }
-        })
+            throw err
+        }
     }
 
     async delete(keys: readonly string[]): Promise<void> {
         let pending = this._colPending()
+        let saved: Array<[string, PendingEntry]> = []
         if (pending) {
-            for (let key of keys) pending.delete(key)
+            for (let key of keys) {
+                let prev = pending.get(key)
+                if (prev !== undefined) saved.push([key, prev])
+                pending.delete(key)
+            }
         }
         if (keys.length > 0) nextSeq(this._seq)
         if (keys.length === 0) return
-        await runTx(this._idb(), [this.name], "readwrite", (tx) => {
-            let store = tx.objectStore(this.name)
-            for (let key of keys) store.delete(key)
-        })
+        try {
+            await runTx(this._idb(), [this.name], "readwrite", (tx) => {
+                let store = tx.objectStore(this.name)
+                for (let key of keys) store.delete(key)
+            })
+        } catch (err) {
+            if (saved.length > 0) {
+                let live = this._ensurePending()
+                for (let [key, prev] of saved) live.set(key, prev)
+            }
+            throw err
+        }
     }
 
     async clear(): Promise<void> {
+        let prev = this._pending.get(this.name)
         this._pending.delete(this.name)
         nextSeq(this._seq)
-        await runTx(this._idb(), [this.name], "readwrite", (tx) => {
-            tx.objectStore(this.name).clear()
-        })
+        try {
+            await runTx(this._idb(), [this.name], "readwrite", (tx) => {
+                tx.objectStore(this.name).clear()
+            })
+        } catch (err) {
+            if (prev) this._pending.set(this.name, prev)
+            throw err
+        }
     }
 
     async count(): Promise<number> {
@@ -602,7 +640,12 @@ class IdbDb implements Db {
         this._onClose = onClose
         this._autoFlush = autoFlush
         this._collections = new Map()
-        this._txView = new NestedTxDb(this, () => this._flushPending(), this._txMode)
+        this._txView = new NestedTxDb(
+            this,
+            () => this._flushPending(),
+            () => this._closeUnlocked(),
+            this._txMode,
+        )
         this._idb.onversionchange = () => {
             this._cancelIdle()
             this._closed = true

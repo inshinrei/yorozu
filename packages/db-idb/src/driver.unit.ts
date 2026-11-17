@@ -148,6 +148,23 @@ describe("createIdbDriver", () => {
         await db.close()
     })
 
+    it("failed put-now after batch still returns the batched row from get", async () => {
+        let driver = createIdbDriver({ dbName: nextName() })
+        let db = await driver.open(schema)
+        let col = db.collection<FileRow>("files")
+        let batched = fileRow({ key: "a", storedAt: 1, bytes: 1, meta: { n: 1 } })
+        await col.put(batched, { flush: "batch" })
+        let bad = fileRow({
+            key: "a",
+            storedAt: 2,
+            bytes: 2,
+            meta: { n: 2, fn: () => 1 },
+        })
+        await expect(col.put(bad)).rejects.toThrow()
+        expect(await col.get("a")).toEqual(batched)
+        await db.close()
+    })
+
     it("flush coalesces two batch puts of the same pk to the last row", async () => {
         let driver = createIdbDriver({ dbName: nextName() })
         let db = await driver.open(schema)
@@ -299,6 +316,38 @@ describe("createIdbDriver", () => {
     it("tx.close from inside transact does not hang", async () => {
         let driver = createIdbDriver({ dbName: nextName() })
         let db = await driver.open(schema)
+        let result = await Promise.race([
+            db
+                .transact(["files"], "rw", async (tx) => {
+                    await tx.close()
+                })
+                .then(
+                    () => "ok" as const,
+                    (err: unknown) => err,
+                ),
+            new Promise<"timeout">((resolve) => setTimeout(() => resolve("timeout"), 500)),
+        ])
+        expect(result).toBe("ok")
+    })
+
+    it("tx.close from inside transact does not hang when ALS getStore is empty", async () => {
+        let driver = createIdbDriver({ dbName: nextName() })
+        let db = await driver.open(schema)
+        let noopAls = {
+            getStore(): true | undefined {
+                return undefined
+            },
+            run<R>(fn: () => R): R {
+                return fn()
+            },
+        }
+        ;(
+            db as unknown as { _inTransact: { enter<R>(fn: (als: typeof noopAls) => Promise<R>): Promise<R> } }
+        )._inTransact = {
+            enter<R>(fn: (als: typeof noopAls) => Promise<R>): Promise<R> {
+                return fn(noopAls)
+            },
+        }
         let result = await Promise.race([
             db
                 .transact(["files"], "rw", async (tx) => {
