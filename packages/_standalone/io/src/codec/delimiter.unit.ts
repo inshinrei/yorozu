@@ -46,6 +46,17 @@ describe("DelimiterCodec", () => {
         expect(buf.available).toBe(0)
     })
 
+    it("decode at EOF without delimiter copies a 1-byte frame off the shared slot", () => {
+        codec = new DelimiterCodec(new Uint8Array([0xff]))
+        buf = Bytes.from(new Uint8Array([0x42]))
+
+        let frame = codec.decode(buf, true)
+        buf.writeSync(1)[0] = 0x99
+        buf.readSync(1)
+
+        expect(frame).toEqual(new Uint8Array([0x42]))
+    })
+
     it("decode returns null on EOF with empty buffer", () => {
         codec = new DelimiterCodec(new Uint8Array([0x00]))
         let frame = codec.decode(buf, true)

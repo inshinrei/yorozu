@@ -85,6 +85,13 @@ describe("BitReader", () => {
         expect(reader.readBits(4)).toBe(0b1111)
     })
 
+    it("readBits(32) of all-ones is unsigned 0xffffffff", () => {
+        mock = new MockSyncReadable(new Uint8Array([0xff, 0xff, 0xff, 0xff]))
+        reader = new BitReader(mock)
+
+        expect(reader.readBits(32)).toBe(4294967295)
+    })
+
     it("readBitsBig handles large bit widths", () => {
         mock = new MockSyncReadable(new Uint8Array([0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff]))
         reader = new BitReader(mock)

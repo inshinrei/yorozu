@@ -89,4 +89,18 @@ describe("FramedReader", () => {
 
         expect(decoder.reset).not.toHaveBeenCalled()
     })
+
+    it("honors readChunkSize when filling the buffer", async () => {
+        let sizes: number[] = []
+        readable.read.mockImplementation(async (into: Uint8Array) => {
+            sizes.push(into.length)
+            return 1
+        })
+        decoder.decode.mockResolvedValueOnce(new Uint8Array([1]))
+        reader = new FramedReader(readable, decoder, { readChunkSize: 4 })
+
+        let frame = await reader.read()
+        expect(frame).toEqual(new Uint8Array([1]))
+        expect(sizes).toEqual([4])
+    })
 })

@@ -23,7 +23,7 @@ export class DelimiterCodec implements FrameDecoder, FrameEncoder {
         if (eof && data.length === 0) return null
         let delimiterIdx = typed.indexOfArray(data, delimiter)
         if (delimiterIdx === -1) {
-            if (eof) return data
+            if (eof) return data.slice()
             buf.rewind(data.length)
             return null
         }

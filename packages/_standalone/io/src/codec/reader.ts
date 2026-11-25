@@ -4,7 +4,7 @@ import { Bytes } from "../bytes"
 
 export interface FramedReaderOptions {
     initialBufferSize?: number
-    readChinkSize?: number
+    readChunkSize?: number
 }
 
 export class FramedReader<Frame> {
@@ -20,7 +20,7 @@ export class FramedReader<Frame> {
         this._readable = readable
         this._decoder = decoder
         this._buffer = Bytes.allocate(options?.initialBufferSize ?? 1024 * 16)
-        this._readChunkSize = options?.readChinkSize ?? 1024 * 16
+        this._readChunkSize = options?.readChunkSize ?? 1024 * 16
     }
 
     async read(): Promise<Frame | null> {

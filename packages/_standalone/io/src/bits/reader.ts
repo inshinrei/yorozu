@@ -60,14 +60,14 @@ export class BitReader implements SyncReadable {
         let data = exactly(this._readable, bytes)
         let byteIdx = 0
         while (size >= 8) {
-            result = (result << 8) | data[byteIdx++]
+            result = ((result << 8) | data[byteIdx++]) >>> 0
             size -= 8
         }
 
         if (size > 0) {
             this._currentByte = data[byteIdx]
             this._currentBitIndex = size
-            result = (result << size) | (this._currentByte >> (8 - size))
+            result = ((result << size) | (this._currentByte >> (8 - size))) >>> 0
         }
         return result
     }
