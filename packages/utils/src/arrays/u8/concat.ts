@@ -7,10 +7,6 @@ export function concat(bufs: Array<Uint8Array>): Uint8Array {
         return allocate(0)
     }
 
-    if (bufs.length === 1) {
-        return bufs[0]
-    }
-
     if (typeof Buffer !== "undefined") {
         let buf = Buffer.concat(bufs)
         return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)

@@ -13,12 +13,15 @@ describe("concat", () => {
         mockAllocate.mockClear()
     })
 
-    it("returns the original buffer unchanged when only one item is passed (zero-copy)", () => {
+    it("returns a copy when only one item is passed", () => {
         let single = new Uint8Array([1, 2, 3])
         let result = concat([single])
 
-        expect(result).toBe(single)
-        expect(mockAllocate).not.toHaveBeenCalled()
+        expect(result).not.toBe(single)
+        expect(result).toEqual(new Uint8Array([1, 2, 3]))
+
+        result[0] = 9
+        expect(single[0]).toBe(1)
     })
 
     it("uses Buffer.concat when running in Node.js environment", () => {

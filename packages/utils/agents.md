@@ -24,7 +24,7 @@ Root exports: `TypedArray`, namespaces `typed` and `u8`.
 
 - Pool: `BufferPool` (`allocate`, `reset`; ctor `size` default 16KiB, max single pooled alloc = size/2), `setDefaultPool(size)`, `allocate(size)`, `allocateWith(init)` — **no `free`**.
 - `empty`, `clone(buf)`, `readNthBit(byte, bit)`.
-- `concat(bufs)` — empty → `allocate(0)`; single element returns that buffer (alias, not a copy); multi uses `Buffer.concat` when available.
+- `concat(bufs)` — empty → `allocate(0)`; otherwise copies (Node `Buffer.concat` when available).
 - `concat2(a, b)`, `concat3(a, b, c)`.
 - `reverse(buffer)` in-place; `toReversed(buffer)` new buffer.
 - `xor(data, key)` (new buffer), `xorInPlace(data, key)` — key must be at least as long as data.
