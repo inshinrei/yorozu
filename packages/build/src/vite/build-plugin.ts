@@ -11,21 +11,17 @@ import { glob } from "tinyglobby"
 import { warn } from "../cli/log"
 import { loadBuildConfig } from "../misc/_config"
 import { directoryExists, fileExists, tryCopy } from "../misc/fs"
-import { normalizeFilePath } from "../misc/path"
+import { normalizeFilePath, stripTrailingSlash } from "../misc/path"
 import { collectPackageJsons } from "../package-json/collect-package-jsons"
 import { processPackageJson, removeCommonjsExports } from "../package-json/process-package-json"
 import { collectVersions } from "../package-json/utils"
 
 const DEFAULT_LIB_FORMATS = ["es"] as const
 
-function stripTrailingSlash(filePath: string): string {
-    return filePath.replace(/\/$/g, "")
-}
-
 function toBundledWorkspaceDeps(deps: MaybeArray<string | RegExp> | undefined): Array<RegExp> | undefined {
     if (deps === undefined) return undefined
     let list = Array.isArray(deps) ? deps : [deps]
-    return list.map(dep => (typeof dep === "string" ? new RegExp(dep) : dep))
+    return list.map((dep) => (typeof dep === "string" ? new RegExp(dep) : dep))
 }
 
 export async function yorozuBuild(params: {
@@ -132,13 +128,13 @@ export async function yorozuBuild(params: {
         cachedWorkspace !== undefined
             ? (JSON.parse(cachedWorkspace) as Array<WorkspacePackage>)
             : await collectPackageJsons(rootDir, true)
-    let rootPackageJson = allPackageJsons.find(it => it.root)?.json
+    let rootPackageJson = allPackageJsons.find((it) => it.root)?.json
     if (!rootPackageJson) {
         throw new Error("Could not find root package.json")
     }
 
     let normalizedPackageRoot = stripTrailingSlash(packageRoot)
-    let ourPackageJson = allPackageJsons.find(it => stripTrailingSlash(it.path) === normalizedPackageRoot)?.json
+    let ourPackageJson = allPackageJsons.find((it) => stripTrailingSlash(it.path) === normalizedPackageRoot)?.json
     if (!ourPackageJson) {
         throw new Error(`Could not find package.json for ${packageRoot}`)
     }
@@ -224,10 +220,8 @@ export async function yorozuBuild(params: {
 
                 let libOptions = config?.build?.lib
                 let libOptionsCustom = packageConfig?.viteConfig?.build?.lib
-                let outputFormats =
-                    (libOptions === false ? undefined : libOptions?.formats) ??
-                    (libOptionsCustom === false ? undefined : libOptionsCustom?.formats) ??
-                    [...DEFAULT_LIB_FORMATS]
+                let outputFormats = (libOptions === false ? undefined : libOptions?.formats) ??
+                    (libOptionsCustom === false ? undefined : libOptionsCustom?.formats) ?? [...DEFAULT_LIB_FORMATS]
 
                 buildCjs = outputFormats.includes("cjs")
 
@@ -318,7 +312,7 @@ export async function yorozuBuild(params: {
                         await fsp.writeFile(cjsFile, JSON.stringify({ type: "commonjs" }))
                     }
 
-                    await parallelMap(await glob("**/*.d.ts", { cwd: buildDir }), async file => {
+                    await parallelMap(await glob("**/*.d.ts", { cwd: buildDir }), async (file) => {
                         let fullPath = join(buildDir, file)
                         await fsp.cp(fullPath, fullPath.replace(/\.d\.ts$/, ".d.cts"))
                     })

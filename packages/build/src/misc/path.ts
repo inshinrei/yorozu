@@ -9,3 +9,7 @@ export function normalizeFilePath(filePath: string | URL): string {
     }
     return filePath
 }
+
+export function stripTrailingSlash(filePath: string): string {
+    return filePath.replace(/[\\/]+$/, "")
+}

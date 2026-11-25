@@ -4,6 +4,7 @@ import type { CustomBuildConfigObject } from "../../vite/config"
 import { asNonNull } from "@yorozu/utils"
 import * as td from "typedoc"
 import { loadBuildConfig } from "../../misc/_config"
+import { stripTrailingSlash } from "../../misc/path"
 import { collectPackageJsons } from "../../package-json/collect-package-jsons"
 import { processPackageJson } from "../../package-json/process-package-json"
 import { bc, resolveWorkspaceRoot } from "./_utils"
@@ -26,7 +27,7 @@ const DEFAULT_CONFIG: Partial<td.TypeDocOptions> = {
     exclude: ["**/*/node_modules", "**/*.unit.ts", "**/*.test.ts", "**/*.test-utils.ts", "**/playground/**"],
 }
 
-class YorozuTypedocReader implements td.OptionsReader {
+export class YorozuTypedocReader implements td.OptionsReader {
     readonly name = "@yorozu/build"
     readonly order = 0
     readonly supportsPackages = true
@@ -72,7 +73,7 @@ class YorozuTypedocReader implements td.OptionsReader {
         let rootConfig = asNonNull(this._rootConfig)
         if (rootConfig.typedoc != null) this._forwardOptions(options, rootConfig.typedoc, cwd)
 
-        let pkg = asNonNull(this._workspace?.find((item) => item.path.replace(/\/$/, "") === cwd.replace(/\/$/, "")))
+        let pkg = asNonNull(this._workspace?.find((item) => stripTrailingSlash(item.path) === stripTrailingSlash(cwd)))
         let pkgConfig = await loadBuildConfig<CustomBuildConfigObject>(cwd)
 
         let hookContext: BuildHookContext = {
@@ -85,7 +86,7 @@ class YorozuTypedocReader implements td.OptionsReader {
         }
 
         pkgConfig?.preparePackageJson?.(hookContext)
-        let { entrypoints } = processPackageJson({ packageJson: pkg.json, onlyEntrypoints: true })
+        let { entrypoints } = processPackageJson({ packageJson: hookContext.packageJson, onlyEntrypoints: true })
         options.setValue("entryPoints", Object.values(Object.fromEntries(entrypoints)), cwd)
 
         if (!pkgConfig?.typedoc) return
