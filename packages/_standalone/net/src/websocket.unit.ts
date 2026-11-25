@@ -113,6 +113,15 @@ describe("WebSocketConnection (streaming)", () => {
         conn.closeWithCode(1006, "abnormal")
         expect(socket.close).toHaveBeenCalledWith(1006, "abnormal")
     })
+
+    it("closeWithCode rejects a pending read with WebSocketConnectionClosedError", async () => {
+        let pending = conn.read(new Uint8Array(8))
+        conn.closeWithCode(1006, "abnormal")
+        let err = await pending.catch((e) => e)
+        expect(err).toBeInstanceOf(WebSocketConnectionClosedError)
+        expect(err.code).toBe(1006)
+        expect(err.reason).toBe("abnormal")
+    })
 })
 
 describe("WebSocketConnectionFramedBase", () => {
@@ -138,6 +147,15 @@ describe("WebSocketConnectionFramedBase", () => {
         await conn.writeFrame("string-frame")
         await conn.writeFrame(new Uint8Array([42]))
         expect(spy).toHaveBeenCalledTimes(2)
+    })
+
+    it("closeWithCode rejects a pending readFrame with WebSocketConnectionClosedError", async () => {
+        let pending = conn.readFrame()
+        conn.closeWithCode(1001, "going away")
+        let err = await pending.catch((e) => e)
+        expect(err).toBeInstanceOf(WebSocketConnectionClosedError)
+        expect(err.code).toBe(1001)
+        expect(err.reason).toBe("going away")
     })
 })
 

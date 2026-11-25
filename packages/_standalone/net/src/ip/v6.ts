@@ -31,6 +31,17 @@ export function parseV6(input: string): Ipv6Address {
         const seg = segments[i]
 
         if (seg === "") {
+            if (i === 0) {
+                if (segments[1] !== "") {
+                    throw new RangeError(`Invalid IPv6 address (colon at the beginning) ${input}.`)
+                }
+                doubleColonIndex = parsed.length
+                i++
+                continue
+            }
+            if (i === segments.length - 1 && doubleColonIndex !== -1) {
+                continue
+            }
             if (doubleColonIndex !== -1) {
                 throw new RangeError(`Invalid IPv6 address (multiple double colons) ${input}.`)
             }

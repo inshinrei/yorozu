@@ -34,11 +34,7 @@ export class PersistentConnection<CA, C extends Closable> {
     protected _connection?: C
     protected _connecting = false
     protected _strategy: ReconnectionStrategy
-    protected _onError: (
-        error: Error,
-        connection: C | null,
-        state: ReconnectionState,
-    ) => MaybePromise<OnErrorAction>
+    protected _onError: (error: Error, connection: C | null, state: ReconnectionState) => MaybePromise<OnErrorAction>
     protected _sleep?: Deferred<boolean>
     protected _closed?: Deferred<void>
 
@@ -80,6 +76,7 @@ export class PersistentConnection<CA, C extends Closable> {
     connect(address: CA): void {
         if (this._lastAddress !== undefined && this._lastAddress !== address)
             throw new Error("Connection is already open to another address.")
+        if (this._lastAddress === address && !this._closed) return
         this._closed = undefined
         this._lastAddress = address
         void this._loop()
@@ -115,19 +112,28 @@ export class PersistentConnection<CA, C extends Closable> {
         this._connecting = false
     }
 
+    protected _resolveClosed(): void {
+        this._closed?.resolve()
+    }
+
     protected async _loop(): Promise<void> {
         while (true) {
             if (this._closed) {
-                this._closed.resolve()
+                this._resolveClosed()
                 break
             }
 
             try {
                 this._connecting = true
-                this._connection = await this._connect(this._lastAddress!)
+                let connection = await this._connect(this._lastAddress!)
 
-                if (this._closed) (this._closed as any).resolve()
+                if (this._closed) {
+                    connection.close()
+                    this._resolveClosed()
+                    break
+                }
 
+                this._connection = connection
                 this._resetState()
                 await this.options.onOpen?.(this._connection)
 
@@ -137,9 +143,12 @@ export class PersistentConnection<CA, C extends Closable> {
             } catch (err) {
                 let oldConnection = this._connection
                 this._connection = undefined
+                try {
+                    oldConnection?.close()
+                } catch {}
                 await this.options.onClose?.()
 
-                if (this._closed) (this._closed as any).resolve()
+                this._resolveClosed()
 
                 let action = await this._onError(err as Error, oldConnection ?? null, this._state)
                 if (action === "close") break
@@ -158,7 +167,7 @@ export class PersistentConnection<CA, C extends Closable> {
 
                     if (!sleepResult) {
                         timers.clearTimeout(timer)
-                        if (this._closed) (this._closed as any).resolve()
+                        this._resolveClosed()
                         continue
                     }
                 }

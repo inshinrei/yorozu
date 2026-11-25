@@ -33,7 +33,6 @@ export class FakeConnection<Address = string> implements Connection<Address, Add
 
     async write(bytes: Uint8Array): Promise<void> {
         await this._tx.write(bytes)
-        this._cv.notify()
     }
 
     writeIntoRx(bytes: Uint8Array): void {

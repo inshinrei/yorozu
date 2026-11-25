@@ -113,6 +113,57 @@ describe("PersistentConnection", () => {
         expect(newConnect).toHaveBeenCalledWith("wss://new")
     })
 
+    it("close() during connect skips onOpen and closes a late connection", async () => {
+        let resolveConnect: (conn: MockConnection) => void
+        connectFn.mockReturnValueOnce(
+            new Promise((resolve) => {
+                resolveConnect = resolve
+            }),
+        )
+
+        pconn.connect("wss://example.com")
+        let closePromise = pconn.close()
+
+        let late = new MockConnection()
+        resolveConnect!(late)
+        await closePromise
+
+        expect(onOpen).not.toHaveBeenCalled()
+        expect(late.close).toHaveBeenCalled()
+    })
+
+    it("closes the connection when onOpen throws", async () => {
+        onError.mockResolvedValueOnce("close")
+        onOpen.mockRejectedValueOnce(new Error("protocol error"))
+        connectFn.mockResolvedValueOnce(mockConn)
+
+        pconn.connect("wss://example.com")
+        await vi.runAllTimersAsync()
+
+        expect(mockConn.close).toHaveBeenCalled()
+    })
+
+    it("connect with the same address does not start a second loop", async () => {
+        let created: MockConnection[] = []
+        connectFn.mockImplementation(() => {
+            let conn = new MockConnection()
+            created.push(conn)
+            return Promise.resolve(conn)
+        })
+        onOpen.mockReturnValue(new Promise(() => {}))
+
+        pconn.connect("wss://example.com")
+        pconn.connect("wss://example.com")
+        expect(connectFn).toHaveBeenCalledTimes(1)
+
+        await Promise.resolve()
+        await Promise.resolve()
+
+        void pconn.close()
+        expect(created).toHaveLength(1)
+        expect(created[0].close).toHaveBeenCalled()
+    })
+
     it("prevents connecting to different address while active", () => {
         pconn.connect("wss://one.com")
         expect(() => pconn.connect("wss://two.com")).toThrow("already open to another address")

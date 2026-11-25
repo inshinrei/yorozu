@@ -52,6 +52,7 @@ abstract class WebSocketConnectionBase implements Closable {
 
     closeWithCode(code: number, reason?: string): void {
         this.socket.close(code, reason)
+        this._error = new WebSocketConnectionClosedError(code, reason ?? "")
         this._cv.notify()
     }
 

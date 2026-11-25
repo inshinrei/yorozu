@@ -12,7 +12,11 @@ export function prettify(address: string, options: PrettifyOptions = {}): string
     }
 
     try {
-        let url = new URL(`https://${input}`)
+        let host = input
+        if (!host.startsWith("[") && (host.startsWith("::") || host.split(":").length > 2)) {
+            host = `[${host}]`
+        }
+        let url = new URL(`https://${host}`)
         let hostname = url.hostname
         if (hostname.includes(":")) return encloseIpv6 ? hostname : hostname.slice(1, -1)
         return hostname

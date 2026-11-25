@@ -16,6 +16,31 @@ beforeEach(() => {
     }
 })
 
+describe("parseV6 compressed ::", () => {
+    it("parses ::1 as loopback", () => {
+        let ip = parseV6("::1")
+        expect(ip.parts).toEqual(new Uint16Array([0, 0, 0, 0, 0, 0, 0, 1]))
+    })
+
+    it("parses trailing compression", () => {
+        let ip = parseV6("2001:db8::")
+        expect(ip.parts).toEqual(new Uint16Array([0x2001, 0xdb8, 0, 0, 0, 0, 0, 0]))
+    })
+
+    it("parses IPv4-mapped address with leading compression", () => {
+        let ip = parseV6("::ffff:192.168.1.1")
+        expect(ip.parts).toEqual(new Uint16Array([0, 0, 0, 0, 0, 0xffff, 0xc0a8, 0x0101]))
+    })
+
+    it("rejects multiple double colons", () => {
+        expect(() => parseV6("2001:db8::1::2")).toThrow("Invalid IPv6 address (multiple double colons)")
+    })
+
+    it("rejects a leading single colon", () => {
+        expect(() => parseV6(":2001:db8::1")).toThrow("colon at the beginning")
+    })
+})
+
 describe.todo("IPv6 parser & stringifier", () => {
     describe("parseV6", () => {
         it("parses full 8-part address", () => {

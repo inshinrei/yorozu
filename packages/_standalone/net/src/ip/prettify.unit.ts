@@ -34,7 +34,11 @@ describe("prettify(address, options?)", () => {
 
     it("handles complex IPv6 cases", () => {
         expect(prettify("2001:db8:85a3:8d3:1319:8a2e:370:7348")).toBe("2001:db8:85a3:8d3:1319:8a2e:370:7348")
-        expect(prettify("::ffff:192.168.1.1")).toBe("::ffff:192.168.1.1")
+        expect(prettify("::ffff:192.168.1.1")).toBe("::ffff:c0a8:101")
+    })
+
+    it("compresses uncompressed IPv6 loopback", () => {
+        expect(prettify("0000:0000:0000:0000:0000:0000:0000:0001")).toBe("::1")
     })
 
     it("gracefully handles invalid/malformed input", () => {
