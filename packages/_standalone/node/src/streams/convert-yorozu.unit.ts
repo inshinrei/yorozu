@@ -58,6 +58,20 @@ describe("Stream Adapters", () => {
             yoro.close()
             expect(destroyed).toBe(true)
         })
+
+        it("close settles a pending read as EOF", async () => {
+            let source = new PassThrough()
+            let yoro = nodeReadableToYoro(source)
+            let pending = yoro.read(new Uint8Array(8))
+            yoro.close()
+            let n = await Promise.race([
+                pending,
+                new Promise<never>((_, reject) => {
+                    setTimeout(() => reject(new Error("pending read hung after close")), 500)
+                }),
+            ])
+            expect(n).toBe(0)
+        })
     })
 
     describe("nodeWritableToYoro", () => {

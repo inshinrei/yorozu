@@ -24,6 +24,10 @@ export function nodeReadableToYoro(stream: NodeReadable): Readable & Closable {
         ended = true
         resolvePending()
     })
+    stream.on("close", () => {
+        ended = true
+        resolvePending()
+    })
     stream.on("error", (err) => {
         error = err
         rejectPending(err)
