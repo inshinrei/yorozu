@@ -7,6 +7,8 @@ function focusables(root: HTMLElement): HTMLElement[] {
     for (let el of nodes) {
         if (el.hidden) continue
         if (el.tabIndex < 0) continue
+        if (el.closest("[inert]")) continue
+        if (!(el.checkVisibility?.({ visibilityProperty: true }) ?? el.getClientRects().length > 0)) continue
         items.push(el)
     }
     return items

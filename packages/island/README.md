@@ -26,7 +26,7 @@ If you nest the backdrop under the island root, the root `z-index` creates a sta
 
 Call `createIsland` with the host-owned nodes. The session opens and closes the shell, binds Esc, outside click, the history layer, and focus. You own results, fetching, and the active row.
 
-Pass `level` as `motion.get` from `createMotionPreference`. The island does not read motion preference itself.
+If you omit `level`, the session seeds it from `defaultAnimationLevel(prefersReducedMotion())`. Pass `motion.get` from `createMotionPreference` when you store a user override.
 
 ```ts
 import { createMotionPreference } from "@yorozu/animations"
@@ -45,7 +45,9 @@ let island = createIsland({
 })
 ```
 
-⌘K or Ctrl+K opens. Esc clears a non-empty input then closes. A pointerdown outside the island and trigger closes. Back pops the history entry. Focus returns to the trigger.
+⌘K or Ctrl+K opens. The shortcut also matches `event.code`, for example `KeyK`. That way the physical K key works on a non-Latin layout. Esc clears a non-empty input then closes. Esc is ignored while an IME is composing. A pointerdown outside the island and trigger closes. Back pops the history entry. Focus returns to the trigger.
+
+If the root has no `role`, `createIsland` sets `role="dialog"` and `aria-modal="true"`. It does not overwrite a role you set. If the trigger has no `aria-controls` and the root has an id, it sets `aria-controls` to that id.
 
 `close("select")` skips focus restore so you can move focus into the opened result.
 
@@ -59,7 +61,7 @@ Placement chooses `"below"` or `"docked"` from the height after the `minHeight` 
 
 Once `"docked"`, it stays docked until you close it. Pass `prevMode: "docked"` on resize so a taller viewport does not jump it back to `"below"`. Height is locked at that call. Call it again on window resize with the same design height. Pass a lower `minHeight` when a short island should not be padded to 280px.
 
-`growFromRect` and `shrinkToRect` animate a node that you already laid out. Open translates and clips from a source rect. Close shrinks to a rect you pass. Both measure the island with `translate` set to `none`, then restore it. An in-flight offset is not part of the tile. If you omit `level`, they seed it from `defaultAnimationLevel(prefersReducedMotion())`. You own the DOM.
+`growFromRect` and `shrinkToRect` animate a node that you already laid out. Open translates and clips from a source rect. Close shrinks to a rect you pass. Both measure the island with `translate` set to `none`, then restore it. An in-flight offset is not part of the tile. If you omit `level`, they seed it from the OS the same way `createIsland` does. You own the DOM.
 
 ## Install
 

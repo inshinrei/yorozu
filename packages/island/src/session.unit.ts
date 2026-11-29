@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { createFakeAnimate } from "../../animations/src/_test/fake-animate"
 import { ISLAND_HISTORY_STATE, type IslandPhase } from "./phase"
 import { createIsland, type Island, type IslandCloseReason, type IslandConfig } from "./session"
 
@@ -25,6 +26,8 @@ describe("createIsland", () => {
     let island: Island | undefined
     let onClose: ReturnType<typeof vi.fn<(reason: IslandCloseReason) => void>>
     let phases: IslandPhase[]
+    let previousCheckVisibility: typeof HTMLElement.prototype.checkVisibility
+    let previousScrollIntoView: typeof HTMLElement.prototype.scrollIntoView
 
     function mount(extra: Omit<Partial<IslandConfig>, "root" | "trigger" | "shell" | "input"> = {}): Island {
         island = createIsland({
@@ -47,6 +50,10 @@ describe("createIsland", () => {
     beforeEach(() => {
         onClose = vi.fn()
         phases = []
+        previousCheckVisibility = HTMLElement.prototype.checkVisibility
+        previousScrollIntoView = HTMLElement.prototype.scrollIntoView
+        HTMLElement.prototype.checkVisibility = (): boolean => true
+        HTMLElement.prototype.scrollIntoView = vi.fn()
         vi.spyOn(history, "pushState").mockImplementation(() => {})
         vi.spyOn(history, "go").mockImplementation(() => {})
         Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 1200 })
@@ -102,6 +109,17 @@ describe("createIsland", () => {
         inertTarget.remove()
         vi.restoreAllMocks()
         Reflect.deleteProperty(history, "state")
+        if (previousCheckVisibility) {
+            HTMLElement.prototype.checkVisibility = previousCheckVisibility
+        } else {
+            Reflect.deleteProperty(HTMLElement.prototype, "checkVisibility")
+        }
+        if (previousScrollIntoView) {
+            HTMLElement.prototype.scrollIntoView = previousScrollIntoView
+        } else {
+            Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView")
+        }
+        Reflect.deleteProperty(window, "matchMedia")
     })
 
     it("open from closed sets phase opening then open and focuses the input", async () => {
@@ -336,6 +354,107 @@ describe("createIsland", () => {
         document.dispatchEvent(key("k", { ctrlKey: true }))
         expect(document.activeElement).toBe(input)
         expect(island.phase).toBe("open")
+    })
+
+    it("⌘K matches event.code when event.key is a non-Latin letter", () => {
+        island = mount()
+        document.dispatchEvent(key("л", { metaKey: true, code: "KeyK" }))
+        expect(island.phase).toBe("opening")
+    })
+
+    it("⌘K does not open on a different physical key with a non-Latin letter", () => {
+        island = mount()
+        document.dispatchEvent(key("л", { metaKey: true, code: "KeyL" }))
+        expect(island.phase).toBe("closed")
+    })
+
+    it("ignores Esc while composing", async () => {
+        island = mount()
+        await island.open().done
+        input.value = "hi"
+        document.dispatchEvent(key("Escape", { isComposing: true }))
+        expect(input.value).toBe("hi")
+        expect(island.phase).toBe("open")
+        expect(onClose).not.toHaveBeenCalled()
+    })
+
+    it("ignores Esc when keyCode is 229", async () => {
+        island = mount()
+        await island.open().done
+        input.value = "hi"
+        let event = key("Escape")
+        Object.defineProperty(event, "keyCode", { value: 229 })
+        document.dispatchEvent(event)
+        expect(input.value).toBe("hi")
+        expect(island.phase).toBe("open")
+        expect(onClose).not.toHaveBeenCalled()
+    })
+
+    it("sets dialog role and aria-modal when the root has no role", () => {
+        root.removeAttribute("role")
+        root.removeAttribute("aria-modal")
+        island = mount()
+        expect(root.getAttribute("role")).toBe("dialog")
+        expect(root.getAttribute("aria-modal")).toBe("true")
+    })
+
+    it("does not overwrite a host-provided role", () => {
+        root.setAttribute("role", "search")
+        root.removeAttribute("aria-modal")
+        island = mount()
+        expect(root.getAttribute("role")).toBe("search")
+        expect(root.getAttribute("aria-modal")).toBeNull()
+    })
+
+    it("sets trigger aria-controls from the root id when missing", () => {
+        root.id = "island-root"
+        island = mount()
+        expect(trigger.getAttribute("aria-controls")).toBe("island-root")
+    })
+
+    it("does not overwrite host aria-controls", () => {
+        root.id = "island-root"
+        trigger.setAttribute("aria-controls", "other")
+        island = mount()
+        expect(trigger.getAttribute("aria-controls")).toBe("other")
+    })
+
+    it("does not set aria-controls when the root has no id", () => {
+        island = mount()
+        expect(trigger.hasAttribute("aria-controls")).toBe(false)
+    })
+
+    it("omitted level follows OS reduce-motion", () => {
+        window.matchMedia = (query: string) =>
+            ({
+                matches: query.includes("prefers-reduced-motion"),
+                media: query,
+                addEventListener() {},
+                removeEventListener() {},
+            }) as MediaQueryList
+        let originalAnimate = HTMLElement.prototype.animate
+        let animate = createFakeAnimate()
+        HTMLElement.prototype.animate = animate as unknown as typeof HTMLElement.prototype.animate
+        try {
+            island = createIsland({
+                root,
+                trigger,
+                shell,
+                input,
+                panel,
+                backdrop,
+                onClose,
+            })
+            island.open()
+            let durations = animate.mock.calls.map(
+                (call) => (call[1] as KeyframeAnimationOptions | undefined)?.duration,
+            )
+            expect(durations).toContain(150)
+            expect(durations).not.toContain(360)
+        } finally {
+            HTMLElement.prototype.animate = originalAnimate
+            Reflect.deleteProperty(window, "matchMedia")
+        }
     })
 
     it("Tab in the dialog cycles focus", async () => {

@@ -1,5 +1,7 @@
 import {
     createAnchoredExpand,
+    defaultAnimationLevel,
+    prefersReducedMotion,
     type AnchoredExpandTiming,
     type AnimationLevel,
     type HeavyAnimationLock,
@@ -63,13 +65,19 @@ function isNodeIn(el: HTMLElement, node: EventTarget | Node | null): boolean {
 }
 
 function matchesShortcut(event: KeyboardEvent, shortcut: { key: string; meta?: boolean; ctrl?: boolean }): boolean {
-    if (event.key.toLowerCase() !== shortcut.key.toLowerCase()) return false
+    let keyHit = event.key.toLowerCase() === shortcut.key.toLowerCase()
+    let codeHit = event.code === "Key" + shortcut.key.toUpperCase()
+    if (!keyHit && !codeHit) return false
     let wantMeta = shortcut.meta === true
     let wantCtrl = shortcut.ctrl === true
     if (wantMeta && wantCtrl) return event.metaKey || event.ctrlKey
     if (wantMeta) return event.metaKey
     if (wantCtrl) return event.ctrlKey
     return !event.metaKey && !event.ctrlKey
+}
+
+function osAnimationLevel(): AnimationLevel {
+    return defaultAnimationLevel(prefersReducedMotion())
 }
 
 export function createIsland(config: IslandConfig): Island {
@@ -88,6 +96,15 @@ export function createIsland(config: IslandConfig): Island {
         config.shortcut === false ? false : (config.shortcut ?? DEFAULT_SHORTCUT)
     let onClose = config.onClose
     let onPhaseChange = config.onPhaseChange
+    let level = config.level ?? osAnimationLevel
+
+    if (!root.getAttribute("role")) {
+        root.setAttribute("role", "dialog")
+        root.setAttribute("aria-modal", "true")
+    }
+    if (!trigger.hasAttribute("aria-controls") && root.id) {
+        trigger.setAttribute("aria-controls", root.id)
+    }
 
     let getTargetWidth =
         config.getTargetWidth ??
@@ -109,7 +126,7 @@ export function createIsland(config: IslandConfig): Island {
         restPx: ISLAND_REST_PX,
         timing: config.timing,
         springs: config.springs,
-        level: config.level,
+        level,
         lock: config.lock,
     })
 
@@ -231,6 +248,7 @@ export function createIsland(config: IslandConfig): Island {
         }
         if (phase !== "opening" && phase !== "open") return
         if (event.key === "Escape") {
+            if (event.isComposing || event.keyCode === 229) return
             if (event.defaultPrevented) return
             event.preventDefault()
             if (escapeMode === "clear-then-close" && input.value !== "") {

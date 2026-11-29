@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest"
 import { moveIslandActive } from "./keyboard"
 
 function option(id?: string, disabled = false): HTMLElement {
@@ -16,8 +16,11 @@ describe("moveIslandActive", () => {
     let first: HTMLElement
     let disabled: HTMLElement
     let last: HTMLElement
+    let scrollIntoView: Mock<HTMLElement["scrollIntoView"]>
 
     beforeEach(() => {
+        scrollIntoView = vi.fn<HTMLElement["scrollIntoView"]>()
+        HTMLElement.prototype.scrollIntoView = scrollIntoView
         listbox = document.createElement("div")
         listbox.setAttribute("role", "listbox")
         first = option("opt-a")
@@ -32,6 +35,7 @@ describe("moveIslandActive", () => {
     afterEach(() => {
         listbox.remove()
         input.remove()
+        vi.restoreAllMocks()
     })
 
     it("moveIslandActive moves aria-activedescendant to the next option", () => {
@@ -74,5 +78,14 @@ describe("moveIslandActive", () => {
         listbox.replaceChildren(option("opt-x", true))
         expect(moveIslandActive(listbox, input, 1)).toBeNull()
         expect(input.getAttribute("aria-activedescendant")).toBeNull()
+        expect(scrollIntoView).not.toHaveBeenCalled()
+    })
+
+    it("scrolls the active option into view", () => {
+        input.setAttribute("aria-activedescendant", "opt-a")
+        let next = moveIslandActive(listbox, input, 1)
+        expect(next).toBe(last)
+        expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" })
+        expect(scrollIntoView.mock.instances[0]).toBe(last)
     })
 })

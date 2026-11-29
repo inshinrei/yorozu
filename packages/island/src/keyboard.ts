@@ -25,5 +25,6 @@ export function moveIslandActive(listbox: HTMLElement, input: HTMLInputElement, 
     let option = options[nextIndex]
     if (option == null) return null
     input.setAttribute("aria-activedescendant", ensureId(option))
+    option.scrollIntoView({ block: "nearest" })
     return option
 }
