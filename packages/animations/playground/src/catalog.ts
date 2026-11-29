@@ -1,3 +1,4 @@
+import { mountAnchoredExpand } from "./testers/anchored-expand"
 import { mountChatTranscript } from "./testers/chat-transcript"
 import { mountDigitFlip } from "./testers/digit-flip"
 import { mountDock } from "./testers/dock"
@@ -112,6 +113,13 @@ export let catalog: CatalogEntry[] = [
         description: "Opacity-only show and hide.",
         tags: ["fade", "opacity"],
         mount: mountFade,
+    },
+    {
+        id: "anchored-expand",
+        title: "Anchored expand",
+        description: "Grow a 40px shell, unfold a panel, reverse mid-flight.",
+        tags: ["island", "expand", "interrupt"],
+        mount: mountAnchoredExpand,
     },
     {
         id: "popover",

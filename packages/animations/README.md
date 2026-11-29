@@ -129,6 +129,34 @@ playStagger(
 
 Defaults are `stepMs` 28, `max` 6, `startMs` 0. `med` plays one shared opacity fade with delay 0. `low` writes the last keyframe and skips WAAPI. `done` settles when the last item finishes. `cancel` cancels every item. `fill: "both"` holds the first keyframe during the delay.
 
+## Anchored expand
+
+Grow a host-owned shell from a rest tile, unfold an optional panel, dim a backdrop, then stagger content. Reverse reads the live computed style, so an in-flight open can close without jumping to rest.
+
+```ts
+import { createAnchoredExpand } from "@yorozu/animations"
+
+const expand = createAnchoredExpand({
+    shell,
+    panel,
+    backdrop,
+    content: () => [input, clearBtn],
+    panelContent: () => [...panel.querySelectorAll("button")],
+    getTargetWidth: () => 560,
+    level: motion.get,
+    lock,
+})
+void expand.open().done
+expand.close()
+expand.retarget()
+```
+
+A fresh open, when phase is `closed` and the shell is idle, uses rest `from` values and the timing delays. Reverse from `closing` to `opening` or `opening` to `closing` uses delay 0 and no rest `from`. A generation counter drops stale completions. A superseded `done` is `false`. Only the latest `done(true)` sets phase to `open` or `closed`.
+
+`med` snaps geometry and crossfades shell, panel, and backdrop opacity over `reducedMs` (150) linear, with no stagger. `low` writes the end pose and settles `opening` then `open` in the same call. `retarget()` while `open` or `opening` tweens width with `SPRING_SMOOTH`. Pass `lock` to acquire `"anchored-expand"` at level `"any"` for a timed shape run. Duration 0 does not take the lock. `destroy()` cancels tracks and clears inline `width`, `transform`, `opacity`, and `clip-path`.
+
+Default rest is 40px at scale 0.85. Open shape is 360ms. Close shape is 240ms after a 30ms delay.
+
 ## Layout size writer
 
 Scheduled `readPx` / `writePx` under the heavy lock; not a height WAAPI helper. Prefer compositor substitutes (`scaleY` / clip) for chrome; do not height-tween a scrolling column.
