@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { MENU_SUBMENU_DELAY_MS, createSubmenuHover, createSubmenuOpenRegistry, type SubmenuAnchor } from "./submenu"
+import { createSubmenuAim, type SubmenuAim } from "./submenu-aim"
 
 describe("createSubmenuHover", () => {
     beforeEach(() => {
@@ -68,6 +69,97 @@ describe("createSubmenuHover", () => {
         hover.scheduleClose()
         vi.advanceTimersByTime(MENU_SUBMENU_DELAY_MS)
         expect(open).toBeNull()
+    })
+
+    it("does not schedule an open while aim.shouldDefer is true", () => {
+        let defer = true
+        let aim: SubmenuAim = {
+            track: () => {},
+            shouldDefer: () => defer,
+            setSubmenuRect: () => {},
+            setSide: () => {},
+            destroy: () => {},
+        }
+        let open: SubmenuAnchor | null = null
+        let hover = createSubmenuHover({
+            getRect: () => ({ right: 100, top: 10 }),
+            isOpen: () => open != null,
+            setOpen: (next) => {
+                open = next
+            },
+            aim,
+        })
+        hover.scheduleOpen()
+        vi.advanceTimersByTime(MENU_SUBMENU_DELAY_MS)
+        expect(open).toBeNull()
+        defer = false
+        vi.advanceTimersByTime(MENU_SUBMENU_DELAY_MS)
+        expect(open).toEqual({ x: 84, y: 10 })
+    })
+
+    it("does not schedule a close while aim.shouldDefer is true", () => {
+        let defer = true
+        let aim: SubmenuAim = {
+            track: () => {},
+            shouldDefer: () => defer,
+            setSubmenuRect: () => {},
+            setSide: () => {},
+            destroy: () => {},
+        }
+        let open: SubmenuAnchor | null = { x: 64, y: 20 }
+        let hover = createSubmenuHover({
+            getRect: () => ({ right: 80, top: 20 }),
+            isOpen: () => open != null,
+            setOpen: (next) => {
+                open = next
+            },
+            aim,
+        })
+        hover.scheduleClose()
+        vi.advanceTimersByTime(MENU_SUBMENU_DELAY_MS)
+        expect(open).toEqual({ x: 64, y: 20 })
+        defer = false
+        vi.advanceTimersByTime(MENU_SUBMENU_DELAY_MS)
+        expect(open).toBeNull()
+    })
+
+    it("uses the 150ms intent delay once a live aim stops deferring", () => {
+        let aim = createSubmenuAim({ graceMs: 300 })
+        aim.setSubmenuRect({
+            x: 200,
+            y: 100,
+            left: 200,
+            top: 100,
+            width: 160,
+            height: 200,
+            right: 360,
+            bottom: 300,
+            toJSON: () => ({}),
+        } as DOMRect)
+        aim.setSide("right")
+        aim.track(50, 200)
+        aim.track(80, 200)
+        expect(aim.shouldDefer()).toBe(true)
+
+        let open: SubmenuAnchor | null = null
+        let hover = createSubmenuHover({
+            getRect: () => ({ right: 100, top: 10 }),
+            isOpen: () => open != null,
+            setOpen: (next) => {
+                open = next
+            },
+            aim,
+        })
+        hover.scheduleOpen()
+        vi.advanceTimersByTime(MENU_SUBMENU_DELAY_MS)
+        expect(open).toBeNull()
+        aim.track(80, 10)
+        expect(aim.shouldDefer()).toBe(false)
+        hover.scheduleOpen()
+        vi.advanceTimersByTime(MENU_SUBMENU_DELAY_MS - 1)
+        expect(open).toBeNull()
+        vi.advanceTimersByTime(1)
+        expect(open).toEqual({ x: 84, y: 10 })
     })
 })
 

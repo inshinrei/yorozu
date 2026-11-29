@@ -1,3 +1,5 @@
+import type { SubmenuAim } from "./submenu-aim"
+
 export const MENU_SUBMENU_DELAY_MS: number = 150
 
 export type SubmenuOpenRegistry = {
@@ -35,6 +37,7 @@ export function createSubmenuHover(opts: {
     getRect: () => { right: number; top: number } | undefined
     isOpen: () => boolean
     setOpen: (next: SubmenuAnchor | null) => void
+    aim?: SubmenuAim
 }): SubmenuHover {
     let openTimer: ReturnType<typeof setTimeout> | undefined
     let closeTimer: ReturnType<typeof setTimeout> | undefined
@@ -79,6 +82,10 @@ export function createSubmenuHover(opts: {
         if (opts.isOpen() || openTimer != null) return
         openTimer = setTimeout(() => {
             openTimer = undefined
+            if (opts.aim?.shouldDefer()) {
+                scheduleOpen()
+                return
+            }
             open()
         }, MENU_SUBMENU_DELAY_MS)
     }
@@ -89,6 +96,10 @@ export function createSubmenuHover(opts: {
         if (closeTimer != null) return
         closeTimer = setTimeout(() => {
             closeTimer = undefined
+            if (opts.aim?.shouldDefer()) {
+                scheduleClose()
+                return
+            }
             stickyUntilEnter = false
             opts.setOpen(null)
         }, MENU_SUBMENU_DELAY_MS)

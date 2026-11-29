@@ -117,4 +117,77 @@ describe("bindLongPress", () => {
         vi.advanceTimersByTime(MENU_LONG_PRESS_MS)
         expect(onContextMenu).not.toHaveBeenCalled()
     })
+
+    it("keeps a move inside slopPx from cancelling, and cancels past it", () => {
+        let onContextMenu = vi.fn()
+        node.addEventListener("contextmenu", onContextMenu)
+        bindLongPress(node, { slopPx: 8 })
+        dispatchTouch(node, "touchstart", 40, 55)
+        dispatchTouch(node, "touchmove", 44, 55)
+        vi.advanceTimersByTime(MENU_LONG_PRESS_MS)
+        expect(onContextMenu).toHaveBeenCalledTimes(1)
+
+        onContextMenu.mockClear()
+        bindLongPress(node, { slopPx: 8 })
+        dispatchTouch(node, "touchstart", 40, 55)
+        dispatchTouch(node, "touchmove", 50, 55)
+        vi.advanceTimersByTime(MENU_LONG_PRESS_MS)
+        expect(onContextMenu).not.toHaveBeenCalled()
+    })
+
+    it("uses durationMs instead of 200ms", () => {
+        let onContextMenu = vi.fn()
+        node.addEventListener("contextmenu", onContextMenu)
+        bindLongPress(node, { durationMs: 450 })
+        dispatchTouch(node, "touchstart", 10, 12)
+        vi.advanceTimersByTime(449)
+        expect(onContextMenu).not.toHaveBeenCalled()
+        vi.advanceTimersByTime(1)
+        expect(onContextMenu).toHaveBeenCalledTimes(1)
+    })
+
+    it("fires onPressStart when the timer arms and onPressCancel when the press is cancelled", () => {
+        let onPressStart = vi.fn()
+        let onPressCancel = vi.fn()
+        let onContextMenu = vi.fn()
+        node.addEventListener("contextmenu", onContextMenu)
+        bindLongPress(node, { onPressStart, onPressCancel })
+        dispatchTouch(node, "touchstart", 10, 12)
+        expect(onPressStart).toHaveBeenCalledTimes(1)
+        dispatchTouch(node, "touchmove", 40, 12)
+        expect(onPressCancel).toHaveBeenCalledTimes(1)
+        vi.advanceTimersByTime(MENU_LONG_PRESS_MS)
+        expect(onContextMenu).not.toHaveBeenCalled()
+    })
+
+    it("does not fire onPressCancel after a successful press", () => {
+        let onPressCancel = vi.fn()
+        bindLongPress(node, { onPressCancel })
+        dispatchTouch(node, "touchstart", 10, 12)
+        vi.advanceTimersByTime(MENU_LONG_PRESS_MS)
+        expect(onPressCancel).not.toHaveBeenCalled()
+    })
+
+    it("fires contextmenu from a mouse hold when pointerTypes includes mouse", () => {
+        let onContextMenu = vi.fn()
+        node.addEventListener("contextmenu", onContextMenu)
+        bindLongPress(node, { pointerTypes: ["mouse"] })
+        node.dispatchEvent(
+            new PointerEvent("pointerdown", { bubbles: true, pointerType: "mouse", clientX: 18, clientY: 22 }),
+        )
+        vi.advanceTimersByTime(MENU_LONG_PRESS_MS)
+        expect(onContextMenu).toHaveBeenCalledTimes(1)
+        let event = onContextMenu.mock.calls[0]![0] as MouseEvent
+        expect(event.clientX).toBe(18)
+        expect(event.clientY).toBe(22)
+    })
+
+    it("does not fire from touch when pointerTypes is only mouse", () => {
+        let onContextMenu = vi.fn()
+        node.addEventListener("contextmenu", onContextMenu)
+        bindLongPress(node, { pointerTypes: ["mouse"] })
+        dispatchTouch(node, "touchstart", 10, 12)
+        vi.advanceTimersByTime(MENU_LONG_PRESS_MS)
+        expect(onContextMenu).not.toHaveBeenCalled()
+    })
 })

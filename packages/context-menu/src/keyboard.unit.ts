@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest"
-import { MENU_FOCUSABLE_SELECTOR, moveMenuFocus } from "./keyboard"
+import { MENU_FOCUSABLE_SELECTOR, handleMenuKey, moveMenuFocus } from "./keyboard"
 
 describe("moveMenuFocus", () => {
     let root: HTMLElement
@@ -35,7 +35,7 @@ describe("moveMenuFocus", () => {
 
     it("exposes the focusable selector verbatim", () => {
         expect(MENU_FOCUSABLE_SELECTOR).toBe(
-            '[role="menuitem"]:not(.disabled):not([aria-disabled="true"]), [role="menuitemcheckbox"]:not(.disabled):not([aria-disabled="true"])',
+            '[role="menuitem"]:not(.disabled):not([aria-disabled="true"]), [role="menuitemcheckbox"]:not(.disabled):not([aria-disabled="true"]), [role="menuitemradio"]:not(.disabled):not([aria-disabled="true"])',
         )
     })
 
@@ -64,5 +64,154 @@ describe("moveMenuFocus", () => {
         expect(document.activeElement).toBe(last)
         moveMenuFocus(root, -1)
         expect(document.activeElement).toBe(first)
+    })
+
+    it("clamps at the ends instead of wrapping", () => {
+        moveMenuFocus(root, 1)
+        moveMenuFocus(root, 1)
+        expect(document.activeElement).toBe(last)
+        moveMenuFocus(root, 1)
+        expect(document.activeElement).toBe(last)
+    })
+
+    it("includes menuitemradio in the focusable set", () => {
+        let radio = document.createElement("div")
+        radio.setAttribute("role", "menuitemradio")
+        radio.tabIndex = 0
+        root.replaceChildren(first, radio)
+        moveMenuFocus(root, 1)
+        expect(document.activeElement).toBe(first)
+        moveMenuFocus(root, 1)
+        expect(document.activeElement).toBe(radio)
+    })
+})
+
+function item(role: string, label: string, extra?: { hasPopup?: boolean }): HTMLElement {
+    let el = document.createElement("div")
+    el.setAttribute("role", role)
+    el.tabIndex = 0
+    el.textContent = label
+    if (extra?.hasPopup) el.setAttribute("aria-haspopup", "menu")
+    return el
+}
+
+function key(keyName: string, extra?: KeyboardEventInit): KeyboardEvent {
+    return new KeyboardEvent("keydown", { key: keyName, bubbles: true, cancelable: true, ...extra })
+}
+
+describe("handleMenuKey", () => {
+    let root: HTMLElement
+    let alpha: HTMLElement
+    let bravo: HTMLElement
+    let more: HTMLElement
+    let scrollIntoView: Mock<HTMLElement["scrollIntoView"]>
+
+    beforeEach(() => {
+        scrollIntoView = vi.fn<HTMLElement["scrollIntoView"]>()
+        HTMLElement.prototype.scrollIntoView = scrollIntoView
+        root = document.createElement("div")
+        alpha = item("menuitem", "Alpha")
+        bravo = item("menuitem", "Bravo")
+        more = item("menuitem", "More", { hasPopup: true })
+        root.append(alpha, bravo, more)
+        document.body.append(root)
+    })
+
+    afterEach(() => {
+        root.remove()
+        vi.restoreAllMocks()
+    })
+
+    it("wraps ArrowDown and ArrowUp by default", () => {
+        let down = key("ArrowDown")
+        expect(handleMenuKey(down, root)).toBe(true)
+        expect(down.defaultPrevented).toBe(true)
+        expect(document.activeElement).toBe(alpha)
+
+        expect(handleMenuKey(key("ArrowDown"), root)).toBe(true)
+        expect(document.activeElement).toBe(bravo)
+        expect(handleMenuKey(key("ArrowDown"), root)).toBe(true)
+        expect(document.activeElement).toBe(more)
+        expect(handleMenuKey(key("ArrowDown"), root)).toBe(true)
+        expect(document.activeElement).toBe(alpha)
+
+        expect(handleMenuKey(key("ArrowUp"), root)).toBe(true)
+        expect(document.activeElement).toBe(more)
+    })
+
+    it("clamps ArrowDown when wrap is false", () => {
+        handleMenuKey(key("ArrowDown"), root, { wrap: false })
+        handleMenuKey(key("ArrowDown"), root, { wrap: false })
+        handleMenuKey(key("ArrowDown"), root, { wrap: false })
+        expect(document.activeElement).toBe(more)
+        handleMenuKey(key("ArrowDown"), root, { wrap: false })
+        expect(document.activeElement).toBe(more)
+    })
+
+    it("jumps Home and End to the first and last focusable items", () => {
+        handleMenuKey(key("ArrowDown"), root)
+        handleMenuKey(key("ArrowDown"), root)
+        expect(document.activeElement).toBe(bravo)
+        expect(handleMenuKey(key("End"), root)).toBe(true)
+        expect(document.activeElement).toBe(more)
+        expect(handleMenuKey(key("Home"), root)).toBe(true)
+        expect(document.activeElement).toBe(alpha)
+    })
+
+    it("opens a submenu on Right, Enter, and Space for aria-haspopup", () => {
+        let opened: HTMLElement[] = []
+        more.focus()
+        expect(handleMenuKey(key("ArrowRight"), root, { onOpenSubmenu: (el) => opened.push(el) })).toBe(true)
+        expect(opened).toEqual([more])
+        expect(handleMenuKey(key("Enter"), root, { onOpenSubmenu: (el) => opened.push(el) })).toBe(true)
+        expect(handleMenuKey(key(" "), root, { onOpenSubmenu: (el) => opened.push(el) })).toBe(true)
+        expect(opened).toEqual([more, more, more])
+    })
+
+    it("returns false for Enter and Space on a normal item", () => {
+        alpha.focus()
+        let enter = key("Enter")
+        let space = key(" ")
+        expect(handleMenuKey(enter, root, { onOpenSubmenu: () => {} })).toBe(false)
+        expect(enter.defaultPrevented).toBe(false)
+        expect(handleMenuKey(space, root, { onOpenSubmenu: () => {} })).toBe(false)
+        expect(space.defaultPrevented).toBe(false)
+    })
+
+    it("closes a nested menu on Left and Escape when onCloseSubmenu is provided", () => {
+        let closed = 0
+        more.focus()
+        let left = key("ArrowLeft")
+        expect(handleMenuKey(left, root, { onCloseSubmenu: () => closed++ })).toBe(true)
+        expect(left.defaultPrevented).toBe(true)
+        let esc = key("Escape")
+        expect(handleMenuKey(esc, root, { onCloseSubmenu: () => closed++ })).toBe(true)
+        expect(esc.defaultPrevented).toBe(true)
+        expect(closed).toBe(2)
+    })
+
+    it("returns false for Escape when onCloseSubmenu is omitted", () => {
+        let esc = key("Escape")
+        expect(handleMenuKey(esc, root)).toBe(false)
+        expect(esc.defaultPrevented).toBe(false)
+    })
+
+    it("typeahead focuses the next item whose text starts with the character, wrapping", () => {
+        alpha.focus()
+        expect(handleMenuKey(key("b"), root)).toBe(true)
+        expect(document.activeElement).toBe(bravo)
+        expect(handleMenuKey(key("A"), root)).toBe(true)
+        expect(document.activeElement).toBe(alpha)
+        expect(handleMenuKey(key("m"), root)).toBe(true)
+        expect(document.activeElement).toBe(more)
+        expect(handleMenuKey(key("m"), root)).toBe(true)
+        expect(document.activeElement).toBe(more)
+    })
+
+    it("ignores typeahead when typeahead is false", () => {
+        alpha.focus()
+        let e = key("b")
+        expect(handleMenuKey(e, root, { typeahead: false })).toBe(false)
+        expect(document.activeElement).toBe(alpha)
     })
 })
