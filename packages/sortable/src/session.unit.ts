@@ -131,6 +131,13 @@ function setup(opts?: {
     onAutoScroll?: (delta: number, viewport: HTMLElement) => void
     reducedMotion?: () => boolean
     feel?: Partial<SortableFeel>
+    announce?: false | {
+        speak?: (text: string) => void
+        pickedUp?: (position: number, total: number) => string
+        moved?: (position: number, total: number) => string
+        dropped?: (position: number, total: number) => string
+        cancelled?: (position: number, total: number) => string
+    }
 }) {
     let items = opts?.items ?? ["a", "b", "c"]
     let onReorder = vi.fn(opts?.onReorder)
@@ -147,6 +154,7 @@ function setup(opts?: {
         onAutoScroll: opts?.onAutoScroll,
         reducedMotion: opts?.reducedMotion,
         feel: opts?.feel,
+        announce: opts?.announce,
     })
     sessions.push(session)
     return { session, onReorder, items }
@@ -177,6 +185,10 @@ function mountFocusable(
         nodes.set(key, el)
     }
     return nodes
+}
+
+function liveText(): string | null {
+    return document.querySelector("[aria-live='polite']")?.textContent ?? null
 }
 
 function press(el: HTMLElement, key: string, init?: KeyboardEventInit): KeyboardEvent {
@@ -488,6 +500,67 @@ describe("createSortableSession", () => {
         press(nodes.get("a")!, "ArrowDown")
         press(nodes.get("a")!, " ")
         expect(onReorder.mock.calls[0]![0]).toEqual(["b", "c", "d", "a"])
+    })
+
+    it("announces keyboard pickup, move, drop, and cancel", () => {
+        let { session } = setup({ items: ["a", "b", "c", "d"] })
+        let nodes = mountFocusable(session, ["a", "b", "c", "d"])
+        press(nodes.get("a")!, " ")
+        expect(liveText()).toBe("Picked up, position 1 of 4")
+        expect(document.querySelector("[aria-live='polite']")?.getAttribute("aria-atomic")).toBe("true")
+        press(nodes.get("a")!, "ArrowDown")
+        expect(liveText()).toBe("Moved to position 2 of 4")
+        press(nodes.get("a")!, " ")
+        expect(liveText()).toBe("Dropped, position 2 of 4")
+        press(nodes.get("c")!, " ")
+        expect(liveText()).toBe("Picked up, position 3 of 4")
+        press(nodes.get("c")!, "Escape")
+        expect(liveText()).toBe("Cancelled")
+    })
+
+    it("announces cancel when keyboard focus leaves the grabbed item", () => {
+        let { session } = setup({ items: ["a", "b", "c", "d"] })
+        let nodes = mountFocusable(session, ["a", "b", "c", "d"])
+        press(nodes.get("a")!, " ")
+        let outside = document.createElement("button")
+        document.body.append(outside)
+        nodes.get("a")!.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: outside }))
+        expect(liveText()).toBe("Cancelled")
+    })
+
+    it("does not announce a pointer drag", () => {
+        let { session } = setup({ items: ["a", "b", "c", "d"] })
+        registerKeys(session, ["a", "b", "c", "d"])
+        session.activate("a", 0, 20)
+        session.cancel()
+        expect(document.querySelector("[aria-live='polite']")).toBeNull()
+    })
+
+    it("uses host announce text and speak instead of the live region", () => {
+        let spoken: string[] = []
+        let { session } = setup({
+            items: ["a", "b", "c", "d"],
+            announce: {
+                pickedUp: (position, total) => `lift ${position}/${total}`,
+                moved: (position, total) => `shift ${position}/${total}`,
+                speak: (text) => {
+                    spoken.push(text)
+                },
+            },
+        })
+        let nodes = mountFocusable(session, ["a", "b", "c", "d"])
+        press(nodes.get("a")!, " ")
+        press(nodes.get("a")!, "ArrowDown")
+        expect(spoken).toEqual(["lift 1/4", "shift 2/4"])
+        expect(document.querySelector("[aria-live='polite']")).toBeNull()
+    })
+
+    it("skips announcements when announce is false", () => {
+        let { session } = setup({ items: ["a", "b"], announce: false })
+        let nodes = mountFocusable(session, ["a", "b"])
+        press(nodes.get("a")!, " ")
+        press(nodes.get("a")!, "ArrowDown")
+        expect(document.querySelector("[aria-live='polite']")).toBeNull()
     })
 
     it("Escape cancels a keyboard grab without onReorder", () => {

@@ -719,6 +719,71 @@ describe("attachToastRoot", () => {
         expect(item.style.left).toBe("180px")
     })
 
+    it("clamps an anchored toast to the 12px viewport margin", () => {
+        vi.spyOn(window, "innerWidth", "get").mockReturnValue(800)
+        vi.spyOn(window, "innerHeight", "get").mockReturnValue(600)
+        session.show("Hello", {
+            anchor: { rect: new DOMRect(0, 0, 20, 20), side: "above", offset: 8 },
+        })
+        let item = root.querySelector("[data-yorozu-toast]") as HTMLElement
+        Object.defineProperty(item, "offsetWidth", { value: 120, configurable: true })
+        Object.defineProperty(item, "offsetHeight", { value: 40, configurable: true })
+        session.update("id-1", { progress: true })
+        expect(item.style.top).toBe("12px")
+        expect(item.style.left).toBe("12px")
+    })
+
+    it("uses the anchor margin option when it is set", () => {
+        vi.spyOn(window, "innerWidth", "get").mockReturnValue(800)
+        vi.spyOn(window, "innerHeight", "get").mockReturnValue(600)
+        session.show("Hello", {
+            anchor: { rect: new DOMRect(0, 0, 20, 20), side: "above", offset: 8, margin: 24 },
+        })
+        let item = root.querySelector("[data-yorozu-toast]") as HTMLElement
+        Object.defineProperty(item, "offsetWidth", { value: 120, configurable: true })
+        Object.defineProperty(item, "offsetHeight", { value: 40, configurable: true })
+        session.update("id-1", { progress: true })
+        expect(item.style.top).toBe("24px")
+        expect(item.style.left).toBe("24px")
+    })
+
+    it("re-places an anchored toast on resize and scroll and drops listeners after dismiss", () => {
+        vi.spyOn(window, "innerWidth", "get").mockReturnValue(800)
+        vi.spyOn(window, "innerHeight", "get").mockReturnValue(600)
+        let rect = new DOMRect(200, 300, 80, 24)
+        let reads = 0
+        session.show("Hello", {
+            anchor: {
+                rect: () => {
+                    reads += 1
+                    return rect
+                },
+                offset: 8,
+            },
+        })
+        let item = root.querySelector("[data-yorozu-toast]") as HTMLElement
+        Object.defineProperty(item, "offsetWidth", { value: 120, configurable: true })
+        Object.defineProperty(item, "offsetHeight", { value: 40, configurable: true })
+        session.update("id-1", { progress: true })
+        expect(item.style.top).toBe("252px")
+        let afterPlace = reads
+        rect = new DOMRect(200, 400, 80, 24)
+        window.dispatchEvent(new Event("resize"))
+        expect(reads).toBeGreaterThan(afterPlace)
+        expect(item.style.top).toBe("352px")
+        rect = new DOMRect(220, 180, 80, 24)
+        document.body.dispatchEvent(new Event("scroll", { bubbles: false }))
+        expect(item.style.top).toBe("132px")
+        let afterScroll = reads
+        session.dismiss("id-1")
+        vi.advanceTimersByTime(TOAST_EXIT_MS)
+        expect(root.querySelector("[data-yorozu-toast]")).toBeNull()
+        rect = new DOMRect(0, 0, 80, 24)
+        window.dispatchEvent(new Event("resize"))
+        document.body.dispatchEvent(new Event("scroll", { bubbles: false }))
+        expect(reads).toBe(afterScroll)
+    })
+
     it("falls back to session placement when the anchor rect is gone", () => {
         let live: DOMRect | null = new DOMRect(200, 300, 80, 24)
         session.show("Hello", { anchor: { rect: () => live } })

@@ -128,6 +128,9 @@ function setup(opts?: {
     onReorder?: (items: string[]) => void
     reducedMotion?: () => boolean
     feel?: Partial<typeof SORTABLE_FEEL>
+    announce?: false | {
+        pickedUp?: (position: number, total: number) => string
+    }
 }) {
     let items = opts?.items ?? ["a", "b", "c", "d"]
     let onReorder = vi.fn(opts?.onReorder)
@@ -141,6 +144,7 @@ function setup(opts?: {
         onDragEnd: opts?.onDragEnd,
         reducedMotion: opts?.reducedMotion,
         feel: opts?.feel,
+        announce: opts?.announce,
     })
     sessions.push(session)
     return { session, onReorder, items }
@@ -330,6 +334,17 @@ describe("createSortableBothAxis", () => {
         let { session } = setup({ feel: { liftScale: 1.2, siblingMs: 100 } })
         expect(session.liftScale).toBe(1.2)
         expect(session.siblingTransition).toBe("100ms cubic-bezier(0.42, 0, 0.58, 1)")
+    })
+
+    it("announces a keyboard pickup with host text", () => {
+        let { session } = setup({
+            announce: {
+                pickedUp: (position, total) => `lift ${position}/${total}`,
+            },
+        })
+        let nodes = mountWrapFocusable(session)
+        press(nodes.a, " ")
+        expect(document.querySelector("[aria-live='polite']")?.textContent).toBe("lift 1/4")
     })
 
     it("Space on a focused item lifts without onReorder", () => {
