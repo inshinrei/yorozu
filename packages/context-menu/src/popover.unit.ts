@@ -50,6 +50,8 @@ type FakeNode = {
     animate: ReturnType<typeof createFakeAnimate>
 }
 
+type Frame = Record<string, string>
+
 let animate = createFakeAnimate()
 
 function createFakeEl(): FakeNode {
@@ -57,6 +59,15 @@ function createFakeEl(): FakeNode {
         style: createFakeStyle(),
         animate,
     }
+}
+
+function tweenFor(prop: string): { frames: Frame[]; opts: KeyframeAnimationOptions } | undefined {
+    let call = animate.mock.calls.find((entry) => {
+        let first = (entry[0] as Frame[] | undefined)?.[0]
+        return first != null && prop in first
+    })
+    if (!call) return undefined
+    return { frames: call[0] as Frame[], opts: call[1] as KeyframeAnimationOptions }
 }
 
 describe("createMenuPopover", () => {
@@ -79,14 +90,11 @@ describe("createMenuPopover", () => {
             durationMs: MENU_POPOVER_OPEN_MS,
             easing: MENU_POPOVER_OPEN_EASING,
         })
-        let frames = animate.mock.calls[0]![0]
-        let opts = animate.mock.calls[0]![1]!
-        expect(frames).toEqual([
-            { transform: "scale(0.85)", opacity: "0" },
-            { transform: "scale(1)", opacity: "1" },
-        ])
-        expect(opts.duration).toBe(150)
-        expect(opts.easing).toBe("cubic-bezier(0.2, 0, 0.2, 1)")
+        expect(tweenFor("transform")!.frames).toEqual([{ transform: "scale(0.85)" }, { transform: "scale(1)" }])
+        expect(tweenFor("opacity")!.frames).toEqual([{ opacity: "0" }, { opacity: "1" }])
+        expect(tweenFor("transform")!.opts.duration).toBe(150)
+        expect(tweenFor("opacity")!.opts.duration).toBe(150)
+        expect(tweenFor("transform")!.opts.easing).toBe("cubic-bezier(0.2, 0, 0.2, 1)")
     })
 
     it("playClose uses 200ms ease-in back to scale 0.85", async () => {
@@ -103,14 +111,11 @@ describe("createMenuPopover", () => {
             durationMs: MENU_POPOVER_CLOSE_MS,
             easing: MENU_POPOVER_CLOSE_EASING,
         })
-        let frames = animate.mock.calls[0]![0]
-        let opts = animate.mock.calls[0]![1]!
-        expect(frames).toEqual([
-            { transform: "scale(1)", opacity: "1" },
-            { transform: "scale(0.85)", opacity: "0" },
-        ])
-        expect(opts.duration).toBe(200)
-        expect(opts.easing).toBe("ease-in")
+        expect(tweenFor("transform")!.frames).toEqual([{ transform: "scale(1)" }, { transform: "scale(0.85)" }])
+        expect(tweenFor("opacity")!.frames).toEqual([{ opacity: "1" }, { opacity: "0" }])
+        expect(tweenFor("transform")!.opts.duration).toBe(200)
+        expect(tweenFor("opacity")!.opts.duration).toBe(200)
+        expect(tweenFor("transform")!.opts.easing).toBe("ease-in")
         expect(await playback.done).toBe(true)
     })
 
@@ -126,27 +131,28 @@ describe("createMenuPopover", () => {
         expect(animate).not.toHaveBeenCalled()
     })
 
-    it("last origin persists onto a later playClose", () => {
+    it("last origin persists onto a later playClose", async () => {
         let el = createFakeEl()
         let popover = createMenuPopover()
-        popover.playOpen(el as unknown as HTMLElement, { origin: "40px 10px" })
+        await popover.playOpen(el as unknown as HTMLElement, { origin: "40px 10px" }).done
         expect(el.style.getPropertyValue("transform-origin")).toBe("40px 10px")
         animate.mockClear()
         popover.playClose(el as unknown as HTMLElement)
         expect(el.style.getPropertyValue("transform-origin")).toBe("40px 10px")
     })
 
-    it("playOpen without options uses 150ms cubic-bezier; playClose uses 200ms ease-in", () => {
+    it("playOpen without options uses 150ms cubic-bezier; playClose uses 200ms ease-in", async () => {
         let el = createFakeEl()
         let popover = createMenuPopover()
-        popover.playOpen(el as unknown as HTMLElement)
-        let openOpts = animate.mock.calls[0]![1]!
-        expect(openOpts.duration).toBe(150)
-        expect(openOpts.easing).toBe("cubic-bezier(0.2, 0, 0.2, 1)")
+        let open = popover.playOpen(el as unknown as HTMLElement)
+        expect(tweenFor("transform")!.opts.duration).toBe(150)
+        expect(tweenFor("opacity")!.opts.duration).toBe(150)
+        expect(tweenFor("transform")!.opts.easing).toBe("cubic-bezier(0.2, 0, 0.2, 1)")
+        await open.done
         animate.mockClear()
         popover.playClose(el as unknown as HTMLElement)
-        let closeOpts = animate.mock.calls[0]![1]!
-        expect(closeOpts.duration).toBe(200)
-        expect(closeOpts.easing).toBe("ease-in")
+        expect(tweenFor("transform")!.opts.duration).toBe(200)
+        expect(tweenFor("opacity")!.opts.duration).toBe(200)
+        expect(tweenFor("transform")!.opts.easing).toBe("ease-in")
     })
 })

@@ -16,12 +16,23 @@ async function flushMicrotasks(): Promise<void> {
     await Promise.resolve()
 }
 
+type Frame = Record<string, string>
+
 describe("attachToastRoot", () => {
     let seq: number
     let session: ToastSession
     let root: HTMLElement
     let stop: (() => void) | undefined
     let animate: ReturnType<typeof vi.fn>
+
+    function tweenFor(prop: string): { frames: Frame[]; opts: KeyframeAnimationOptions } | undefined {
+        let call = animate.mock.calls.find((entry) => {
+            let first = (entry[0] as Frame[] | undefined)?.[0]
+            return first != null && prop in first
+        })
+        if (!call) return undefined
+        return { frames: call[0] as Frame[], opts: call[1] as KeyframeAnimationOptions }
+    }
 
     beforeEach(() => {
         seq = 0
@@ -122,25 +133,22 @@ describe("attachToastRoot", () => {
         expect(root.getAttribute("data-placement")).toBe("top-center")
     })
 
-    it("plays menu popover open on show and close on dismiss", () => {
+    it("plays menu popover open on show and close on dismiss", async () => {
         expect(TOAST_ENTER_MS).toBe(MENU_POPOVER_OPEN_MS)
         expect(TOAST_EXIT_MS).toBe(MENU_POPOVER_CLOSE_MS)
         expect(TOAST_SCALE).toBe(MENU_POPOVER_SCALE)
         session.show("Hello")
         let item = root.querySelector("[data-yorozu-toast]") as HTMLElement
         expect(animate).toHaveBeenCalled()
-        expect(animate.mock.calls[0]![0]).toEqual([
-            { transform: "scale(0.85)", opacity: "0" },
-            { transform: "scale(1)", opacity: "1" },
-        ])
+        expect(tweenFor("transform")!.frames).toEqual([{ transform: "scale(0.85)" }, { transform: "scale(1)" }])
+        expect(tweenFor("opacity")!.frames).toEqual([{ opacity: "0" }, { opacity: "1" }])
         expect(item.style.getPropertyValue("transform-origin")).toBe("center bottom")
+        await flushMicrotasks()
         animate.mockClear()
         session.dismiss("id-1")
         expect(item.classList.contains("exiting")).toBe(true)
-        expect(animate.mock.calls[0]![0]).toEqual([
-            { transform: "scale(1)", opacity: "1" },
-            { transform: "scale(0.85)", opacity: "0" },
-        ])
+        expect(tweenFor("transform")!.frames).toEqual([{ transform: "scale(1)" }, { transform: "scale(0.85)" }])
+        expect(tweenFor("opacity")!.frames).toEqual([{ opacity: "1" }, { opacity: "0" }])
     })
 
     it("opens from center top when placement is top-*", () => {
