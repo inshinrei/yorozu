@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import {
     ANIMATION_LEVELS,
     DEFAULT_ANIMATION_LEVEL,
@@ -6,6 +6,7 @@ import {
     canAnimateFull,
     cycleAnimationLevel,
     defaultAnimationLevel,
+    defaultLevel,
     isAnimationLevel,
     parseAnimationLevel,
     pickAnimationLevelFromRatio,
@@ -76,5 +77,26 @@ describe("animation level", () => {
         expect(stepAnimationLevel("high", -1)).toBe("med")
         expect(stepAnimationLevel("low", -1)).toBe("low")
         expect(stepAnimationLevel("med", -2)).toBe("low")
+    })
+})
+
+describe("defaultLevel", () => {
+    afterEach(() => {
+        vi.unstubAllGlobals()
+    })
+
+    it("is med when reduced, high otherwise, and high when matchMedia is missing", () => {
+        vi.stubGlobal("window", {
+            matchMedia: (q: string) => ({ matches: q === "(prefers-reduced-motion: reduce)" }),
+        })
+        expect(defaultLevel()).toBe("med")
+
+        vi.stubGlobal("window", {
+            matchMedia: () => ({ matches: false }),
+        })
+        expect(defaultLevel()).toBe("high")
+
+        vi.stubGlobal("window", {})
+        expect(defaultLevel()).toBe("high")
     })
 })

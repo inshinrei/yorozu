@@ -248,7 +248,7 @@ canAnimate(level) // false only for low
 canAnimateFull(level) // true only for high — layout grow, list shift, send morph, presence pop
 ```
 
-`pickAnimationLevelFromRatio` / `stepAnimationLevel` / `cycleAnimationLevel` drive a three-stop slider. `watchReducedMotion` is the raw OS subscription. `prefersReducedMotion()` stays an honest media-query probe.
+`pickAnimationLevelFromRatio` / `stepAnimationLevel` / `cycleAnimationLevel` drive a three-stop slider. `watchReducedMotion` is the raw OS subscription. `prefersReducedMotion()` stays an honest media-query probe. When you omit `level`, the primitive uses `defaultLevel`, which follows the OS reduce-motion setting. That changes playback only for reduced-motion users who did not pass `level`.
 
 ## View slide
 

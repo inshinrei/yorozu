@@ -1,5 +1,5 @@
 import type { HeavyAnimationLock } from "../core/heavy-lock"
-import { canAnimate, canAnimateFull, DEFAULT_ANIMATION_LEVEL, type AnimationLevel } from "../core/level"
+import { canAnimate, canAnimateFull, defaultLevel, type AnimationLevel } from "../core/level"
 import { createPlayback } from "../core/playback"
 import type { Playback } from "../core/types"
 import { createPropertyTrack, type PropertyTrack, type PropertyTweenOptions } from "../property-track/track"
@@ -141,7 +141,7 @@ export function createAnchoredExpand(config: AnchoredExpandConfig): AnchoredExpa
     let radiusPx = config.radiusPx ?? restPx / 2
     let panelRadiusPx = config.panelRadiusPx ?? PANEL_RADIUS_PX
     let timing = mergeTiming(config.timing)
-    let getLevel = config.level ?? ((): AnimationLevel => DEFAULT_ANIMATION_LEVEL)
+    let getLevel = config.level ?? defaultLevel
     let lock = config.lock
     let openSpring =
         config.springs?.open ??

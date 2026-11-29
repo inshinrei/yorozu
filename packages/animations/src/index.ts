@@ -26,6 +26,7 @@ export {
     isAnimationLevel,
     parseAnimationLevel,
     defaultAnimationLevel,
+    defaultLevel,
     cycleAnimationLevel,
     canAnimate,
     canAnimateFull,

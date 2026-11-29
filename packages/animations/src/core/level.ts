@@ -1,3 +1,5 @@
+import { prefersReducedMotion } from "./reduced-motion"
+
 export type AnimationLevel = "low" | "med" | "high"
 
 export const ANIMATION_LEVELS: readonly AnimationLevel[] = ["low", "med", "high"]
@@ -17,6 +19,8 @@ export function parseAnimationLevel(raw: unknown): AnimationLevel | null {
 export function defaultAnimationLevel(prefersReduced: boolean): AnimationLevel {
     return prefersReduced ? "med" : DEFAULT_ANIMATION_LEVEL
 }
+
+export const defaultLevel: () => AnimationLevel = () => defaultAnimationLevel(prefersReducedMotion())
 
 export function cycleAnimationLevel(level: AnimationLevel): AnimationLevel {
     let idx = ANIMATION_LEVELS.indexOf(level)

@@ -1,4 +1,4 @@
-import type { AnimationLevel } from "../core/level"
+import { defaultLevel, type AnimationLevel } from "../core/level"
 import { MOTION_EASE, MOTION_UI_MS } from "../core/motion-timing"
 import { createPlayback } from "../core/playback"
 import { applyStyles, clearStyles } from "../core/styles"
@@ -43,7 +43,7 @@ export function createFade(el: HTMLElement, options?: FadeOptions): Fade {
 
         let to = visible ? "1" : "0"
         let from = visible ? "0" : "1"
-        let runMs = options?.level?.() === "low" ? 0 : durationMs
+        let runMs = (options?.level ?? defaultLevel)() === "low" ? 0 : durationMs
 
         if (current) {
             let computed = getComputedStyle(el).opacity

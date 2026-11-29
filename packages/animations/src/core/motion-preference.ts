@@ -1,5 +1,4 @@
-import { defaultAnimationLevel, type AnimationLevel } from "./level"
-import { prefersReducedMotion } from "./reduced-motion"
+import { defaultLevel, type AnimationLevel } from "./level"
 
 export type MotionPreference = {
     get(): AnimationLevel
@@ -30,7 +29,7 @@ export function createMotionPreference(options?: { stored?: AnimationLevel | nul
     let stored: AnimationLevel | null = options?.stored ?? null
     let listeners: Set<(level: AnimationLevel) => void> = new Set()
 
-    let get = (): AnimationLevel => stored ?? defaultAnimationLevel(prefersReducedMotion())
+    let get = (): AnimationLevel => stored ?? defaultLevel()
 
     let notify = (): void => {
         let level = get()

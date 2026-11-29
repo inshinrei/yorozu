@@ -1,4 +1,4 @@
-import { canAnimate, canAnimateFull, DEFAULT_ANIMATION_LEVEL, type AnimationLevel } from "../core/level"
+import { canAnimate, canAnimateFull, defaultLevel, type AnimationLevel } from "../core/level"
 import { MOTION_EASE } from "../core/motion-timing"
 import { animateElement, createPlayback } from "../core/playback"
 import type { Playback } from "../core/types"
@@ -43,7 +43,7 @@ export function playStagger(
     },
 ): Playback {
     let { playback, resolve, isCancelled } = createPlayback()
-    let level = (options.level ?? ((): AnimationLevel => DEFAULT_ANIMATION_LEVEL))()
+    let level = (options.level ?? defaultLevel)()
     let visible = els.filter((el) => el.offsetParent !== null)
 
     if (!canAnimate(level)) {

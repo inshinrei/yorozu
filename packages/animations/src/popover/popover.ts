@@ -1,4 +1,4 @@
-import type { AnimationLevel } from "../core/level"
+import { defaultLevel, type AnimationLevel } from "../core/level"
 import { MOTION_EASE_OUT, MOTION_UI_MS } from "../core/motion-timing"
 import { createPlayback } from "../core/playback"
 import { applyStyles, clearStyles } from "../core/styles"
@@ -70,7 +70,7 @@ export function createPopover(config?: PopoverConfig): Popover {
         let toOpacity = opening ? OPEN.opacity : closed.opacity
         let fromTransform = opening ? closed.transform : OPEN.transform
         let fromOpacity = opening ? closed.opacity : OPEN.opacity
-        let level = config?.level?.()
+        let level = (config?.level ?? defaultLevel)()
         let runMs = level === "low" ? 0 : durationMs
 
         if (current) {
