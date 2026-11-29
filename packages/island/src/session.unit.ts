@@ -431,7 +431,7 @@ describe("createIsland", () => {
                 media: query,
                 addEventListener() {},
                 removeEventListener() {},
-            }) as MediaQueryList
+            }) as unknown as MediaQueryList
         let originalAnimate = HTMLElement.prototype.animate
         let animate = createFakeAnimate()
         HTMLElement.prototype.animate = animate as unknown as typeof HTMLElement.prototype.animate

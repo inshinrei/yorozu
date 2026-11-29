@@ -194,7 +194,7 @@ describe("growFromRect / shrinkToRect", () => {
                 media: query,
                 addEventListener() {},
                 removeEventListener() {},
-            }) as MediaQueryList
+            }) as unknown as MediaQueryList
         try {
             let el = makeEl(laidOut)
             growFromRect(el, { from, radiusTo: 20 })

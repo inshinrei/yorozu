@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { MENU_HISTORY_STATE } from "./history"
+import { MENU_LONG_PRESS_SWALLOW_MS } from "./long-press"
 import { MENU_VIEW_MARGIN_PX } from "./place-fixed"
 import { createMenuSession, type MenuSession } from "./session"
 
@@ -482,6 +483,84 @@ describe("createMenuSession", () => {
         session.attach(el)
         session.placePointer({ x: 120, y: 80 })
         expect(animate).not.toHaveBeenCalled()
+    })
+
+    it("does not swallow a later click after an outside right-click", async () => {
+        let hits = vi.fn()
+        document.body.addEventListener("click", hits)
+        try {
+            session = createMenuSession({ onClose, getDurationMs: () => 0 })
+            session.attach(el)
+            session.placePointer({ x: 120, y: 80 })
+            document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 2 }))
+            document.body.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2 }))
+            await flush()
+            expect(onClose).toHaveBeenCalledWith("outside")
+            let click = new MouseEvent("click", { bubbles: true, cancelable: true })
+            document.body.dispatchEvent(click)
+            expect(click.defaultPrevented).toBe(false)
+            expect(hits).toHaveBeenCalledTimes(1)
+        } finally {
+            document.body.removeEventListener("click", hits)
+        }
+    })
+
+    it("does not swallow a click after the outside pointer gesture is cancelled", async () => {
+        let hits = vi.fn()
+        document.body.addEventListener("click", hits)
+        try {
+            session = createMenuSession({ onClose, getDurationMs: () => 0 })
+            session.attach(el)
+            session.placePointer({ x: 120, y: 80 })
+            document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 }))
+            document.body.dispatchEvent(new PointerEvent("pointercancel", { bubbles: true }))
+            await flush()
+            let click = new MouseEvent("click", { bubbles: true, cancelable: true })
+            document.body.dispatchEvent(click)
+            expect(click.defaultPrevented).toBe(false)
+            expect(hits).toHaveBeenCalledTimes(1)
+        } finally {
+            document.body.removeEventListener("click", hits)
+        }
+    })
+
+    it("does not swallow the click of a later pointer gesture", async () => {
+        let hits = vi.fn()
+        document.body.addEventListener("click", hits)
+        try {
+            session = createMenuSession({ onClose, getDurationMs: () => 0 })
+            session.attach(el)
+            session.placePointer({ x: 120, y: 80 })
+            document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 }))
+            document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 }))
+            let click = new MouseEvent("click", { bubbles: true, cancelable: true })
+            document.body.dispatchEvent(click)
+            expect(click.defaultPrevented).toBe(false)
+            expect(hits).toHaveBeenCalledTimes(1)
+        } finally {
+            document.body.removeEventListener("click", hits)
+        }
+    })
+
+    it("drops the outside-click swallow when the swallow window elapses", async () => {
+        vi.useFakeTimers()
+        let hits = vi.fn()
+        document.body.addEventListener("click", hits)
+        try {
+            session = createMenuSession({ onClose, getDurationMs: () => 0 })
+            session.attach(el)
+            session.placePointer({ x: 120, y: 80 })
+            document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 }))
+            await flush()
+            await vi.advanceTimersByTimeAsync(MENU_LONG_PRESS_SWALLOW_MS)
+            let click = new MouseEvent("click", { bubbles: true, cancelable: true })
+            document.body.dispatchEvent(click)
+            expect(click.defaultPrevented).toBe(false)
+            expect(hits).toHaveBeenCalledTimes(1)
+        } finally {
+            document.body.removeEventListener("click", hits)
+            vi.useRealTimers()
+        }
     })
 
     it("does not swallow the outside click when swallowOutsideClick is false", async () => {
