@@ -5,3 +5,15 @@ export { moveIslandActive } from "./keyboard"
 export { trapTab } from "./focus"
 export type { Island, IslandCloseReason, IslandConfig, IslandTiming } from "./session"
 export { createIsland } from "./session"
+export type { ActionIslandMode, PlaceActionIslandInput, PlaceActionIslandResult } from "./place-action"
+export {
+    ACTION_ISLAND_BOTTOM_DOCK_PX,
+    ACTION_ISLAND_CURSOR_INSET_PX,
+    ACTION_ISLAND_CURSOR_OFFSET_PX,
+    ACTION_ISLAND_MARGIN_PX,
+    ACTION_ISLAND_MAX_HEIGHT_PX,
+    ACTION_ISLAND_MIN_HEIGHT_PX,
+    placeActionIsland,
+} from "./place-action"
+export type { GrowFromRectOpts, ShrinkToRectOpts } from "./grow-from-rect"
+export { growFromRect, shrinkToRect } from "./grow-from-rect"

@@ -51,6 +51,12 @@ let island = createIsland({
 
 `relayout()` retargets width while the island is not closed. Call it from a window `resize` listener.
 
+## Point-anchored placement
+
+`placeActionIsland` is a pure helper. You pass a point, the design width and height, and the viewport. It returns `left`, `width`, `height`, and either `top` in `"below"` mode or `bottom` in `"docked"` mode. It never flips above the point. Height is locked at that call. Call it again on window resize with the same design height. Pass a lower `minHeight` when a short island should not be padded to 280px.
+
+`growFromRect` and `shrinkToRect` animate a node that you already laid out. Open translates and clips from a source rect. Close shrinks to a rect you pass. You own the DOM.
+
 ## Install
 
 ```bash
