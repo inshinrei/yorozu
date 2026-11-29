@@ -231,6 +231,15 @@ importers:
         specifier: 9.6.0
         version: 9.6.0
 
+  packages/island:
+    dependencies:
+      '@yorozu/animations':
+        specifier: workspace:^
+        version: link:../animations
+      '@yorozu/context-menu':
+        specifier: workspace:^
+        version: link:../context-menu
+
   packages/log: {}
 
   packages/log-persist:

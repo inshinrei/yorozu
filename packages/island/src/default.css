@@ -1,0 +1,44 @@
+@import "./tokens.css";
+
+/* Optional default layout for [data-yorozu-island]. Host supplies markup. */
+[data-yorozu-island] {
+    position: relative;
+    z-index: var(--yorozu-island-z);
+}
+
+[data-yorozu-island-trigger] {
+    position: relative;
+}
+
+[data-yorozu-island-backdrop] {
+    position: fixed;
+    inset: 0;
+    z-index: var(--yorozu-island-backdrop-z);
+    background: var(--yorozu-island-backdrop);
+    pointer-events: none;
+}
+
+[data-yorozu-island-shell] {
+    position: fixed;
+    box-sizing: border-box;
+    width: var(--yorozu-island-rest-size);
+    height: var(--yorozu-island-rest-size);
+    overflow: hidden;
+    contain: layout paint;
+    border-radius: var(--yorozu-island-radius);
+    transform-origin: calc(var(--yorozu-island-rest-size) / 2) calc(var(--yorozu-island-rest-size) / 2);
+    background: var(--yorozu-island-bg);
+    box-shadow: var(--yorozu-island-shadow);
+}
+
+[data-yorozu-island-panel] {
+    position: absolute;
+    top: calc(var(--yorozu-island-rest-size) + var(--yorozu-island-gap));
+    left: 0;
+    box-sizing: border-box;
+    width: 100%;
+    overflow: hidden;
+    border-radius: var(--yorozu-island-panel-radius);
+    background: var(--yorozu-island-bg);
+    box-shadow: var(--yorozu-island-shadow);
+}
