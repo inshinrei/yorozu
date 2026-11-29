@@ -42,6 +42,7 @@ export type ActionIsland = {
     readonly phase: IslandPhase
     relayout(): void
     close(reason?: ActionIslandCloseReason, opts?: { force?: boolean }): Playback
+    reopen(): Playback
     destroy(): void
 }
 
@@ -49,6 +50,7 @@ const SOURCE_TILE_PX: number = 40
 const DEFAULT_RADIUS_PX: number = 20
 const CLICK_SWALLOW_MS: number = 400
 const DISCARD_REASONS: ReadonlySet<ActionIslandCloseReason> = new Set(["escape", "outside", "button", "history"])
+let liveActionIsland = new WeakMap<HTMLElement, () => void>()
 
 function settledPlayback(ran: boolean): Playback {
     return {
@@ -68,6 +70,7 @@ function radiusOf(el: HTMLElement): number {
 
 export function createActionIsland(config: ActionIslandConfig): ActionIsland {
     let el = config.el
+    liveActionIsland.get(el)?.()
     let point = { x: config.point.x, y: config.point.y }
     let width = config.width
     let level = config.level ?? defaultLevel
@@ -307,6 +310,29 @@ export function createActionIsland(config: ActionIslandConfig): ActionIsland {
         )
     }
 
+    function bind(): void {
+        if (bound || destroyed) return
+        bound = true
+        document.addEventListener("keydown", onKeyDown)
+        window.addEventListener("resize", relayout)
+    }
+
+    function reopen(): Playback {
+        if (destroyed) return settledPlayback(false)
+        if (phase === "opening" || phase === "open") return current ?? settledPlayback(true)
+        closeReason = "api"
+        el.style.pointerEvents = ""
+        bind()
+        enter(nextIslandPhase(phase, "open"))
+        return watch(
+            growFromRect(el, {
+                from: sourceRect(),
+                radiusTo: radiusOf(el),
+                level,
+            }),
+        )
+    }
+
     function relayout(): void {
         if (destroyed || phase === "closed" || phase === "closing") return
         let prevMode = mode
@@ -349,6 +375,7 @@ export function createActionIsland(config: ActionIslandConfig): ActionIsland {
     function destroy(): void {
         if (destroyed) return
         destroyed = true
+        if (liveActionIsland.get(el) === destroy) liveActionIsland.delete(el)
         current?.cancel()
         current = null
         clearInlineStyles()
@@ -360,10 +387,9 @@ export function createActionIsland(config: ActionIslandConfig): ActionIsland {
         el.dataset.phase = "closed"
     }
 
+    liveActionIsland.set(el, destroy)
     applyPlace(place())
-    bound = true
-    document.addEventListener("keydown", onKeyDown)
-    window.addEventListener("resize", relayout)
+    bind()
     enter(nextIslandPhase(phase, "open"))
     watch(
         growFromRect(el, {
@@ -382,6 +408,7 @@ export function createActionIsland(config: ActionIslandConfig): ActionIsland {
         },
         relayout,
         close,
+        reopen,
         destroy,
     }
 }

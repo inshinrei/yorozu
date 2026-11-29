@@ -430,13 +430,7 @@ function swapContent<T extends ToastContent>(
     })
 }
 
-function createToastEl<T extends ToastContent>(
-    record: ToastRecord<T>,
-    session: ToastSession<T>,
-): {
-    el: HTMLElement
-    unmount: (() => void) | undefined
-} {
+function createToastShell<T>(record: ToastRecord<T>): { el: HTMLElement; contentEl: HTMLElement } {
     let el = document.createElement("div")
     el.setAttribute("data-yorozu-toast", "")
     syncSize(el, record)
@@ -445,7 +439,6 @@ function createToastEl<T extends ToastContent>(
 
     let contentEl = document.createElement("div")
     contentEl.setAttribute("data-yorozu-toast-content", "")
-    let unmount = paintContent(contentEl, record.content, session, record.id)
     el.append(contentEl)
 
     let close = document.createElement("button")
@@ -455,7 +448,23 @@ function createToastEl<T extends ToastContent>(
     close.textContent = "×"
     el.append(close)
     syncPermanent(el, record.permanent)
-    return { el, unmount }
+    return { el, contentEl }
+}
+
+function mountToast<T extends ToastContent>(
+    shell: { el: HTMLElement; contentEl: HTMLElement },
+    record: ToastRecord<T>,
+    session: ToastSession<T>,
+    parent: HTMLElement,
+    index: number,
+    lane: LaneKind,
+    depth: number | undefined,
+    closing: boolean,
+    getLevel: () => AnimationLevel,
+): Painted {
+    placeChild(parent, shell.el, index)
+    let unmount = paintContent(shell.contentEl, record.content, session, record.id)
+    return makePainted({ el: shell.el, unmount }, session, record, lane, depth, closing, getLevel)
 }
 
 function timedVisible<T>(records: readonly ToastRecord<T>[]): ToastRecord<T>[] {
@@ -469,7 +478,6 @@ export function attachToastRoot<T extends ToastContent>(
     opts?: AttachToastRootOpts,
 ): () => void {
     root.setAttribute("data-yorozu-toast-root", "")
-    root.setAttribute("aria-live", "polite")
     let items = new Map<string, Painted>()
     let stack = createStackLayer()
     let alive = true
@@ -555,14 +563,23 @@ export function attachToastRoot<T extends ToastContent>(
                 }
                 continue
             }
-            let created = createToastEl(record, session)
-            let painted = makePainted(created, session, record, "permanent", undefined, record.exiting, getLevel)
+            let shell = createToastShell(record)
+            let painted = mountToast(
+                shell,
+                record,
+                session,
+                permanentLane,
+                index,
+                "permanent",
+                undefined,
+                record.exiting,
+                getLevel,
+            )
             items.set(record.id, painted)
-            placeChild(permanentLane, created.el, index)
-            placeAnchored(created.el, record)
+            placeAnchored(painted.el, record)
             painted.playback = record.exiting
-                ? painted.popover.playClose(created.el, { origin, durationMs: closeMs })
-                : painted.popover.playOpen(created.el, { origin, durationMs: openMs })
+                ? painted.popover.playClose(painted.el, { origin, durationMs: closeMs })
+                : painted.popover.playOpen(painted.el, { origin, durationMs: openMs })
             syncProgress(painted, record, session.remaining(record.id))
         }
 
@@ -572,12 +589,11 @@ export function attachToastRoot<T extends ToastContent>(
             let existing = items.get(record.id)
             if (record.exiting && depth > 0) {
                 if (!existing) {
-                    let created = createToastEl(record, session)
-                    syncStackItem(created.el, depth)
-                    existing = makePainted(created, session, record, "stack", depth, true, getLevel)
+                    let shell = createToastShell(record)
+                    syncStackItem(shell.el, depth)
+                    existing = mountToast(shell, record, session, stackLane, index, "stack", depth, true, getLevel)
                     items.set(record.id, existing)
-                    placeChild(stackLane, created.el, index)
-                    placeAnchored(created.el, record)
+                    placeAnchored(existing.el, record)
                 }
                 existing.el.classList.add("exiting")
                 syncProgress(existing, record, session.remaining(record.id))
@@ -607,19 +623,18 @@ export function attachToastRoot<T extends ToastContent>(
                 }
                 continue
             }
-            let created = createToastEl(record, session)
-            syncStackItem(created.el, depth)
-            let painted = makePainted(created, session, record, "stack", depth, record.exiting, getLevel)
+            let shell = createToastShell(record)
+            syncStackItem(shell.el, depth)
+            let painted = mountToast(shell, record, session, stackLane, index, "stack", depth, record.exiting, getLevel)
             items.set(record.id, painted)
-            placeChild(stackLane, created.el, index)
-            placeAnchored(created.el, record)
+            placeAnchored(painted.el, record)
             if (record.exiting) {
-                painted.playback = painted.popover.playClose(created.el, { origin, durationMs: closeMs })
+                painted.playback = painted.popover.playClose(painted.el, { origin, durationMs: closeMs })
             } else if (depth === 0) {
-                painted.playback = painted.popover.playOpen(created.el, { origin, durationMs: openMs })
-                stack.set(created.el, 0, { axis, durationMs: 0 })
+                painted.playback = painted.popover.playOpen(painted.el, { origin, durationMs: openMs })
+                stack.set(painted.el, 0, { axis, durationMs: 0 })
             } else {
-                stack.set(created.el, depth, { axis, durationMs: layerMs })
+                stack.set(painted.el, depth, { axis, durationMs: layerMs })
             }
             syncProgress(painted, record, session.remaining(record.id))
         }
@@ -647,6 +662,5 @@ export function attachToastRoot<T extends ToastContent>(
         items.clear()
         permanentLane.remove()
         stackLane.remove()
-        root.removeAttribute("aria-live")
     }
 }

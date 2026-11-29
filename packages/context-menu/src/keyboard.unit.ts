@@ -233,6 +233,30 @@ describe("handleMenuKey", () => {
         expect(handleMenuKey(e, root, { typeahead: false })).toBe(false)
         expect(document.activeElement).toBe(alpha)
     })
+
+    it("tells onActivate the checked state for a keyboard check row", () => {
+        let check = item("menuitemcheckbox", "Muted")
+        let radio = item("menuitemradio", "Unread")
+        let other = item("menuitemradio", "All")
+        other.setAttribute("aria-checked", "true")
+        root.setAttribute("role", "menu")
+        root.replaceChildren(check, radio, other)
+        check.focus()
+        let seen: { el: HTMLElement; checked: boolean }[] = []
+        let onActivate = (el: HTMLElement, checked: boolean): void => {
+            seen.push({ el, checked })
+        }
+        expect(handleMenuKey(key("Enter"), root, { onActivate })).toBe(true)
+        expect(seen).toEqual([{ el: check, checked: true }])
+        radio.focus()
+        expect(handleMenuKey(key(" "), root, { onActivate })).toBe(true)
+        expect(seen).toEqual([
+            { el: check, checked: true },
+            { el: radio, checked: true },
+        ])
+        expect(radio.getAttribute("aria-checked")).toBe("true")
+        expect(other.getAttribute("aria-checked")).toBe("false")
+    })
 })
 
 describe("activateMenuItem", () => {
@@ -248,5 +272,33 @@ describe("activateMenuItem", () => {
         expect(radio.getAttribute("aria-checked")).toBe("true")
         expect(activateMenuItem(plain)).toBe("close")
         expect(plain.getAttribute("aria-checked")).toBeNull()
+    })
+
+    it("checks a radio and unchecks only its group", () => {
+        let menu = document.createElement("div")
+        menu.setAttribute("role", "menu")
+        let groupA = document.createElement("div")
+        groupA.setAttribute("role", "group")
+        let all = item("menuitemradio", "All")
+        all.setAttribute("aria-checked", "true")
+        let unread = item("menuitemradio", "Unread")
+        groupA.append(all, unread)
+        let groupB = document.createElement("div")
+        groupB.setAttribute("role", "group")
+        let muted = item("menuitemradio", "Muted")
+        muted.setAttribute("aria-checked", "true")
+        groupB.append(muted)
+        menu.append(groupA, groupB)
+        document.body.append(menu)
+
+        expect(activateMenuItem(all)).toBe("stay")
+        expect(all.getAttribute("aria-checked")).toBe("true")
+        expect(unread.getAttribute("aria-checked")).not.toBe("true")
+
+        expect(activateMenuItem(unread)).toBe("stay")
+        expect(unread.getAttribute("aria-checked")).toBe("true")
+        expect(all.getAttribute("aria-checked")).toBe("false")
+        expect(muted.getAttribute("aria-checked")).toBe("true")
+        menu.remove()
     })
 })

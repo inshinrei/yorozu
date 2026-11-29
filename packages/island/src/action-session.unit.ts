@@ -271,6 +271,90 @@ describe("createActionIsland", () => {
         expect(history.go).toHaveBeenCalledWith(-1)
     })
 
+    it("reopen during closing returns to open without a close notification", async () => {
+        let originalAnimate = HTMLElement.prototype.animate
+        let animate = vi.fn()
+        HTMLElement.prototype.animate = animate as unknown as typeof HTMLElement.prototype.animate
+        try {
+            island = await opened()
+            island.close("api")
+            expect(island.phase).toBe("closing")
+            expect(el.style.pointerEvents).toBe("none")
+            let playback = island.reopen()
+            expect(island.phase).toBe("opening")
+            expect(el.style.pointerEvents).toBe("")
+            expect(el.style.opacity).toBe("1")
+            expect(animate).not.toHaveBeenCalled()
+            await playback.done
+            expect(island.phase).toBe("open")
+            expect(onClose).not.toHaveBeenCalled()
+            expect(document.activeElement).toBe(field)
+        } finally {
+            HTMLElement.prototype.animate = originalAnimate
+        }
+    })
+
+    it("reopen during a full close reverses from the current opacity", async () => {
+        let originalAnimate = HTMLElement.prototype.animate
+        let animate = createFakeAnimate()
+        HTMLElement.prototype.animate = animate as unknown as typeof HTMLElement.prototype.animate
+        let nativeComputed = window.getComputedStyle.bind(window)
+        vi.spyOn(window, "getComputedStyle").mockImplementation((node: Element) => {
+            let style = nativeComputed(node)
+            return new Proxy(style, {
+                get(target, prop, receiver) {
+                    if (prop === "opacity") return "0.55"
+                    let value: unknown = Reflect.get(target, prop, receiver)
+                    return typeof value === "function" ? value.bind(target) : value
+                },
+            })
+        })
+        try {
+            island = mount({ level: () => "high" })
+            island.close("api")
+            expect(island.phase).toBe("closing")
+            let before = animate.mock.calls.length
+            let playback = island.reopen()
+            expect(island.phase).toBe("opening")
+            let opacity = animate.mock.calls.slice(before).find((call) => {
+                let frames = call[0] as Keyframe[]
+                return frames[0] != null && "opacity" in frames[0]
+            })
+            expect(opacity?.[0]).toEqual([{ opacity: "0.55" }, { opacity: "1" }])
+            await playback.done
+            expect(island.phase).toBe("open")
+            expect(onClose).not.toHaveBeenCalled()
+        } finally {
+            HTMLElement.prototype.animate = originalAnimate
+            vi.restoreAllMocks()
+        }
+    })
+
+    it("a new session on the same element does not let the closing one finish", async () => {
+        island = await opened()
+        island.close("api")
+        expect(island.phase).toBe("closing")
+        let nextClose = vi.fn<(reason: ActionIslandCloseReason) => void>()
+        let next = createActionIsland({
+            el,
+            point: { x: 400, y: 100 },
+            width: 360,
+            height: () => heightPx,
+            label: "Next",
+            invoker,
+            level: () => "low",
+            onClose: nextClose,
+        })
+        island = next
+        await Promise.resolve()
+        await Promise.resolve()
+        expect(onClose).not.toHaveBeenCalled()
+        expect(next.phase).toBe("open")
+        expect(document.activeElement).toBe(field)
+        expect(document.querySelectorAll("[data-yorozu-island-catcher]")).toHaveLength(1)
+        expect(el.style.left).not.toBe("")
+    })
+
     it("dirty history back prompts and pushes a new layer", async () => {
         island = await opened({ isDirty: () => true })
         expect(history.pushState).toHaveBeenCalledTimes(1)

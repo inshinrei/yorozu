@@ -296,6 +296,104 @@ describe("track", () => {
         expect(asBody(session.toasts()[0]!.content).state).toBe("error")
     })
 
+    it("passes the send error to error() when a store run fails", async () => {
+        session = createToastSession({ generateId: () => "t1" })
+        let title = "Old"
+        let store = createOptimisticStore<string, string>({
+            snapshot: () => title,
+            diff: (before) => before,
+            applyPatch: (before) => {
+                title = before
+            },
+            describe: () => "Rename Old",
+            generateId: () => "e1",
+        })
+        let seen: unknown[] = []
+        let err = new Error("No connection")
+        let pending = deferred()
+        track(session, {
+            kind: "item.rename",
+            store,
+            apply: () => {
+                title = "New"
+                return title
+            },
+            send: () => pending.promise,
+            success: "Renamed",
+            error: (reason) => {
+                seen.push(reason)
+                return reason instanceof Error ? reason.message : "no"
+            },
+        })
+        pending.reject(err)
+        await new Promise((resolve) => setTimeout(resolve, 0))
+        expect(seen).toEqual([err])
+        expect(contents(session)).toEqual(["No connection"])
+        expect(store.failed[0]!.error).toBe(err)
+        expect(store.failed[0]).not.toBe(err)
+    })
+
+    it("undo while send is in flight does not fail or toast the undone change", async () => {
+        session = createToastSession({ generateId: () => "t1" })
+        let pinned = false
+        let store = createOptimisticStore<boolean, { toggle: true }>({
+            snapshot: () => pinned,
+            diff: () => ({ toggle: true }),
+            applyPatch: () => {
+                pinned = !pinned
+            },
+            describe: () => "Pin",
+            generateId: () => "e1",
+        })
+        let pending = deferred()
+        track(session, {
+            kind: "item.pin",
+            store,
+            apply: () => {
+                pinned = true
+                return pinned
+            },
+            send: () => pending.promise,
+            success: "Pinned",
+            undo: () => {
+                pinned = false
+            },
+            error: "Couldn't sync",
+        })
+        await asBody(session.toasts()[0]!.content).actions![0]!.run()
+        expect(pinned).toBe(false)
+        pending.reject(new Error("net"))
+        await new Promise((resolve) => setTimeout(resolve, 0))
+        expect(pinned).toBe(false)
+        expect(store.failed).toEqual([])
+        expect(contents(session)).toEqual(["Pinned"])
+    })
+
+    it("undo while a store-less send is in flight skips the error toast", async () => {
+        session = createToastSession({ generateId: () => "t1" })
+        let pinned = true
+        let pending = deferred()
+        track(session, {
+            kind: "item.pin",
+            apply: () => {
+                pinned = false
+                return pinned
+            },
+            send: () => pending.promise,
+            success: "Unpinned",
+            undo: () => {
+                pinned = true
+            },
+            error: "Couldn't sync",
+        })
+        await asBody(session.toasts()[0]!.content).actions![0]!.run()
+        expect(pinned).toBe(true)
+        pending.reject(new Error("net"))
+        await new Promise((resolve) => setTimeout(resolve, 0))
+        expect(pinned).toBe(true)
+        expect(contents(session)).toEqual(["Unpinned"])
+    })
+
     it("onFail rollback with a store does not register a failed entry", async () => {
         session = createToastSession({ generateId: () => "t1" })
         let title = "Old"

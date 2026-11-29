@@ -60,10 +60,32 @@ describe("attachToastRoot", () => {
         Reflect.deleteProperty(HTMLElement.prototype, "animate")
     })
 
+    it("announces from the item role only, after the item is mounted", () => {
+        let connected = false
+        let roleAtPaint: string | null = null
+        session.show((el) => {
+            connected = el.isConnected
+            roleAtPaint = el.closest("[data-yorozu-toast]")?.getAttribute("role") ?? null
+            el.textContent = "Hello"
+        })
+        expect(connected).toBe(true)
+        expect(roleAtPaint).toBe("status")
+        expect(root.hasAttribute("aria-live")).toBe(false)
+        let item = root.querySelector("[data-yorozu-toast]") as HTMLElement
+        expect(item.getAttribute("role")).toBe("status")
+        expect(item.querySelector("[data-yorozu-toast-content]")!.textContent).toBe("Hello")
+
+        session.show({ state: "error", text: "Couldn't sync" })
+        let errorItem = root.querySelectorAll("[data-yorozu-toast]")[1] as HTMLElement
+        expect(root.hasAttribute("aria-live")).toBe(false)
+        expect(errorItem.getAttribute("role")).toBe("alert")
+        expect(errorItem.querySelector("[data-yorozu-toast-text]")!.textContent).toBe("Couldn't sync")
+    })
+
     it("marks the root and paints a string toast with close", () => {
         session.show("Hello")
         expect(root.getAttribute("data-yorozu-toast-root")).toBe("")
-        expect(root.getAttribute("aria-live")).toBe("polite")
+        expect(root.hasAttribute("aria-live")).toBe(false)
         let item = root.querySelector("[data-yorozu-toast]") as HTMLElement
         expect(item).toBeTruthy()
         expect(item.getAttribute("role")).toBe("status")

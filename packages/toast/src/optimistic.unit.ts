@@ -173,13 +173,14 @@ describe("createOptimisticStore", () => {
                 return kind
             },
         })
+        let err = new Error("net")
         let { sent } = store.run(
             "item.rename",
             () => {
                 a.title = "New"
                 return a.title
             },
-            () => Promise.reject(new Error("net")),
+            () => Promise.reject(err),
         )
         let entry = await sent
         expect(a.title).toBe("New")
@@ -192,6 +193,7 @@ describe("createOptimisticStore", () => {
             attempts: 1,
             state: "failed",
             at: 1001,
+            error: err,
         })
         expect(store.failed).toEqual([entry])
         expect(store.failed[0]).toBe(entry)

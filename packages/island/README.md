@@ -65,6 +65,8 @@ Once `"docked"`, it stays docked until you close it. Pass `prevMode: "docked"` o
 
 `createActionIsland` opens a host-owned `position: fixed` node. You render the content. The session places the node, grows and shrinks it, traps Tab, and binds Esc, a catcher, and history. Focus returns to `invoker` unless the close reason is `submit`. If the host already set a role, the session does not overwrite it.
 
+`reopen()` grows the island again while it is closing, or after it has closed. A close that is still running reverses from the current motion. `level: "low"` snaps. A new `createActionIsland` on the same element destroys the previous session first, so the old close does not restore focus or call `onClose`.
+
 If `isDirty()` is true, Esc and outside click call `onDiscardPrompt` and stay open. Pass `{ force: true }` to close anyway. The catcher swallows the outside click so the element below is not activated.
 
 Content changes do not move or resize the island. `relayout()` and window resize re-place from the same point and `height()`. Once docked, it stays docked until close. A below-to-docked relayout animates for 360ms. Reduced motion snaps.
