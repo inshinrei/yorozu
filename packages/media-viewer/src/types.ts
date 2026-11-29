@@ -115,6 +115,7 @@ export type MediaViewerSessionOpts = {
     onRequestOlder?: () => void
     onRequestNewer?: () => void
     prefersReducedMotion?: () => boolean
+    swipeParallax?: boolean
     decode?: (req: MediaDecodeRequest) => Promise<CanvasImageSource | null>
     decodeBudget?: Partial<MediaDecodeBudget>
     onVisible?: (ids: MediaVisibleIds) => void
@@ -134,6 +135,7 @@ export type MediaViewer = {
     setFilmstrip: (on: boolean) => void
     setFilmstripMaxWidth: (width: string) => void
     reducedMotion: () => boolean
+    swipeParallax: () => boolean
     lastNav: () => MediaViewerNavFrom | null
     wantsGhost: (kind: "open" | "close") => boolean
     subscribe: (listener: () => void) => () => void

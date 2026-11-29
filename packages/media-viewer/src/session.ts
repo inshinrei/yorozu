@@ -159,6 +159,10 @@ export function createMediaViewer(opts?: MediaViewerSessionOpts): MediaViewerAtt
         return opts?.prefersReducedMotion?.() === true
     }
 
+    function swipeParallax(): boolean {
+        return opts?.swipeParallax !== false
+    }
+
     function currentItem(): MediaViewerItem | null {
         if (items.length === 0) return null
         return items[index] ?? null
@@ -462,6 +466,7 @@ export function createMediaViewer(opts?: MediaViewerSessionOpts): MediaViewerAtt
         setFilmstrip,
         setFilmstripMaxWidth,
         reducedMotion,
+        swipeParallax,
         filmstripThumbSrc,
         chrome,
         lastNav,

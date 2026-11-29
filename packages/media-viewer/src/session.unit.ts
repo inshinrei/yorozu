@@ -97,6 +97,17 @@ describe("createMediaViewer", () => {
         off.destroy()
     })
 
+    it("swipeParallax is true by default and when true, false only when swipeParallax is false", () => {
+        expect(typeof viewer!.swipeParallax).toBe("function")
+        expect(viewer!.swipeParallax()).toBe(true)
+        let on = createMediaViewer({ swipeParallax: true })
+        expect(on.swipeParallax()).toBe(true)
+        on.destroy()
+        let off = createMediaViewer({ swipeParallax: false })
+        expect(off.swipeParallax()).toBe(false)
+        off.destroy()
+    })
+
     it("open copies items, clamps index, derives neighbors", () => {
         let a = img("a")
         let b = img("b")

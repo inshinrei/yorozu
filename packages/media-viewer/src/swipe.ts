@@ -148,8 +148,9 @@ export function mediaSwipeParallaxX(opts: {
     viewportWidth: number
     live: boolean
     reduced: boolean
+    parallax?: boolean
 }): number {
-    if (!opts.live || opts.reduced) return 0
+    if (!opts.live || opts.reduced || opts.parallax === false) return 0
     let w = opts.viewportWidth > 0 ? opts.viewportWidth : 800
     let g = mediaSwipeSlideGapPx(w)
     let sideShift = 0

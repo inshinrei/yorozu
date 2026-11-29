@@ -543,6 +543,29 @@ describe("attachMediaViewer", () => {
         }
     })
 
+    it("horizontal drag with swipeParallax false keeps empty inner transforms and stamps pager-field", () => {
+        teardownAttach({ viewer, root, stop, animate, onIndexChange })
+        let mount = mountAttach({ swipeParallax: false })
+        viewer = mount.viewer
+        root = mount.root
+        stop = mount.stop
+        animate = mount.animate
+        onIndexChange = mount.onIndexChange
+        vi.useFakeTimers({ toFake: ["performance", "requestAnimationFrame"] })
+        viewer.open({ items: [img("a"), img("b"), img("c")], index: 1 })
+        let viewport = root.querySelector("[data-yorozu-media-viewport]") as HTMLElement
+        mockViewportBox(viewport, 400, 600)
+        restampBitmaps(root)
+        viewport.dispatchEvent(pointer("pointerdown", { clientX: 400, clientY: 200 }))
+        viewport.dispatchEvent(pointer("pointermove", { clientX: 300, clientY: 200 }))
+        flushLiveRaf()
+        expect(viewport.hasAttribute("data-pager-field")).toBe(true)
+        let stage = root.querySelector("[data-side=active] [data-yorozu-media-stage]") as HTMLElement
+        expect(stage.style.transform).toBe("")
+        let strip = root.querySelector("[data-yorozu-media-strip]") as HTMLElement
+        expect(parseTranslateX(strip.style.transform)).not.toBe(0)
+    })
+
     it("vertical down drag sets data-swipe-dismiss and not data-pager-field", async () => {
         vi.useFakeTimers({ toFake: ["performance", "requestAnimationFrame"] })
         viewer.open({ items: [img("a"), img("b")] })
