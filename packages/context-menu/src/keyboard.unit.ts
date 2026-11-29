@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest"
-import { MENU_FOCUSABLE_SELECTOR, handleMenuKey, moveMenuFocus } from "./keyboard"
+import { MENU_FOCUSABLE_SELECTOR, activateMenuItem, handleMenuKey, moveMenuFocus } from "./keyboard"
 
 describe("moveMenuFocus", () => {
     let root: HTMLElement
@@ -178,6 +178,25 @@ describe("handleMenuKey", () => {
         expect(space.defaultPrevented).toBe(false)
     })
 
+    it("toggles checkbox and radio rows and keeps them handled", () => {
+        let check = item("menuitemcheckbox", "Pinned")
+        let radio = item("menuitemradio", "Unread")
+        root.replaceChildren(check, radio)
+        check.focus()
+        let enter = key("Enter")
+        expect(handleMenuKey(enter, root)).toBe(true)
+        expect(enter.defaultPrevented).toBe(true)
+        expect(check.getAttribute("aria-checked")).toBe("true")
+        expect(handleMenuKey(key("Enter"), root)).toBe(true)
+        expect(check.getAttribute("aria-checked")).toBe("false")
+
+        radio.focus()
+        let space = key(" ")
+        expect(handleMenuKey(space, root)).toBe(true)
+        expect(space.defaultPrevented).toBe(true)
+        expect(radio.getAttribute("aria-checked")).toBe("true")
+    })
+
     it("closes a nested menu on Left and Escape when onCloseSubmenu is provided", () => {
         let closed = 0
         more.focus()
@@ -213,5 +232,21 @@ describe("handleMenuKey", () => {
         let e = key("b")
         expect(handleMenuKey(e, root, { typeahead: false })).toBe(false)
         expect(document.activeElement).toBe(alpha)
+    })
+})
+
+describe("activateMenuItem", () => {
+    it("toggles checkbox and radio and closes a plain item", () => {
+        let check = item("menuitemcheckbox", "Muted")
+        let radio = item("menuitemradio", "All")
+        let plain = item("menuitem", "Archive")
+        expect(activateMenuItem(check)).toBe("stay")
+        expect(check.getAttribute("aria-checked")).toBe("true")
+        expect(activateMenuItem(check)).toBe("stay")
+        expect(check.getAttribute("aria-checked")).toBe("false")
+        expect(activateMenuItem(radio)).toBe("stay")
+        expect(radio.getAttribute("aria-checked")).toBe("true")
+        expect(activateMenuItem(plain)).toBe("close")
+        expect(plain.getAttribute("aria-checked")).toBeNull()
     })
 })

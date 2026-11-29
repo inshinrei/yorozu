@@ -12,7 +12,7 @@ export type { MenuAlign, AnchorBox, ViewportBox, AboveAnchorPlacement } from "./
 export { MENU_SUBMENU_OFFSET_PX, placeSubmenu } from "./place-submenu"
 export type { PlaceSubmenuInput, PlaceSubmenuResult } from "./place-submenu"
 
-export { MENU_FOCUSABLE_SELECTOR, handleMenuKey, moveMenuFocus } from "./keyboard"
+export { MENU_FOCUSABLE_SELECTOR, activateMenuItem, handleMenuKey, moveMenuFocus } from "./keyboard"
 export type { HandleMenuKeyOpts } from "./keyboard"
 
 export { MENU_SUBMENU_DELAY_MS, createSubmenuOpenRegistry, createSubmenuHover } from "./submenu"

@@ -36,6 +36,16 @@ export function moveMenuFocus(root: HTMLElement, direction: 1 | -1): void {
     focusMenuItem(items[stepIndex(items, direction, false)]!)
 }
 
+export function activateMenuItem(item: HTMLElement): "close" | "stay" {
+    let role = item.getAttribute("role")
+    if (role === "menuitemcheckbox" || role === "menuitemradio") {
+        let checked = item.getAttribute("aria-checked") === "true"
+        item.setAttribute("aria-checked", checked ? "false" : "true")
+        return "stay"
+    }
+    return "close"
+}
+
 export function handleMenuKey(e: KeyboardEvent, root: HTMLElement, opts?: HandleMenuKeyOpts): boolean {
     let items = focusableItems(root)
     let wrap = opts?.wrap !== false
@@ -68,6 +78,10 @@ export function handleMenuKey(e: KeyboardEvent, root: HTMLElement, opts?: Handle
         if (current?.hasAttribute("aria-haspopup")) {
             e.preventDefault()
             opts?.onOpenSubmenu?.(current)
+            return true
+        }
+        if (current != null && activateMenuItem(current) === "stay") {
+            e.preventDefault()
             return true
         }
         return false
