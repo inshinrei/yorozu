@@ -1,6 +1,7 @@
 export { attachToastRoot } from "./attach"
 export type { AttachToastRootOpts } from "./attach"
 export { bindToastItem } from "./bind"
+export { createOptimisticStore, type FailedEntry, type OptimisticChange } from "./optimistic"
 export {
     TOAST_DURATION_MS,
     TOAST_ENTER_MS,
@@ -19,3 +20,4 @@ export {
     type ToastShowOpts,
     type ToastUpdateOpts,
 } from "./session"
+export { track, type TrackOpts } from "./track"
