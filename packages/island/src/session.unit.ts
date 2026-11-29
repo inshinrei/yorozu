@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { resetHistoryStack } from "../../context-menu/src/history"
 import { createFakeAnimate } from "../../animations/src/_test/fake-animate"
 import { ISLAND_HISTORY_STATE, type IslandPhase } from "./phase"
 import { createIsland, type Island, type IslandCloseReason, type IslandConfig } from "./session"
@@ -101,6 +102,7 @@ describe("createIsland", () => {
 
     afterEach(() => {
         island?.destroy()
+        resetHistoryStack()
         island = undefined
         trigger.remove()
         backdrop.remove()

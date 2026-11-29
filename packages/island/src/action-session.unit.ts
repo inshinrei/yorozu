@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { resetHistoryStack } from "../../context-menu/src/history"
 import { createFakeAnimate } from "../../animations/src/_test/fake-animate"
 import { ISLAND_HISTORY_STATE } from "./phase"
 import {
@@ -87,6 +88,7 @@ describe("createActionIsland", () => {
 
     afterEach(() => {
         island?.destroy()
+        resetHistoryStack()
         island = undefined
         el.remove()
         invoker.remove()
@@ -349,6 +351,61 @@ describe("createActionIsland", () => {
             HTMLElement.prototype.animate = originalAnimate
             vi.restoreAllMocks()
         }
+    })
+
+    it("default invoker is the focused element outside the island", async () => {
+        invoker.focus()
+        island = createActionIsland({
+            el,
+            point: { x: 400, y: 100 },
+            width: 360,
+            height: () => heightPx,
+            label: "Confirm",
+            level: () => "low",
+            onClose,
+        })
+        await Promise.resolve()
+        expect(document.activeElement).toBe(field)
+        await island.close("api").done
+        expect(document.activeElement).toBe(invoker)
+    })
+
+    it("does not keep an element inside the island as the invoker", async () => {
+        field.focus()
+        island = createActionIsland({
+            el,
+            point: { x: 400, y: 100 },
+            width: 360,
+            height: () => heightPx,
+            label: "Confirm",
+            level: () => "low",
+            onClose,
+        })
+        await Promise.resolve()
+        field.blur()
+        await island.close("api").done
+        expect(document.activeElement).toBe(document.body)
+    })
+
+    it("replacement inherits the previous invoker when focus is inside the island", async () => {
+        island = await opened()
+        expect(document.activeElement).toBe(field)
+        let next = createActionIsland({
+            el,
+            point: { x: 400, y: 160 },
+            width: 360,
+            height: () => heightPx,
+            label: "Next",
+            level: () => "low",
+            onClose,
+        })
+        island = next
+        await Promise.resolve()
+        expect(next.phase).toBe("open")
+        expect(onClose).not.toHaveBeenCalled()
+        await next.close("button").done
+        expect(document.activeElement).toBe(invoker)
+        expect(onClose).toHaveBeenCalledWith("button")
     })
 
     it("a new session on the same element does not let the closing one finish", async () => {

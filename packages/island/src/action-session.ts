@@ -51,7 +51,19 @@ const SOURCE_TILE_PX: number = 40
 const DEFAULT_RADIUS_PX: number = 20
 const CLICK_SWALLOW_MS: number = 400
 const DISCARD_REASONS: ReadonlySet<ActionIslandCloseReason> = new Set(["escape", "outside", "button", "history"])
-let liveActionIsland = new WeakMap<HTMLElement, () => void>()
+
+type LiveActionIsland = {
+    destroy: () => void
+    invoker: HTMLElement | null
+}
+
+let liveActionIsland = new WeakMap<HTMLElement, LiveActionIsland>()
+
+function invokerOutside(el: HTMLElement, node: EventTarget | null): HTMLElement | null {
+    if (!(node instanceof HTMLElement)) return null
+    if (node === el || el.contains(node)) return null
+    return node
+}
 
 function settledPlayback(ran: boolean): Playback {
     return {
@@ -71,7 +83,9 @@ function radiusOf(el: HTMLElement): number {
 
 export function createActionIsland(config: ActionIslandConfig): ActionIsland {
     let el = config.el
-    liveActionIsland.get(el)?.()
+    let previous = liveActionIsland.get(el)
+    let inherited = previous == null ? null : invokerOutside(el, previous.invoker)
+    previous?.destroy()
     let point = { x: config.point.x, y: config.point.y }
     let width = config.width
     let level = config.level ?? defaultLevel
@@ -80,8 +94,7 @@ export function createActionIsland(config: ActionIslandConfig): ActionIsland {
     let onClose = config.onClose
     let invoker: HTMLElement | null
     if (config.invoker !== undefined) invoker = config.invoker
-    else if (document.activeElement instanceof HTMLElement) invoker = document.activeElement
-    else invoker = null
+    else invoker = invokerOutside(el, document.activeElement) ?? inherited
 
     if (!el.getAttribute("role")) {
         el.setAttribute("role", "dialog")
@@ -381,7 +394,7 @@ export function createActionIsland(config: ActionIslandConfig): ActionIsland {
     function destroy(): void {
         if (destroyed) return
         destroyed = true
-        if (liveActionIsland.get(el) === destroy) liveActionIsland.delete(el)
+        if (liveActionIsland.get(el) === live) liveActionIsland.delete(el)
         current?.cancel()
         current = null
         clearInlineStyles()
@@ -393,7 +406,11 @@ export function createActionIsland(config: ActionIslandConfig): ActionIsland {
         el.dataset.phase = "closed"
     }
 
-    liveActionIsland.set(el, destroy)
+    let live: LiveActionIsland = {
+        destroy,
+        invoker,
+    }
+    liveActionIsland.set(el, live)
     applyPlace(place())
     bind()
     enter(nextIslandPhase(phase, "open"))

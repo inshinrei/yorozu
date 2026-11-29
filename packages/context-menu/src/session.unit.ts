@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { MENU_HISTORY_STATE } from "./history"
+import { MENU_HISTORY_STATE, resetHistoryStack } from "./history"
 import { MENU_LONG_PRESS_SWALLOW_MS } from "./long-press"
 import { MENU_VIEW_MARGIN_PX } from "./place-fixed"
 import { createMenuSession, type MenuSession } from "./session"
@@ -68,6 +68,7 @@ describe("createMenuSession", () => {
         vi.useRealTimers()
         vi.unstubAllGlobals()
         vi.restoreAllMocks()
+        resetHistoryStack()
         Reflect.deleteProperty(HTMLElement.prototype, "animate")
     })
 

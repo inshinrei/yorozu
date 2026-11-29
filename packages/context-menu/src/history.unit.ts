@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { MENU_HISTORY_STATE, bindHistoryLayer, isMenuHistoryState } from "./history"
+import { MENU_HISTORY_STATE, bindHistoryLayer, isMenuHistoryState, resetHistoryStack } from "./history"
 
 describe("bindHistoryLayer", () => {
     afterEach(() => {
+        resetHistoryStack()
         vi.restoreAllMocks()
+        Reflect.deleteProperty(history, "state")
     })
 
     it("pushes { yorozuMenu: 1 } on bind", () => {
@@ -64,6 +66,112 @@ describe("bindHistoryLayer", () => {
         expect(pushState).toHaveBeenCalledWith({ hostMenu: 1 }, "")
         layer.release()
         Reflect.deleteProperty(history, "state")
+    })
+
+    it("a self back that drops the new entry pushes that marker again", () => {
+        let state: unknown = { yorozuIsland: 1 }
+        Object.defineProperty(history, "state", {
+            configurable: true,
+            get: () => state,
+        })
+        vi.spyOn(history, "go").mockImplementation(() => {
+            state = null
+        })
+        vi.spyOn(history, "pushState").mockImplementation((next) => {
+            state = next
+        })
+        let second = vi.fn()
+        try {
+            let opened = bindHistoryLayer({ onBack: () => {}, state: { yorozuIsland: 1 } })
+            opened.release()
+            bindHistoryLayer({ onBack: second, state: { yorozuIsland: 1 } })
+            state = null
+            window.dispatchEvent(new PopStateEvent("popstate"))
+            expect(second).not.toHaveBeenCalled()
+            expect(state).toEqual({ yorozuIsland: 1 })
+        } finally {
+            Reflect.deleteProperty(history, "state")
+        }
+    })
+
+    it("a release popstate does not close a layer bound in the same turn", () => {
+        vi.spyOn(history, "pushState").mockImplementation(() => {})
+        let go = vi.spyOn(history, "go").mockImplementation(() => {})
+        Object.defineProperty(history, "state", {
+            configurable: true,
+            get: () => ({ yorozuIsland: 1 }),
+        })
+        let first = vi.fn()
+        let second = vi.fn()
+        try {
+            let opened = bindHistoryLayer({ onBack: first, state: { yorozuIsland: 1 } })
+            opened.release()
+            expect(go).toHaveBeenCalledWith(-1)
+            bindHistoryLayer({ onBack: second, state: { yorozuIsland: 1 } })
+            window.dispatchEvent(new PopStateEvent("popstate"))
+            expect(first).not.toHaveBeenCalled()
+            expect(second).not.toHaveBeenCalled()
+            window.dispatchEvent(new PopStateEvent("popstate"))
+            expect(second).toHaveBeenCalledTimes(1)
+        } finally {
+            Reflect.deleteProperty(history, "state")
+        }
+    })
+
+    it("releasing a covered layer pops it together with the layer above", () => {
+        let state: unknown = null
+        Object.defineProperty(history, "state", {
+            configurable: true,
+            get: () => state,
+        })
+        let go = vi.spyOn(history, "go").mockImplementation(() => {})
+        vi.spyOn(history, "pushState").mockImplementation((next) => {
+            state = next
+        })
+        let menuBack = vi.fn()
+        let islandBack = vi.fn()
+        try {
+            let menu = bindHistoryLayer({ onBack: menuBack })
+            let island = bindHistoryLayer({ onBack: islandBack, state: { yorozuIsland: 1 } })
+            menu.release()
+            expect(go).not.toHaveBeenCalled()
+            island.release()
+            expect(go).toHaveBeenCalledTimes(1)
+            expect(go).toHaveBeenCalledWith(-2)
+            window.dispatchEvent(new PopStateEvent("popstate"))
+            expect(menuBack).not.toHaveBeenCalled()
+            expect(islandBack).not.toHaveBeenCalled()
+        } finally {
+            Reflect.deleteProperty(history, "state")
+        }
+    })
+
+    it("back on the top layer also drops released layers under it", () => {
+        let state: unknown = null
+        Object.defineProperty(history, "state", {
+            configurable: true,
+            get: () => state,
+        })
+        let go = vi.spyOn(history, "go").mockImplementation(() => {})
+        vi.spyOn(history, "pushState").mockImplementation((next) => {
+            state = next
+        })
+        let menuBack = vi.fn()
+        let islandBack = vi.fn()
+        try {
+            let menu = bindHistoryLayer({ onBack: menuBack })
+            bindHistoryLayer({ onBack: islandBack, state: { yorozuIsland: 1 } })
+            menu.release()
+            expect(go).not.toHaveBeenCalled()
+            state = MENU_HISTORY_STATE
+            window.dispatchEvent(new PopStateEvent("popstate"))
+            expect(islandBack).toHaveBeenCalledTimes(1)
+            expect(menuBack).not.toHaveBeenCalled()
+            expect(go).toHaveBeenCalledTimes(1)
+            expect(go).toHaveBeenCalledWith(-1)
+        } finally {
+            Reflect.deleteProperty(history, "state")
+        }
     })
 })
 

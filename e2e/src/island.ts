@@ -1,5 +1,17 @@
 import "@yorozu/island/default.css"
+import { createMenuSession } from "@yorozu/context-menu"
 import { createActionIsland, createIsland, type ActionIsland } from "@yorozu/island"
+
+declare global {
+    interface Window {
+        __yorozuHistory: {
+            createActionIsland: typeof createActionIsland
+            createMenuSession: typeof createMenuSession
+        }
+        __yorozuHistoryCloses: string[]
+        __yorozuHistoryClose: () => void
+    }
+}
 
 let root = document.querySelector("[data-yorozu-island]")
 let trigger = document.querySelector("[data-yorozu-island-trigger]")
@@ -46,6 +58,11 @@ actionUnder.addEventListener("click", () => {
 })
 
 let actionIsland: ActionIsland | undefined
+
+window.__yorozuHistory = {
+    createActionIsland,
+    createMenuSession,
+}
 
 actionOpen.addEventListener("click", () => {
     actionIsland?.destroy()

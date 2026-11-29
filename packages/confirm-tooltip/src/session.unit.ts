@@ -7,6 +7,7 @@ import {
     MENU_POPOVER_SCALE,
     MENU_VIEW_MARGIN_PX,
 } from "@yorozu/context-menu"
+import { resetHistoryStack } from "../../context-menu/src/history"
 import { CONFIRM_TOOLTIP_HISTORY_STATE } from "./history"
 import { CONFIRM_TOOLTIP_VIEW_MARGIN_PX } from "./place"
 import {
@@ -64,6 +65,7 @@ describe("createConfirmTooltipSession", () => {
 
     afterEach(() => {
         session?.destroy()
+        resetHistoryStack()
         session = undefined
         el.remove()
         vi.useRealTimers()

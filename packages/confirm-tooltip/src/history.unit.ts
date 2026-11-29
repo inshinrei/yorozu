@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { resetHistoryStack } from "../../context-menu/src/history"
 import {
     CONFIRM_TOOLTIP_HISTORY_STATE,
     CONFIRM_TOOLTIP_PENDING_HISTORY_KEYS,
@@ -21,6 +22,7 @@ describe("isPendingOverlayHistory", () => {
 
 describe("bindHistoryWhenIdle", () => {
     afterEach(() => {
+        resetHistoryStack()
         vi.restoreAllMocks()
         Reflect.deleteProperty(history, "state")
     })
