@@ -160,6 +160,11 @@ export function createActionIsland(config: ActionIslandConfig): ActionIsland {
         historyLayer = bindHistoryLayer({
             onBack: () => {
                 historyLayer = null
+                if (shouldPrompt("history")) {
+                    config.onDiscardPrompt?.()
+                    armHistory()
+                    return
+                }
                 close("history")
             },
             state: ISLAND_HISTORY_STATE,

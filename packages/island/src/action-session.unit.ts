@@ -270,4 +270,15 @@ describe("createActionIsland", () => {
         await island.close("api").done
         expect(history.go).toHaveBeenCalledWith(-1)
     })
+
+    it("dirty history back prompts and pushes a new layer", async () => {
+        island = await opened({ isDirty: () => true })
+        expect(history.pushState).toHaveBeenCalledTimes(1)
+        window.dispatchEvent(new PopStateEvent("popstate"))
+        expect(onDiscardPrompt).toHaveBeenCalledTimes(1)
+        expect(island.phase).toBe("open")
+        expect(onClose).not.toHaveBeenCalled()
+        expect(history.pushState).toHaveBeenCalledTimes(2)
+        expect(catcherOf()).not.toBeNull()
+    })
 })
