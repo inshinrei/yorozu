@@ -1,6 +1,7 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { createFakeAnimate } from "../_test/fake-animate"
-import { createFade, FADE_EASING, FADE_MS } from "./fade"
+import { createFade, FADE_EASING, FADE_MS, type Fade } from "./fade"
 
 type FakeNode = {
     style: CSSStyleDeclaration
@@ -40,14 +41,28 @@ function createFakeEl(): FakeNode {
     }
 }
 
+let computed: Record<string, string>
 let animate = createFakeAnimate()
+let el: HTMLElement
+let fade: Fade
+let originalAnimate: typeof HTMLElement.prototype.animate
 
 describe("createFade", () => {
     beforeEach(() => {
+        computed = { opacity: "" }
         animate = createFakeAnimate()
+        originalAnimate = HTMLElement.prototype.animate
+        HTMLElement.prototype.animate = animate as unknown as typeof HTMLElement.prototype.animate
+        vi.spyOn(globalThis, "getComputedStyle").mockImplementation(() => computed as unknown as CSSStyleDeclaration)
+        el = document.createElement("div")
+        document.body.append(el)
+        fade = createFade(el)
     })
 
     afterEach(() => {
+        el.remove()
+        HTMLElement.prototype.animate = originalAnimate
+        vi.restoreAllMocks()
         vi.useRealTimers()
         vi.unstubAllGlobals()
     })
@@ -145,5 +160,35 @@ describe("createFade", () => {
         expect(await playback.done).toBe(false)
         expect(el.style.getPropertyValue("will-change")).toBe("")
         expect(() => fade.destroy()).not.toThrow()
+    })
+
+    it("same-direction while running returns the in-flight playback", async () => {
+        let a = fade.setVisible(true)
+        let b = fade.setVisible(true)
+        expect(b).toBe(a)
+        expect(animate).toHaveBeenCalledOnce()
+    })
+
+    it("reverse mid-fade starts from computed opacity", () => {
+        fade.setVisible(true)
+        computed.opacity = "0.4"
+        animate.mockClear()
+        fade.setVisible(false)
+        expect(animate.mock.calls[0]![0]).toEqual([{ opacity: "0.4" }, { opacity: "0" }])
+        expect(animate.mock.calls[0]![1]).toMatchObject({ duration: 80 })
+    })
+
+    it("level low snaps without animate", async () => {
+        let fade = createFade(el, { level: () => "low" })
+        expect(await fade.setVisible(true).done).toBe(true)
+        expect(animate).not.toHaveBeenCalled()
+        expect(el.style.opacity).toBe("1")
+    })
+
+    it("level med plays the fade", () => {
+        let fade = createFade(el, { level: () => "med" })
+        fade.setVisible(true)
+        expect(animate).toHaveBeenCalledOnce()
+        expect(animate.mock.calls[0]![0]).toEqual([{ opacity: "0" }, { opacity: "1" }])
     })
 })
