@@ -43,18 +43,35 @@ describe("default island styles", () => {
         expect(css).toContain("[data-yorozu-island-panel]")
         expect(css).toContain("[data-yorozu-island-backdrop]")
         expect(css).toContain("[data-yorozu-island-trigger]")
+        let rootRule = css.match(/\[data-yorozu-island\]\s*\{[^}]*\}/)
+        expect(rootRule?.[0]).toContain("position: fixed")
+        expect(rootRule?.[0]).toContain("var(--yorozu-island-z)")
         let shellRule = css.match(/\[data-yorozu-island-shell\]\s*\{[^}]*\}/)
-        expect(shellRule?.[0]).toContain("position: fixed")
+        expect(shellRule?.[0]).toContain("position: absolute")
+        expect(shellRule?.[0]).not.toMatch(/position:\s*fixed/)
+        expect(shellRule?.[0]).toContain("top: 0")
+        expect(shellRule?.[0]).toContain("left: 0")
         expect(shellRule?.[0]).toContain("var(--yorozu-island-rest-size)")
+        let panelRule = css.match(/\[data-yorozu-island-panel\]\s*\{[^}]*\}/)
+        expect(panelRule?.[0]).toContain("position: absolute")
+        expect(panelRule?.[0]).toContain("left: 0")
+        expect(panelRule?.[0]).not.toMatch(/width:\s*100%/)
         expect(css).toContain("var(--yorozu-island-z)")
         expect(css).toContain("var(--yorozu-island-backdrop-z)")
         let backdropRule = css.match(/\[data-yorozu-island-backdrop\]\s*\{[^}]*\}/)
         expect(backdropRule?.[0]).toContain("opacity: 0")
+        expect(backdropRule?.[0]).toContain("position: fixed")
+        expect(backdropRule?.[0]).toContain("inset: 0")
     })
 
     it("README treats the backdrop as a sibling overlay", () => {
         let readme = readFileSync(join(pkgRoot, "README.md"), "utf8")
         expect(readme).toMatch(/sibling overlay/i)
+    })
+
+    it("README tells the host to assign top and left on the island root", () => {
+        let readme = readFileSync(join(pkgRoot, "README.md"), "utf8")
+        expect(readme).toMatch(/Assign `top` and `left` on the island root/)
     })
 
     it("package.json exports tokens.css and default.css", () => {

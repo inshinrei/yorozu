@@ -60,6 +60,17 @@ function transformCalls(): number {
     return n
 }
 
+function widthTweens(): { frames: Keyframe[]; opts: KeyframeAnimationOptions }[] {
+    let out: { frames: Keyframe[]; opts: KeyframeAnimationOptions }[] = []
+    for (let call of animate.mock.calls) {
+        let start = call[0]![0] as Record<string, string>
+        if ("width" in start) {
+            out.push({ frames: call[0] as Keyframe[], opts: call[1]! })
+        }
+    }
+    return out
+}
+
 function mount(opts?: { level?: () => "low" | "med" | "high"; lock?: ReturnType<typeof createHeavyAnimationLock> }): {
     shell: HTMLElement
     panel: HTMLElement
@@ -129,9 +140,10 @@ describe("createAnchoredExpand", () => {
     })
 
     it("med snaps geometry and crossfades opacity 150ms linear", () => {
-        let { shell, expand } = mount({ level: () => "med" })
+        let { shell, panel, expand } = mount({ level: () => "med" })
         expand.open()
         expect(shell.style.width).toBe("280px")
+        expect(panel.style.width).toBe("280px")
         expect(transformCalls()).toBe(0)
         expect(lastFrames("width")).toBeUndefined()
         let opacities = opacityOpts()
@@ -143,11 +155,35 @@ describe("createAnchoredExpand", () => {
     })
 
     it("low settles open in the same call", async () => {
-        let { expand } = mount({ level: () => "low" })
+        let { panel, expand } = mount({ level: () => "low" })
         let p = expand.open()
         expect(expand.phase).toBe("open")
+        expect(panel.style.width).toBe("280px")
         expect(await p.done).toBe(true)
         expect(animate).not.toHaveBeenCalled()
+    })
+
+    it("high open drives panel width to the target with the shell shape tween", () => {
+        let { panel, expand } = mount()
+        expand.open()
+        expect(panel.style.width).toBe("280px")
+        let widths = widthTweens()
+        expect(widths).toHaveLength(2)
+        for (let width of widths) {
+            expect(width.frames).toEqual([{ width: "40px" }, { width: "280px" }])
+            expect(width.opts.duration).toBe(360)
+            expect(width.opts.delay ?? 0).toBe(0)
+        }
+        expect(widths[0]!.opts.easing).toBe(widths[1]!.opts.easing)
+    })
+
+    it("close does not shrink panel width to restPx", async () => {
+        let { panel, expand } = mount({ level: () => "low" })
+        expand.open()
+        expect(panel.style.width).toBe("280px")
+        expand.close()
+        expect(panel.style.width).toBe("280px")
+        expect(widthTweens()).toHaveLength(0)
     })
 
     it("stale open completion does not set phase open after a reverse", async () => {

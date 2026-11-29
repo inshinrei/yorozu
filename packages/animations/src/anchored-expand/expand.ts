@@ -256,6 +256,7 @@ export function createAnchoredExpand(config: AnchoredExpandConfig): AnchoredExpa
         shell.style.width = px(width)
         shell.style.transform = scaleOf(1)
         if (panel) {
+            panel.style.width = px(width)
             panel.style.clipPath = "none"
             panel.style.transform = "translateY(0px)"
         }
@@ -328,6 +329,11 @@ export function createAnchoredExpand(config: AnchoredExpandConfig): AnchoredExpa
 
         if (panel) {
             let panelDelay = delayOf(timing.open.panelDelayMs)
+            play(panel, "width", px(width), {
+                durationMs: timing.open.shapeMs,
+                easing: openSpring.easing,
+                from: restFrom(px(restPx)),
+            })
             play(panel, "opacity", "1", {
                 durationMs: PANEL_OPEN_FADE_MS,
                 delayMs: panelDelay,

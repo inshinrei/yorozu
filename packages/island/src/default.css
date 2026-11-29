@@ -2,7 +2,7 @@
 
 /* Optional default layout for [data-yorozu-island]. Host supplies markup. */
 [data-yorozu-island] {
-    position: relative;
+    position: fixed;
     z-index: var(--yorozu-island-z);
 }
 
@@ -20,7 +20,9 @@
 }
 
 [data-yorozu-island-shell] {
-    position: fixed;
+    position: absolute;
+    top: 0;
+    left: 0;
     box-sizing: border-box;
     width: var(--yorozu-island-rest-size);
     height: var(--yorozu-island-rest-size);
@@ -37,7 +39,6 @@
     top: calc(var(--yorozu-island-rest-size) + var(--yorozu-island-gap));
     left: 0;
     box-sizing: border-box;
-    width: 100%;
     overflow: hidden;
     border-radius: var(--yorozu-island-panel-radius);
     background: var(--yorozu-island-bg);

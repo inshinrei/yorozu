@@ -14,6 +14,8 @@ Host these markers. Put `data-yorozu-island-backdrop` as a sibling overlay of `d
 
 Import `@yorozu/island/tokens.css`. Import `@yorozu/island/default.css` when you want the layout rules.
 
+Assign `top` and `left` on the island root so the rest-tile origin sits on the trigger.
+
 If you nest the backdrop under the island root, the root `z-index` creates a stacking context. The dimmer then paints over the shell. Raise the shell above `--yorozu-island-backdrop-z` in that case. Set backdrop token overrides on `[data-yorozu-island-backdrop]` or on a parent both nodes inherit from.
 
 ## Width on the shell
