@@ -48,7 +48,7 @@ describe("attachToastRoot", () => {
         session = createToastSession({ generateId: () => `id-${++seq}` })
         root = document.createElement("div")
         document.body.append(root)
-        stop = attachToastRoot(session, root)
+        stop = attachToastRoot(session, root, { level: () => "high" })
     })
 
     afterEach(() => {
@@ -63,8 +63,10 @@ describe("attachToastRoot", () => {
     it("marks the root and paints a string toast with close", () => {
         session.show("Hello")
         expect(root.getAttribute("data-yorozu-toast-root")).toBe("")
+        expect(root.getAttribute("aria-live")).toBe("polite")
         let item = root.querySelector("[data-yorozu-toast]") as HTMLElement
         expect(item).toBeTruthy()
+        expect(item.getAttribute("role")).toBe("status")
         expect(item.querySelector("[data-yorozu-toast-content]")!.textContent).toBe("Hello")
         let close = item.querySelector("[data-yorozu-toast-close]") as HTMLButtonElement
         expect(close.getAttribute("aria-label")).toBe("Close")
@@ -128,7 +130,7 @@ describe("attachToastRoot", () => {
         stop!()
         session.destroy()
         session = createToastSession({ generateId: () => `id-${++seq}`, placement: "top-center" })
-        stop = attachToastRoot(session, root)
+        stop = attachToastRoot(session, root, { level: () => "high" })
         session.show("Up")
         expect(root.getAttribute("data-placement")).toBe("top-center")
     })
@@ -155,7 +157,7 @@ describe("attachToastRoot", () => {
         stop!()
         session.destroy()
         session = createToastSession({ generateId: () => `id-${++seq}`, placement: "top-left" })
-        stop = attachToastRoot(session, root)
+        stop = attachToastRoot(session, root, { level: () => "high" })
         session.show("Hi")
         let item = root.querySelector("[data-yorozu-toast]") as HTMLElement
         expect(item.style.getPropertyValue("transform-origin")).toBe("center top")
@@ -215,9 +217,19 @@ describe("attachToastRoot", () => {
         expect(depths.some((frames) => JSON.stringify(frames).includes("scale(0.95)"))).toBe(true)
     })
 
-    it("duration 0 when prefersReducedMotion", () => {
+    it("prefersReducedMotion alias uses a 150ms opacity fade without scale", () => {
         stop!()
         stop = attachToastRoot(session, root, { prefersReducedMotion: () => true })
+        animate.mockClear()
+        session.show("x")
+        expect(tweenFor("opacity")!.frames).toEqual([{ opacity: "0" }, { opacity: "1" }])
+        expect(tweenFor("opacity")!.opts).toMatchObject({ duration: 150 })
+        expect(tweenFor("transform")).toBeUndefined()
+    })
+
+    it("level low is instant", () => {
+        stop!()
+        stop = attachToastRoot(session, root, { level: () => "low" })
         animate.mockClear()
         session.show("x")
         session.show("y")
@@ -289,7 +301,7 @@ describe("attachToastRoot", () => {
         session.show("front")
         session.dismiss("id-1")
         stop!()
-        stop = attachToastRoot(session, root)
+        stop = attachToastRoot(session, root, { level: () => "high" })
         let behind = [...root.querySelectorAll("[data-yorozu-toast]")].find(
             (el) => el.querySelector("[data-yorozu-toast-content]")?.textContent === "behind",
         ) as HTMLElement
@@ -375,7 +387,7 @@ describe("attachToastRoot", () => {
         expect(fadeFrames).toHaveLength(0)
     })
 
-    it("content fade is instant when prefersReducedMotion", async () => {
+    it("content fade is 150ms when prefersReducedMotion", async () => {
         stop!()
         stop = attachToastRoot(session, root, { prefersReducedMotion: () => true })
         session.show("Hello")
@@ -383,7 +395,7 @@ describe("attachToastRoot", () => {
         session.update("id-1", { content: "World" })
         await flushMicrotasks()
         expect(root.querySelector("[data-yorozu-toast-content]")!.textContent).toBe("World")
-        expect(animate).not.toHaveBeenCalled()
+        expect(tweenFor("opacity")!.opts).toMatchObject({ duration: 150 })
     })
 
     it("does not restart an in-flight content fade when painted again with the same payload", async () => {
@@ -627,5 +639,73 @@ describe("attachToastRoot", () => {
         session.update("id-1", { progress: false })
         await flushMicrotasks()
         expect(root.querySelector("[data-yorozu-toast-progress]")).toBeNull()
+    })
+
+    it("paints ToastBody text, action buttons, and error role", () => {
+        let ran = 0
+        session.show({
+            state: "error",
+            text: "Couldn't sync",
+            icon: "!",
+            actions: [
+                {
+                    label: "Retry",
+                    dismiss: false,
+                    run: () => {
+                        ran += 1
+                    },
+                },
+            ],
+        })
+        let item = root.querySelector("[data-yorozu-toast]") as HTMLElement
+        expect(item.getAttribute("role")).toBe("alert")
+        expect(item.getAttribute("data-state")).toBe("error")
+        expect(item.querySelector("[data-yorozu-toast-text]")!.textContent).toBe("Couldn't sync")
+        expect(item.querySelector("[data-yorozu-toast-icon]")!.textContent).toBe("!")
+        let action = item.querySelector("[data-yorozu-toast-action]") as HTMLButtonElement
+        expect(action.type).toBe("button")
+        expect(action.textContent).toBe("Retry")
+        action.click()
+        expect(ran).toBe(1)
+        expect(item.classList.contains("exiting")).toBe(false)
+    })
+
+    it("dismisses on action click unless dismiss is false", () => {
+        session.show({
+            state: "success",
+            text: "Saved",
+            actions: [{ label: "Undo", run: () => {} }],
+        })
+        let item = root.querySelector("[data-yorozu-toast]") as HTMLElement
+        expect(item.getAttribute("role")).toBe("status")
+        let action = item.querySelector("[data-yorozu-toast-action]") as HTMLButtonElement
+        action.click()
+        expect(item.classList.contains("exiting")).toBe(true)
+    })
+
+    it("places an anchored toast above the rect when it fits", () => {
+        vi.spyOn(window, "innerWidth", "get").mockReturnValue(800)
+        vi.spyOn(window, "innerHeight", "get").mockReturnValue(600)
+        session.show("Hello", { anchor: { rect: new DOMRect(200, 300, 80, 24), offset: 8 } })
+        let item = root.querySelector("[data-yorozu-toast]") as HTMLElement
+        Object.defineProperty(item, "offsetWidth", { value: 120, configurable: true })
+        Object.defineProperty(item, "offsetHeight", { value: 40, configurable: true })
+        session.update("id-1", { progress: true })
+        expect(item.getAttribute("data-anchored")).toBe("")
+        expect(item.style.position).toBe("fixed")
+        expect(item.style.top).toBe("252px")
+        expect(item.style.left).toBe("180px")
+    })
+
+    it("falls back to session placement when the anchor rect is gone", () => {
+        let live: DOMRect | null = new DOMRect(200, 300, 80, 24)
+        session.show("Hello", { anchor: { rect: () => live } })
+        let item = root.querySelector("[data-yorozu-toast]") as HTMLElement
+        expect(item.hasAttribute("data-anchored")).toBe(true)
+        live = null
+        session.update("id-1", { progress: true })
+        expect(item.hasAttribute("data-anchored")).toBe(false)
+        expect(item.style.position).toBe("")
+        expect(root.getAttribute("data-placement")).toBe("bottom-left")
     })
 })

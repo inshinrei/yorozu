@@ -11,7 +11,24 @@ export const TOAST_PLACEMENT_DEFAULT: ToastPlacement = "bottom-left"
 export const TOAST_STACK_MAX_BEHIND: number = STACK_LAYER_MAX_BEHIND
 
 export type ToastMount = (container: HTMLElement) => void | (() => void)
-export type ToastContent = string | ToastMount
+export type ToastState = "success" | "error" | "info"
+export type ToastAction = {
+    label: string
+    run: () => void | Promise<unknown>
+    dismiss?: boolean
+}
+export type ToastBody = {
+    state?: ToastState
+    text: string
+    actions?: ToastAction[]
+    icon?: string
+}
+export type ToastAnchor = {
+    rect: DOMRect | (() => DOMRect | null)
+    side?: "above" | "below"
+    offset?: number
+}
+export type ToastContent = string | ToastMount | ToastBody
 
 export type ToastShowOpts = {
     duration?: number
@@ -19,6 +36,8 @@ export type ToastShowOpts = {
     width?: number
     height?: number
     progress?: boolean
+    anchor?: ToastAnchor
+    id?: string
 }
 
 export type ToastUpdateOpts<T = ToastContent> = {
@@ -28,6 +47,12 @@ export type ToastUpdateOpts<T = ToastContent> = {
     width?: number
     height?: number
     progress?: boolean
+    anchor?: ToastAnchor | null
+}
+
+export type ToastUpdateExtras = {
+    duration?: number
+    anchor?: ToastAnchor | null
 }
 
 export type ToastRecord<T = ToastContent> = {
@@ -39,6 +64,7 @@ export type ToastRecord<T = ToastContent> = {
     width?: number
     height?: number
     progress: boolean
+    anchor?: ToastAnchor
 }
 
 export type ToastSessionOpts = {
@@ -50,7 +76,7 @@ export type ToastSessionOpts = {
 
 export type ToastSession<T = ToastContent> = {
     show: (content: T, durationOrOpts?: number | ToastShowOpts) => string
-    update: (id: string, patch: ToastUpdateOpts<T>) => void
+    update: (id: string, patch: ToastUpdateOpts<T>, extras?: ToastUpdateExtras) => void
     remaining: (id: string) => number
     dismiss: (id: string) => void
     pause: (id: string) => void
@@ -93,14 +119,18 @@ function resolveShowOpts(
     width?: number
     height?: number
     progress: boolean
+    anchor?: ToastAnchor
+    id?: string
 } {
     if (typeof arg === "number") return { duration: arg, permanent: false, progress: false }
     let permanent = arg?.permanent === true
     let progress = arg?.progress === true
     let width = positivePx(arg?.width)
     let height = positivePx(arg?.height)
-    if (permanent) return { duration: 0, permanent: true, width, height, progress }
-    return { duration: arg?.duration ?? fallbackDuration, permanent: false, width, height, progress }
+    let anchor = arg?.anchor
+    let id = arg?.id
+    if (permanent) return { duration: 0, permanent: true, width, height, progress, anchor, id }
+    return { duration: arg?.duration ?? fallbackDuration, permanent: false, width, height, progress, anchor, id }
 }
 
 export function createToastSession<T = ToastContent>(opts?: ToastSessionOpts): ToastSession<T> {
@@ -164,7 +194,7 @@ export function createToastSession<T = ToastContent>(opts?: ToastSessionOpts): T
         if (!alive) return ""
         let resolved = resolveShowOpts(durationOrOpts, defaultDuration)
         let record: ToastRecord<T> = {
-            id: generateId(),
+            id: resolved.id || generateId(),
             content,
             duration: resolved.duration,
             permanent: resolved.permanent,
@@ -173,6 +203,7 @@ export function createToastSession<T = ToastContent>(opts?: ToastSessionOpts): T
         }
         if (resolved.width != null) record.width = resolved.width
         if (resolved.height != null) record.height = resolved.height
+        if (resolved.anchor != null) record.anchor = resolved.anchor
         let slot: Slot<T> = {
             record,
             remaining: resolved.permanent ? 0 : resolved.duration,
@@ -203,41 +234,53 @@ export function createToastSession<T = ToastContent>(opts?: ToastSessionOpts): T
         slots.push(slot)
     }
 
-    function update(id: string, patch: ToastUpdateOpts<T>): void {
+    function update(id: string, patch: ToastUpdateOpts<T>, extras?: ToastUpdateExtras): void {
         if (!alive) return
         let slot = findSlot(id)
         if (!slot || slot.record.exiting) return
+        let merged: ToastUpdateOpts<T> = extras ? { ...patch, ...extras } : patch
         let record = slot.record
         let changed = false
         let released = false
         let wasPaused = slot.timer == null && !record.permanent
 
-        if ("content" in patch && !Object.is(patch.content, record.content)) {
-            record.content = patch.content as T
+        if ("content" in merged && !Object.is(merged.content, record.content)) {
+            record.content = merged.content as T
             changed = true
         }
-        if (typeof patch.width === "number" && patch.width > 0 && patch.width !== record.width) {
-            record.width = patch.width
+        if (typeof merged.width === "number" && merged.width > 0 && merged.width !== record.width) {
+            record.width = merged.width
             changed = true
         }
-        if (typeof patch.height === "number" && patch.height > 0 && patch.height !== record.height) {
-            record.height = patch.height
+        if (typeof merged.height === "number" && merged.height > 0 && merged.height !== record.height) {
+            record.height = merged.height
             changed = true
         }
-        if (typeof patch.progress === "boolean" && patch.progress !== record.progress) {
-            record.progress = patch.progress
+        if (typeof merged.progress === "boolean" && merged.progress !== record.progress) {
+            record.progress = merged.progress
             changed = true
         }
-        if (patch.permanent === true && !record.permanent) {
+        if ("anchor" in merged) {
+            if (merged.anchor == null) {
+                if (record.anchor != null) {
+                    delete record.anchor
+                    changed = true
+                }
+            } else if (merged.anchor !== record.anchor) {
+                record.anchor = merged.anchor
+                changed = true
+            }
+        }
+        if (merged.permanent === true && !record.permanent) {
             record.permanent = true
             record.duration = 0
             slot.remaining = 0
             clearAuto(slot)
             changed = true
-        } else if (patch.permanent === false && record.permanent) {
+        } else if (merged.permanent === false && record.permanent) {
             record.permanent = false
             let nextDuration =
-                typeof patch.duration === "number" && patch.duration >= 0 ? patch.duration : defaultDuration
+                typeof merged.duration === "number" && merged.duration >= 0 ? merged.duration : defaultDuration
             record.duration = nextDuration
             slot.remaining = nextDuration
             released = true
@@ -245,9 +288,9 @@ export function createToastSession<T = ToastContent>(opts?: ToastSessionOpts): T
             moveToEnd(slot)
             if (!wasPaused) armTimer(slot)
         }
-        if (!record.permanent && !released && typeof patch.duration === "number" && patch.duration >= 0) {
-            record.duration = patch.duration
-            slot.remaining = patch.duration
+        if (!record.permanent && !released && typeof merged.duration === "number" && merged.duration >= 0) {
+            record.duration = merged.duration
+            slot.remaining = merged.duration
             if (!wasPaused) armTimer(slot)
             changed = true
         }

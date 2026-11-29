@@ -1,10 +1,24 @@
-import { createFade, createStackLayer, FADE_MS, STACK_LAYER_MS, type Fade, type StackAxis } from "@yorozu/animations"
-import { createMenuPopover } from "@yorozu/context-menu"
+import {
+    createFade,
+    createPopover,
+    createStackLayer,
+    defaultAnimationLevel,
+    FADE_MS,
+    prefersReducedMotion,
+    STACK_LAYER_MS,
+    type AnimationLevel,
+    type Fade,
+    type Popover,
+    type StackAxis,
+} from "@yorozu/animations"
 import { bindToastItem } from "./bind"
 import {
     TOAST_ENTER_MS,
     TOAST_EXIT_MS,
+    TOAST_SCALE,
     TOAST_STACK_MAX_BEHIND,
+    type ToastAnchor,
+    type ToastBody,
     type ToastContent,
     type ToastPlacement,
     type ToastRecord,
@@ -12,17 +26,19 @@ import {
 } from "./session"
 
 export type AttachToastRootOpts = {
+    level?: () => AnimationLevel
     prefersReducedMotion?: () => boolean
 }
 
-type MenuPopover = ReturnType<typeof createMenuPopover>
+const TOAST_ANCHOR_OFFSET: number = 8
+const TOAST_REDUCED_MS: number = 150
 type LaneKind = "permanent" | "stack"
 type Painted = {
     el: HTMLElement
     unbind: () => void
     unmount: (() => void) | undefined
-    popover: MenuPopover
-    playback: ReturnType<MenuPopover["playOpen"]> | null
+    popover: Popover
+    playback: ReturnType<Popover["playOpen"]> | null
     closing: boolean
     hiding: boolean
     lane: LaneKind
@@ -46,8 +62,77 @@ function stackAxis(placement: ToastPlacement): StackAxis {
     return placement.startsWith("top") ? "down" : "up"
 }
 
+function currentLevel(opts: AttachToastRootOpts | undefined): AnimationLevel {
+    if (opts?.level) return opts.level()
+    if (opts?.prefersReducedMotion?.()) return "med"
+    return defaultAnimationLevel(prefersReducedMotion())
+}
+
 function motionMs(opts: AttachToastRootOpts | undefined, fallback: number): number {
-    return opts?.prefersReducedMotion?.() ? 0 : fallback
+    let level = currentLevel(opts)
+    if (level === "low") return 0
+    if (level === "med") return TOAST_REDUCED_MS
+    return fallback
+}
+
+function isToastBody(content: unknown): content is ToastBody {
+    if (typeof content !== "object" || content == null) return false
+    if (!("text" in content)) return false
+    return typeof content.text === "string"
+}
+
+function resolveAnchorRect(anchor: ToastAnchor): DOMRect | null {
+    return typeof anchor.rect === "function" ? anchor.rect() : anchor.rect
+}
+
+function clearAnchor(el: HTMLElement): void {
+    if (!el.hasAttribute("data-anchored")) return
+    el.removeAttribute("data-anchored")
+    el.style.removeProperty("position")
+    el.style.removeProperty("top")
+    el.style.removeProperty("left")
+    el.style.removeProperty("right")
+    el.style.removeProperty("bottom")
+}
+
+function placeAnchored<T>(el: HTMLElement, record: ToastRecord<T>): void {
+    let anchor = record.anchor
+    if (!anchor) {
+        clearAnchor(el)
+        return
+    }
+    let rect = resolveAnchorRect(anchor)
+    if (rect == null) {
+        clearAnchor(el)
+        return
+    }
+    let tw = el.offsetWidth
+    let th = el.offsetHeight
+    let offset = anchor.offset ?? TOAST_ANCHOR_OFFSET
+    let vw = window.innerWidth
+    let vh = window.innerHeight
+    let aboveTop = rect.top - offset - th
+    let belowTop = rect.bottom + offset
+    let top: number
+    if (anchor.side === "above") top = aboveTop
+    else if (anchor.side === "below") top = belowTop
+    else top = aboveTop >= 0 ? aboveTop : belowTop
+    if (th > 0) top = Math.max(0, Math.min(top, vh - th))
+    let left = rect.left + rect.width / 2 - tw / 2
+    if (tw > 0) left = Math.max(0, Math.min(left, vw - tw))
+    el.style.position = "fixed"
+    el.style.top = `${top}px`
+    el.style.left = `${left}px`
+    el.style.right = "auto"
+    el.style.bottom = "auto"
+    el.setAttribute("data-anchored", "")
+}
+
+function syncLive(el: HTMLElement, content: unknown): void {
+    let error = isToastBody(content) && content.state === "error"
+    el.setAttribute("role", error ? "alert" : "status")
+    if (isToastBody(content) && content.state) el.setAttribute("data-state", content.state)
+    else el.removeAttribute("data-state")
 }
 
 function dropItem(item: Painted): void {
@@ -113,17 +198,44 @@ function syncSize<T>(el: HTMLElement, record: ToastRecord<T>): void {
 }
 
 function bindProgressHover(el: HTMLElement, getAnim: () => Animation | null): () => void {
+    let hover = false
+    let focus = false
+    function sync(): void {
+        let anim = getAnim()
+        if (!anim) return
+        if (hover || focus) anim.pause()
+        else anim.play()
+    }
     function onEnter(): void {
-        getAnim()?.pause()
+        hover = true
+        sync()
     }
     function onLeave(): void {
-        getAnim()?.play()
+        hover = false
+        sync()
+    }
+    function onFocusIn(): void {
+        focus = true
+        sync()
+    }
+    function onFocusOut(event: FocusEvent): void {
+        let next = event.relatedTarget
+        if (next instanceof Node && el.contains(next)) return
+        focus = false
+        sync()
     }
     el.addEventListener("pointerenter", onEnter)
     el.addEventListener("pointerleave", onLeave)
+    el.addEventListener("focusin", onFocusIn)
+    el.addEventListener("focusout", onFocusOut)
+    hover = el.matches(":hover")
+    focus = el.matches(":focus-within")
+    if (hover || focus) getAnim()?.pause()
     return () => {
         el.removeEventListener("pointerenter", onEnter)
         el.removeEventListener("pointerleave", onLeave)
+        el.removeEventListener("focusin", onFocusIn)
+        el.removeEventListener("focusout", onFocusOut)
     }
 }
 
@@ -200,17 +312,55 @@ function syncProgress<T>(item: Painted, record: ToastRecord<T>, remainingMs: num
     item.lastRemaining = rem
     item.seenDuration = record.duration
     item.progressStartedAt = Date.now()
-    if (item.el.matches(":hover")) anim?.pause()
+    if (item.el.matches(":hover") || item.el.matches(":focus-within")) anim?.pause()
 }
 
-function paintContent(contentEl: HTMLElement, content: ToastContent): (() => void) | undefined {
+function paintBody<T>(contentEl: HTMLElement, body: ToastBody, session: ToastSession<T>, id: string): () => void {
+    if (body.icon) {
+        let icon = document.createElement("span")
+        icon.setAttribute("data-yorozu-toast-icon", "")
+        icon.textContent = body.icon
+        contentEl.append(icon)
+    }
+    let text = document.createElement("span")
+    text.setAttribute("data-yorozu-toast-text", "")
+    text.textContent = body.text
+    contentEl.append(text)
+    let remove: (() => void)[] = []
+    for (let action of body.actions ?? []) {
+        let btn = document.createElement("button")
+        btn.type = "button"
+        btn.setAttribute("data-yorozu-toast-action", "")
+        btn.textContent = action.label
+        let onClick = (): void => {
+            void action.run()
+            if (action.dismiss !== false) session.dismiss(id)
+        }
+        btn.addEventListener("click", onClick)
+        contentEl.append(btn)
+        remove.push(() => btn.removeEventListener("click", onClick))
+    }
+    return () => {
+        for (let fn of remove) fn()
+    }
+}
+
+function paintContent<T extends ToastContent>(
+    contentEl: HTMLElement,
+    content: T,
+    session: ToastSession<T>,
+    id: string,
+): (() => void) | undefined {
     contentEl.replaceChildren()
     if (typeof content === "string") {
         contentEl.textContent = content
         return undefined
     }
-    let cleanup = content(contentEl)
-    return typeof cleanup === "function" ? cleanup : undefined
+    if (typeof content === "function") {
+        let cleanup = content(contentEl)
+        return typeof cleanup === "function" ? cleanup : undefined
+    }
+    return paintBody(contentEl, content, session, id)
 }
 
 function makePainted<T extends ToastContent>(
@@ -220,13 +370,17 @@ function makePainted<T extends ToastContent>(
     lane: LaneKind,
     depth: number | undefined,
     closing: boolean,
+    getLevel: () => AnimationLevel,
 ): Painted {
     let painted: Painted
     painted = {
         el: created.el,
         unbind: bindPainted(created.el, session, record.id, () => painted.progressAnim),
         unmount: created.unmount,
-        popover: createMenuPopover(),
+        popover: createPopover({
+            scale: TOAST_SCALE,
+            level: getLevel,
+        }),
         playback: null,
         closing,
         hiding: false,
@@ -248,6 +402,7 @@ function makePainted<T extends ToastContent>(
 function swapContent<T extends ToastContent>(
     item: Painted,
     record: ToastRecord<T>,
+    session: ToastSession<T>,
     fadeMs: number,
     alive: () => boolean,
 ): void {
@@ -258,6 +413,7 @@ function swapContent<T extends ToastContent>(
     let gen = item.fadeGen
     let next = record.content
     item.content = next
+    syncLive(item.el, next)
     if (item.fade && item.fadeMs !== fadeMs) {
         item.fade.destroy()
         item.fade = null
@@ -269,13 +425,14 @@ function swapContent<T extends ToastContent>(
     void item.fade.setVisible(false).done.then(() => {
         if (!alive() || !item.el.isConnected || item.fadeGen !== gen) return
         item.unmount?.()
-        item.unmount = paintContent(contentEl, next as ToastContent)
+        item.unmount = paintContent(contentEl, next, session, record.id)
         item.fade?.setVisible(true)
     })
 }
 
 function createToastEl<T extends ToastContent>(
     record: ToastRecord<T>,
+    session: ToastSession<T>,
 ): {
     el: HTMLElement
     unmount: (() => void) | undefined
@@ -283,11 +440,12 @@ function createToastEl<T extends ToastContent>(
     let el = document.createElement("div")
     el.setAttribute("data-yorozu-toast", "")
     syncSize(el, record)
+    syncLive(el, record.content)
     if (record.exiting) el.classList.add("exiting")
 
     let contentEl = document.createElement("div")
     contentEl.setAttribute("data-yorozu-toast-content", "")
-    let unmount = paintContent(contentEl, record.content as ToastContent)
+    let unmount = paintContent(contentEl, record.content, session, record.id)
     el.append(contentEl)
 
     let close = document.createElement("button")
@@ -311,9 +469,11 @@ export function attachToastRoot<T extends ToastContent>(
     opts?: AttachToastRootOpts,
 ): () => void {
     root.setAttribute("data-yorozu-toast-root", "")
+    root.setAttribute("aria-live", "polite")
     let items = new Map<string, Painted>()
     let stack = createStackLayer()
     let alive = true
+    let getLevel = (): AnimationLevel => currentLevel(opts)
     let permanentLane = makeLane("permanent")
     let stackLane = makeLane("stack")
     root.append(permanentLane, stackLane)
@@ -385,7 +545,8 @@ export function attachToastRoot<T extends ToastContent>(
                 placeChild(permanentLane, existing.el, index)
                 syncPermanent(existing.el, record.permanent)
                 syncSize(existing.el, record)
-                swapContent(existing, record, motionMs(opts, FADE_MS), () => alive)
+                swapContent(existing, record, session, motionMs(opts, FADE_MS), () => alive)
+                placeAnchored(existing.el, record)
                 syncProgress(existing, record, session.remaining(record.id))
                 if (record.exiting && !existing.closing) {
                     existing.closing = true
@@ -394,10 +555,11 @@ export function attachToastRoot<T extends ToastContent>(
                 }
                 continue
             }
-            let created = createToastEl(record)
-            let painted = makePainted(created, session, record, "permanent", undefined, record.exiting)
+            let created = createToastEl(record, session)
+            let painted = makePainted(created, session, record, "permanent", undefined, record.exiting, getLevel)
             items.set(record.id, painted)
             placeChild(permanentLane, created.el, index)
+            placeAnchored(created.el, record)
             painted.playback = record.exiting
                 ? painted.popover.playClose(created.el, { origin, durationMs: closeMs })
                 : painted.popover.playOpen(created.el, { origin, durationMs: openMs })
@@ -410,11 +572,12 @@ export function attachToastRoot<T extends ToastContent>(
             let existing = items.get(record.id)
             if (record.exiting && depth > 0) {
                 if (!existing) {
-                    let created = createToastEl(record)
+                    let created = createToastEl(record, session)
                     syncStackItem(created.el, depth)
-                    existing = makePainted(created, session, record, "stack", depth, true)
+                    existing = makePainted(created, session, record, "stack", depth, true, getLevel)
                     items.set(record.id, existing)
                     placeChild(stackLane, created.el, index)
+                    placeAnchored(created.el, record)
                 }
                 existing.el.classList.add("exiting")
                 syncProgress(existing, record, session.remaining(record.id))
@@ -430,7 +593,8 @@ export function attachToastRoot<T extends ToastContent>(
                 placeChild(stackLane, existing.el, index)
                 syncPermanent(existing.el, record.permanent)
                 syncSize(existing.el, record)
-                swapContent(existing, record, motionMs(opts, FADE_MS), () => alive)
+                swapContent(existing, record, session, motionMs(opts, FADE_MS), () => alive)
+                placeAnchored(existing.el, record)
                 syncProgress(existing, record, session.remaining(record.id))
                 if (record.exiting && !existing.closing) {
                     existing.closing = true
@@ -443,11 +607,12 @@ export function attachToastRoot<T extends ToastContent>(
                 }
                 continue
             }
-            let created = createToastEl(record)
+            let created = createToastEl(record, session)
             syncStackItem(created.el, depth)
-            let painted = makePainted(created, session, record, "stack", depth, record.exiting)
+            let painted = makePainted(created, session, record, "stack", depth, record.exiting, getLevel)
             items.set(record.id, painted)
             placeChild(stackLane, created.el, index)
+            placeAnchored(created.el, record)
             if (record.exiting) {
                 painted.playback = painted.popover.playClose(created.el, { origin, durationMs: closeMs })
             } else if (depth === 0) {
@@ -482,5 +647,6 @@ export function attachToastRoot<T extends ToastContent>(
         items.clear()
         permanentLane.remove()
         stackLane.remove()
+        root.removeAttribute("aria-live")
     }
 }

@@ -33,7 +33,7 @@ function boot(): void {
     let toastRoot = document.createElement("div")
     document.body.append(toastRoot)
     let stop = attachToastRoot(session, toastRoot, {
-        prefersReducedMotion: () => getAnimationLevel() === "low",
+        level: getAnimationLevel,
     })
 
     function recreate(next: ToastPlacement): void {
@@ -43,7 +43,7 @@ function boot(): void {
         session.destroy()
         session = createToastSession({ placement })
         stop = attachToastRoot(session, toastRoot, {
-            prefersReducedMotion: () => getAnimationLevel() === "low",
+            level: getAnimationLevel,
         })
     }
 

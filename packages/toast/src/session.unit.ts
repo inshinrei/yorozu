@@ -387,4 +387,25 @@ describe("createToastSession", () => {
         vi.advanceTimersByTime(1)
         expect(session!.toasts()[0]!.exiting).toBe(true)
     })
+
+    it("show uses a provided id and stores an anchor", () => {
+        let rect = (): DOMRect | null => null
+        let id = session!.show("x", { id: "custom", anchor: { rect, side: "above", offset: 8 } })
+        expect(id).toBe("custom")
+        expect(session!.toasts()[0]!.id).toBe("custom")
+        expect(session!.toasts()[0]!.anchor).toEqual({ rect, side: "above", offset: 8 })
+    })
+
+    it("update extras duration re-arms and a dismissed id is a no-op", () => {
+        let id = session!.show("x", 1000)
+        vi.advanceTimersByTime(400)
+        session!.update(id, { content: "y" }, { duration: 800 })
+        expect(session!.toasts()[0]!.content).toBe("y")
+        expect(session!.toasts()[0]!.duration).toBe(800)
+        expect(session!.remaining(id)).toBe(800)
+        session!.dismiss(id)
+        session!.update(id, { content: "z" }, { duration: 6000 })
+        expect(session!.toasts()[0]!.content).toBe("y")
+        expect(session!.toasts()[0]!.exiting).toBe(true)
+    })
 })

@@ -7,13 +7,34 @@ export function bindToastItem<T>(
     opts?: { closeSelector?: string },
 ): () => void {
     let closeSelector = opts?.closeSelector ?? "[data-yorozu-toast-close]"
+    let hover = false
+    let focus = false
+
+    function syncPause(): void {
+        if (hover || focus) session.pause(id)
+        else session.resume(id)
+    }
 
     function onEnter(): void {
-        session.pause(id)
+        hover = true
+        syncPause()
     }
 
     function onLeave(): void {
-        session.resume(id)
+        hover = false
+        syncPause()
+    }
+
+    function onFocusIn(): void {
+        focus = true
+        syncPause()
+    }
+
+    function onFocusOut(event: FocusEvent): void {
+        let next = event.relatedTarget
+        if (next instanceof Node && el.contains(next)) return
+        focus = false
+        syncPause()
     }
 
     function onClick(event: Event): void {
@@ -27,11 +48,17 @@ export function bindToastItem<T>(
 
     el.addEventListener("pointerenter", onEnter)
     el.addEventListener("pointerleave", onLeave)
+    el.addEventListener("focusin", onFocusIn)
+    el.addEventListener("focusout", onFocusOut)
     el.addEventListener("click", onClick)
-    if (el.matches(":hover")) session.pause(id)
+    hover = el.matches(":hover")
+    focus = el.matches(":focus-within")
+    if (hover || focus) session.pause(id)
     return () => {
         el.removeEventListener("pointerenter", onEnter)
         el.removeEventListener("pointerleave", onLeave)
+        el.removeEventListener("focusin", onFocusIn)
+        el.removeEventListener("focusout", onFocusOut)
         el.removeEventListener("click", onClick)
     }
 }

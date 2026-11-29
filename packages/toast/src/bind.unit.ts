@@ -68,6 +68,41 @@ describe("bindToastItem", () => {
         expect(session.toasts()[0]!.exiting).toBe(true)
     })
 
+    it("pauses on focusin and resumes on focusout", () => {
+        session.show("x", 1000)
+        unbind = bindToastItem(el, session, "id-1")
+        el.dispatchEvent(new FocusEvent("focusin", { bubbles: true }))
+        vi.advanceTimersByTime(5000)
+        expect(session.toasts()[0]!.exiting).toBe(false)
+        el.dispatchEvent(new FocusEvent("focusout", { bubbles: true }))
+        vi.advanceTimersByTime(1000)
+        expect(session.toasts()[0]!.exiting).toBe(true)
+    })
+
+    it("keeps the timer paused when pointer leaves while focus remains", () => {
+        session.show("x", 1000)
+        unbind = bindToastItem(el, session, "id-1")
+        el.dispatchEvent(new PointerEvent("pointerenter", { bubbles: true }))
+        el.dispatchEvent(new FocusEvent("focusin", { bubbles: true }))
+        el.dispatchEvent(new PointerEvent("pointerleave", { bubbles: true }))
+        vi.advanceTimersByTime(5000)
+        expect(session.toasts()[0]!.exiting).toBe(false)
+        el.dispatchEvent(new FocusEvent("focusout", { bubbles: true }))
+        vi.advanceTimersByTime(1000)
+        expect(session.toasts()[0]!.exiting).toBe(true)
+    })
+
+    it("pauses immediately when the item already matches :focus-within", () => {
+        session.show("x", 1000)
+        vi.spyOn(el, "matches").mockImplementation((selector: string): boolean => selector === ":focus-within")
+        unbind = bindToastItem(el, session, "id-1")
+        vi.advanceTimersByTime(5000)
+        expect(session.toasts()[0]!.exiting).toBe(false)
+        el.dispatchEvent(new FocusEvent("focusout", { bubbles: true }))
+        vi.advanceTimersByTime(1000)
+        expect(session.toasts()[0]!.exiting).toBe(true)
+    })
+
     it("unsubscribe stops hover and close", () => {
         session.show("x", 1000)
         unbind = bindToastItem(el, session, "id-1")
