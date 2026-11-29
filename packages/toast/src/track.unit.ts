@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { createOptimisticStore } from "./optimistic"
-import { createToastSession, type ToastBody, type ToastContent, type ToastSession } from "./session"
+import { createToastSession, TOAST_DURATION_MS, type ToastBody, type ToastContent, type ToastSession } from "./session"
 import { track } from "./track"
 
 function deferred<T = void>(): {
@@ -326,7 +326,147 @@ describe("track", () => {
         await whenContent(session, "Couldn't sync — Rename Old")
         expect(title).toBe("Old")
         expect(store.failed).toEqual([])
-        expect(rolled).toBe(1)
+        expect(rolled).toBe(0)
         expect(asBody(session.toasts()[0]!.content).actions).toBeUndefined()
+    })
+
+    it("retry success switches the toast to the success state", async () => {
+        session = createToastSession({ generateId: () => "t1" })
+        let title = "Old"
+        let store = createOptimisticStore<string, string>({
+            snapshot: () => title,
+            diff: (before) => before,
+            applyPatch: (before) => {
+                title = before
+            },
+            describe: () => "Rename Old",
+            generateId: () => "e1",
+        })
+        let n = 0
+        track(session, {
+            kind: "item.rename",
+            store,
+            apply: () => {
+                title = "New"
+            },
+            send: () => {
+                n += 1
+                if (n === 1) return Promise.reject(new Error("net"))
+                return Promise.resolve()
+            },
+            success: "Renamed",
+        })
+        await whenContent(session, "Couldn't sync — Rename Old")
+        await asBody(session.toasts()[0]!.content).actions![0]!.run()
+        expect(store.failed).toEqual([])
+        expect(title).toBe("New")
+        expect(session.toasts()).toHaveLength(1)
+        expect(session.toasts()[0]!.exiting).toBe(false)
+        expect(session.toasts()[0]!.duration).toBe(TOAST_DURATION_MS)
+        expect(asBody(session.toasts()[0]!.content)).toMatchObject({ state: "success", text: "Renamed" })
+        expect(asBody(session.toasts()[0]!.content).actions).toBeUndefined()
+    })
+
+    it("retry success dismisses the error toast when no success content was set", async () => {
+        session = createToastSession({ generateId: () => "t1", exitMs: 0 })
+        let title = "Old"
+        let store = createOptimisticStore<string, string>({
+            snapshot: () => title,
+            diff: (before) => before,
+            applyPatch: (before) => {
+                title = before
+            },
+            describe: () => "Rename Old",
+            generateId: () => "e1",
+        })
+        let n = 0
+        track(session, {
+            kind: "item.rename",
+            store,
+            apply: () => {
+                title = "New"
+            },
+            send: () => {
+                n += 1
+                if (n === 1) return Promise.reject(new Error("net"))
+                return Promise.resolve()
+            },
+        })
+        await whenContent(session, "Couldn't sync — Rename Old")
+        await asBody(session.toasts()[0]!.content).actions![0]!.run()
+        expect(store.failed).toEqual([])
+        expect(session.toasts()).toEqual([])
+    })
+
+    it("retry failure keeps the error toast and re-arms its duration", async () => {
+        vi.useFakeTimers()
+        try {
+            session = createToastSession({ generateId: () => "t1" })
+            let title = "Old"
+            let store = createOptimisticStore<string, string>({
+                snapshot: () => title,
+                diff: (before) => before,
+                applyPatch: (before) => {
+                    title = before
+                },
+                describe: () => "Rename Old",
+                generateId: () => "e1",
+            })
+            track(session, {
+                kind: "item.rename",
+                store,
+                apply: () => {
+                    title = "New"
+                },
+                send: () => Promise.reject(new Error("net")),
+                success: "Renamed",
+            })
+            await whenContent(session, "Couldn't sync — Rename Old")
+            await vi.advanceTimersByTimeAsync(2000)
+            expect(session.remaining("t1")).toBeLessThan(6000)
+            await asBody(session.toasts()[0]!.content).actions![0]!.run()
+            expect(store.failed).toHaveLength(1)
+            expect(store.failed[0]!.attempts).toBe(2)
+            expect(session.toasts()).toHaveLength(1)
+            expect(session.toasts()[0]!.duration).toBe(6000)
+            expect(session.remaining("t1")).toBe(6000)
+            expect(asBody(session.toasts()[0]!.content)).toMatchObject({
+                state: "error",
+                text: "Couldn't sync — Rename Old",
+            })
+            expect(asBody(session.toasts()[0]!.content).actions?.[0]?.label).toBe("Retry")
+        } finally {
+            vi.useRealTimers()
+        }
+    })
+
+    it("onFail rollback with a store reverts a toggle once", async () => {
+        session = createToastSession({ generateId: () => "t1" })
+        let pinned = false
+        let store = createOptimisticStore<boolean, boolean>({
+            snapshot: () => pinned,
+            diff: (before) => before,
+            applyPatch: (before) => {
+                pinned = before
+            },
+            describe: () => "Pin",
+            generateId: () => "e1",
+        })
+        track(session, {
+            kind: "item.pin",
+            store,
+            apply: () => {
+                pinned = !pinned
+            },
+            send: () => Promise.reject(new Error("net")),
+            success: "Pinned",
+            onFail: "rollback",
+            rollback: () => {
+                pinned = !pinned
+            },
+        })
+        await whenContent(session, "Couldn't sync — Pin")
+        expect(pinned).toBe(false)
+        expect(store.failed).toEqual([])
     })
 })
