@@ -9,7 +9,36 @@ export type FailedEntry<P = unknown> = {
     at: number
 }
 
-export type OptimisticChange = "failed" | "retrying" | "synced" | "failed-again" | "discarded"
+export type OptimisticChange =
+    | "failed"
+    | "retrying"
+    | "synced"
+    | "failed-again"
+    | "discarded"
+    | "discard-blocked"
+    | "rolled-back"
+
+export type OptimisticRunOpts = {
+    onFail?: "keep" | "rollback"
+}
+
+export type OptimisticStore<P = unknown> = {
+    run<T>(
+        kind: string,
+        apply: () => T,
+        send: () => Promise<unknown>,
+        opts?: OptimisticRunOpts,
+    ): {
+        result: T
+        sent: Promise<FailedEntry<P> | null>
+    }
+    readonly failed: readonly FailedEntry<P>[]
+    retry(e: FailedEntry<P>): Promise<boolean>
+    retryAll(): Promise<boolean[]>
+    discard(e: FailedEntry<P>): boolean
+    isUnsynced(type: string, id: string): boolean
+    onChange(fn: (what: OptimisticChange, e: FailedEntry<P>) => void): () => void
+}
 
 let fallbackSeq = 0
 
@@ -29,22 +58,7 @@ export function createOptimisticStore<M, P = unknown>(opts: {
     generateId?: () => string
     now?: () => number
     targets?: (p: P) => Record<string, string[]>
-}): {
-    run<T>(
-        kind: string,
-        apply: () => T,
-        send: () => Promise<unknown>,
-    ): {
-        result: T
-        sent: Promise<FailedEntry<P> | null>
-    }
-    readonly failed: readonly FailedEntry<P>[]
-    retry(e: FailedEntry<P>): Promise<boolean>
-    retryAll(): Promise<boolean[]>
-    discard(e: FailedEntry<P>): void
-    isUnsynced(type: string, id: string): boolean
-    onChange(fn: (what: OptimisticChange, e: FailedEntry<P>) => void): () => void
-} {
+}): OptimisticStore<P> {
     let generateId = opts.generateId ?? defaultId
     let now = opts.now ?? Date.now
     let entries: FailedEntry<P>[] = []
@@ -62,33 +76,46 @@ export function createOptimisticStore<M, P = unknown>(opts: {
         sends.delete(e.id)
     }
 
+    function makeEntry(kind: string, patch: P): FailedEntry<P> {
+        return {
+            id: generateId(),
+            kind,
+            what: opts.describe?.(kind, patch) || kind,
+            patch,
+            targets: opts.targets?.(patch) ?? {},
+            attempts: 1,
+            state: "failed",
+            at: now(),
+        }
+    }
+
     function run<T>(
         kind: string,
         apply: () => T,
         send: () => Promise<unknown>,
+        runOpts?: OptimisticRunOpts,
     ): { result: T; sent: Promise<FailedEntry<P> | null> } {
         let before = opts.snapshot()
         let result = apply()
         let patch = opts.diff(before, opts.snapshot())
-        let sent = send().then(
-            () => null,
-            () => {
-                let entry: FailedEntry<P> = {
-                    id: generateId(),
-                    kind,
-                    what: opts.describe?.(kind, patch) || kind,
-                    patch,
-                    targets: opts.targets?.(patch) ?? {},
-                    attempts: 1,
-                    state: "failed",
-                    at: now(),
-                }
-                entries.push(entry)
-                sends.set(entry.id, send)
-                emit("failed", entry)
-                return entry
-            },
-        )
+        let sent = Promise.resolve()
+            .then(send)
+            .then(
+                () => null,
+                () => {
+                    if (runOpts?.onFail === "rollback") {
+                        opts.applyPatch(patch)
+                        let entry = makeEntry(kind, patch)
+                        emit("rolled-back", entry)
+                        return entry
+                    }
+                    let entry = makeEntry(kind, patch)
+                    entries.push(entry)
+                    sends.set(entry.id, send)
+                    emit("failed", entry)
+                    return entry
+                },
+            )
         return { result, sent }
     }
 
@@ -99,7 +126,7 @@ export function createOptimisticStore<M, P = unknown>(opts: {
         e.state = "retrying"
         emit("retrying", e)
         try {
-            await send()
+            await Promise.resolve().then(send)
             if (!entries.includes(e)) return false
             remove(e)
             emit("synced", e)
@@ -117,11 +144,16 @@ export function createOptimisticStore<M, P = unknown>(opts: {
         return Promise.all(entries.slice().map((e) => retry(e)))
     }
 
-    function discard(e: FailedEntry<P>): void {
-        if (!entries.includes(e)) return
+    function discard(e: FailedEntry<P>): boolean {
+        if (!entries.includes(e)) return false
+        if (e.state === "retrying") {
+            emit("discard-blocked", e)
+            return false
+        }
         opts.applyPatch(e.patch)
         remove(e)
         emit("discarded", e)
+        return true
     }
 
     function isUnsynced(type: string, id: string): boolean {

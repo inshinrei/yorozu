@@ -320,11 +320,11 @@ describe("createOptimisticStore", () => {
             () => Promise.reject(new Error("net")),
         )
         let entry = (await sent)!
-        store.discard(entry)
+        expect(store.discard(entry)).toBe(true)
         expect(a.title).toBe("Old")
         expect(store.failed).toEqual([])
         expect(events.map((e) => e.what)).toEqual(["failed", "discarded"])
-        store.discard(entry)
+        expect(store.discard(entry)).toBe(false)
         expect(a.title).toBe("Old")
         expect(events.map((e) => e.what)).toEqual(["failed", "discarded"])
     })
@@ -403,6 +403,98 @@ describe("createOptimisticStore", () => {
         pending.resolve()
         expect(await retrying).toBe(true)
         expect(store.isUnsynced("items", "a")).toBe(false)
+    })
+
+    it("discard while retrying returns false and does not apply the patch", async () => {
+        let { a, store, events } = setup()
+        let pending = deferred()
+        let n = 0
+        let send = () => {
+            n += 1
+            if (n === 1) return Promise.reject(new Error("net"))
+            return pending.promise
+        }
+        let { sent } = store.run(
+            "item.rename",
+            () => {
+                a.title = "New"
+            },
+            send,
+        )
+        let entry = (await sent)!
+        let retrying = store.retry(entry)
+        expect(entry.state).toBe("retrying")
+        expect(store.discard(entry)).toBe(false)
+        expect(a.title).toBe("New")
+        expect(store.failed).toEqual([entry])
+        expect(events.map((e) => e.what)).toEqual(["failed", "retrying", "discard-blocked"])
+        pending.resolve()
+        expect(await retrying).toBe(true)
+        expect(a.title).toBe("New")
+        expect(store.failed).toEqual([])
+    })
+
+    it("run registers a failed entry when send throws synchronously", async () => {
+        let { a, store, events } = setup()
+        let { result, sent } = store.run(
+            "item.rename",
+            () => {
+                a.title = "New"
+                return a.title
+            },
+            () => {
+                throw new Error("sync")
+            },
+        )
+        expect(result).toBe("New")
+        expect(a.title).toBe("New")
+        let entry = await sent
+        expect(entry?.kind).toBe("item.rename")
+        expect(store.failed).toEqual([entry])
+        expect(events.map((e) => e.what)).toEqual(["failed"])
+    })
+
+    it("retry treats a synchronous send throw as failure", async () => {
+        let { a, store, events } = setup()
+        let n = 0
+        let send = () => {
+            n += 1
+            if (n === 1) return Promise.reject(new Error("net"))
+            throw new Error("sync")
+        }
+        let { sent } = store.run(
+            "item.rename",
+            () => {
+                a.title = "New"
+            },
+            send,
+        )
+        let entry = (await sent)!
+        expect(await store.retry(entry)).toBe(false)
+        expect(entry.state).toBe("failed")
+        expect(entry.attempts).toBe(2)
+        expect(store.failed).toEqual([entry])
+        expect(a.title).toBe("New")
+        expect(events.map((e) => e.what)).toEqual(["failed", "retrying", "failed-again"])
+    })
+
+    it("run onFail rollback applies the inverse and does not register", async () => {
+        let { a, store, events } = setup()
+        let { result, sent } = store.run(
+            "item.rename",
+            () => {
+                a.title = "New"
+                return a.title
+            },
+            () => Promise.reject(new Error("net")),
+            { onFail: "rollback" },
+        )
+        expect(result).toBe("New")
+        let entry = await sent
+        expect(entry?.kind).toBe("item.rename")
+        expect(a.title).toBe("Old")
+        expect(store.failed).toEqual([])
+        expect(events.map((e) => e.what)).toEqual(["rolled-back"])
     })
 
     it("onChange unsubscribes", async () => {
