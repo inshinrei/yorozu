@@ -71,6 +71,24 @@ group.take("overlay-fade", fade.setVisible(true))
 // fade.destroy() cancels the in-flight fade without throwing when idle
 ```
 
+## Property track
+
+Tween one CSS camelCase property (`width`, `opacity`, `transform`, `clipPath`) from the current computed value. The inline style holds the rest value, so a later `to` on the same property starts from the live visual.
+
+```ts
+import { animateFrom, createPropertyTrack } from "@yorozu/animations"
+
+const track = createPropertyTrack(shell)
+track.to("width", "400px", { durationMs: 360 })
+track.to("width", "40px", { durationMs: 240 })
+```
+
+`animateFrom` is the one-shot form. Defaults are `easing = MOTION_EASE`, `delayMs = 0`, and `from = getComputedStyle(el)[prop]`. Pass `from` to start from a known rest pose. `fill: "backwards"` holds `from` during a delay.
+
+Duration 0, or a detached element with empty computed and no `from`, writes rest and skips WAAPI. `cancel()` commits the current visual with `commitStyles` when present, so the element does not jump to rest. `clip-path: none` does not interpolate. Pass an explicit `from` inset.
+
+The track reads computed, then cancels the previous animation on that property, then writes rest.
+
 ## Layout size writer
 
 Scheduled `readPx` / `writePx` under the heavy lock; not a height WAAPI helper. Prefer compositor substitutes (`scaleY` / clip) for chrome; do not height-tween a scrolling column.
@@ -276,6 +294,7 @@ Classifier helpers `buildOrderDiff` and `classifyReorderAnim` are public if the 
 | List shift        | `createListShift`                       | Variable-height translateY FLIP                                                                                |
 | Dock              | `createDock`                            | Edge open/close + backdrop fade                                                                                |
 | Fade              | `createFade`                            | Opacity-only show/hide                                                                                         |
+| Property track    | `animateFrom` / `createPropertyTrack`   | Per-prop tween from computed; inline rest; retarget                                                            |
 | Popover           | `createPopover`                         | Scale + fade from an origin                                                                                    |
 | Digit flip        | `buildDigitSlots` / `playDigitFlip`     | Right-aligned slots + `rotateX`; budget resets per shared frame; skip when heavy lock held                     |
 | Presence pop      | `shouldPresencePop` / `playPresencePop` | Scale-in on 0 → N; `direction?: "in" \| "out"` (`in` default)                                                  |

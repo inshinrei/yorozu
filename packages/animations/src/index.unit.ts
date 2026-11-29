@@ -15,6 +15,8 @@ describe("package barrel", () => {
         expect(typeof animations.createViewSlide).toBe("function")
         expect(typeof animations.createListReorder).toBe("function")
         expect(typeof animations.createFade).toBe("function")
+        expect(typeof animations.animateFrom).toBe("function")
+        expect(typeof animations.createPropertyTrack).toBe("function")
         expect(typeof animations.createStackLayer).toBe("function")
         expect(typeof animations.createSharedElement).toBe("function")
         expect(typeof animations.playSharedElement).toBe("function")

@@ -1,6 +1,8 @@
 export type { AttachHandle, Key, Playback } from "./core/types"
 export type { CancelGroup } from "./core/cancel-group"
 export { createCancelGroup } from "./core/cancel-group"
+export type { PropertyTrack, PropertyTweenOptions } from "./property-track/track"
+export { animateFrom, createPropertyTrack } from "./property-track/track"
 export { prefersReducedMotion } from "./core/reduced-motion"
 export { dualRaf } from "./core/raf"
 export { onAnimationFrame } from "./core/frame"
