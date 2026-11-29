@@ -128,9 +128,11 @@ function setup(opts?: {
     onReorder?: (items: string[]) => void
     reducedMotion?: () => boolean
     feel?: Partial<typeof SORTABLE_FEEL>
-    announce?: false | {
-        pickedUp?: (position: number, total: number) => string
-    }
+    announce?:
+        | false
+        | {
+              pickedUp?: (position: number, total: number) => string
+          }
 }) {
     let items = opts?.items ?? ["a", "b", "c", "d"]
     let onReorder = vi.fn(opts?.onReorder)

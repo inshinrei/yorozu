@@ -45,7 +45,7 @@ let island = createIsland({
 })
 ```
 
-⌘K or Ctrl+K opens. The shortcut also matches `event.code`, for example `KeyK`. That way the physical K key works on a non-Latin layout. Esc clears a non-empty input then closes. Esc is ignored while an IME is composing. A pointerdown outside the island and trigger closes. Back pops the history entry. Focus returns to the trigger.
+⌘K or Ctrl+K opens. When `event.key` is an ASCII letter, only that letter matches. A Dvorak or AZERTY key that produces a different letter does not open the island. When `event.key` is not an ASCII letter, the shortcut also matches `event.code` (`KeyK`). The physical K key still opens the island on a non-Latin layout. Esc clears a non-empty input then closes. Esc is ignored while an IME is composing. A pointerdown outside the island and trigger closes. Back pops the history entry. Focus returns to the trigger.
 
 If the root has no `role`, `createIsland` sets `role="dialog"` and `aria-modal="true"`. It does not overwrite a role you set. If the trigger has no `aria-controls` and the root has an id, it sets `aria-controls` to that id.
 
@@ -66,6 +66,8 @@ Once `"docked"`, it stays docked until you close it. Pass `prevMode: "docked"` o
 `createActionIsland` opens a host-owned `position: fixed` node. You render the content. The session places the node, grows and shrinks it, traps Tab, and binds Esc, a catcher, and history. Focus returns to `invoker` unless the close reason is `submit`. If the host already set a role, the session does not overwrite it.
 
 `reopen()` grows the island again while it is closing, or after it has closed. A close that is still running reverses from the current motion. `level: "low"` snaps. A new `createActionIsland` on the same element destroys the previous session first, so the old close does not restore focus or call `onClose`.
+
+`label` sets `aria-label`. `labelledBy` sets `aria-labelledby` to that id and does not set `aria-label`. If the element already has `aria-labelledby`, the session leaves `aria-label` alone. Omit `label` when the host already named the dialog.
 
 If `isDirty()` is true, Esc and outside click call `onDiscardPrompt` and stay open. Pass `{ force: true }` to close anyway. The catcher swallows the outside click so the element below is not activated.
 

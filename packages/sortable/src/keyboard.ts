@@ -1,5 +1,27 @@
 import { toTargetIndex } from "./geometry"
 
+type SortableAnnounceText = {
+    pickedUp?: (position: number, total: number) => string
+    moved?: (position: number, total: number) => string
+    dropped?: (position: number, total: number) => string
+    cancelled?: (position: number, total: number) => string
+}
+
+export type SortableAnnounce =
+    | false
+    | (SortableAnnounceText & {
+          speak?: (text: string) => void
+      })
+
+type AnnounceKind = "pickedUp" | "moved" | "dropped" | "cancelled"
+
+function defaultAnnounce(kind: AnnounceKind, position: number, total: number): string {
+    if (kind === "pickedUp") return `Picked up, position ${position} of ${total}`
+    if (kind === "moved") return `Moved to position ${position} of ${total}`
+    if (kind === "dropped") return `Dropped, position ${position} of ${total}`
+    return "Cancelled"
+}
+
 export function isTypingField(target: EventTarget | null): boolean {
     if (!(target instanceof Element)) return false
     return target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])') != null
@@ -27,6 +49,7 @@ export type SortableKeyboardSession = {
     drop(): void
     cancel(): void
     srcAndInsert(): { srcIdx: number; insertIndex: number; length: number } | null
+    announce?: SortableAnnounce
 }
 
 export function attachSortableKeyboard(session: SortableKeyboardSession): {
@@ -35,6 +58,37 @@ export function attachSortableKeyboard(session: SortableKeyboardSession): {
 } {
     let keydownBound = false
     let focusoutBound = false
+    let live: HTMLElement | null = null
+
+    function positionOf(kind: AnnounceKind, info: { srcIdx: number; insertIndex: number; length: number }): number {
+        if (kind === "moved" || kind === "dropped") return toTargetIndex(info.srcIdx, info.insertIndex) + 1
+        return info.srcIdx + 1
+    }
+
+    function say(kind: AnnounceKind, info: { srcIdx: number; insertIndex: number; length: number } | null): void {
+        if (session.announce === false || info == null) return
+        let position = positionOf(kind, info)
+        let custom = session.announce
+        let text = defaultAnnounce(kind, position, info.length)
+        if (custom != null) {
+            let written = custom[kind]?.(position, info.length)
+            if (written != null) text = written
+        }
+        if (custom != null && custom.speak) {
+            custom.speak(text)
+            return
+        }
+        if (typeof document === "undefined") return
+        if (live == null || !live.isConnected) {
+            live = document.createElement("div")
+            live.setAttribute("aria-live", "polite")
+            live.setAttribute("aria-atomic", "true")
+            live.style.cssText =
+                "position:fixed;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0"
+            document.body.append(live)
+        }
+        live.textContent = text
+    }
 
     function syncFocusout(): void {
         if (typeof document === "undefined") return
@@ -52,10 +106,13 @@ export function attachSortableKeyboard(session: SortableKeyboardSession): {
         if (!(event instanceof KeyboardEvent)) return
         let key = event.key
         if (key === "Escape" && (session.getPending() || session.getDraggingKey() != null)) {
+            let grabbed = session.getKeyboardGrab()
+            let info = grabbed ? session.srcAndInsert() : null
             event.preventDefault()
             event.stopPropagation()
             session.cancel()
             syncFocusout()
+            if (grabbed) say("cancelled", info)
             return
         }
         if (event.ctrlKey || event.metaKey || event.altKey) return
@@ -68,15 +125,18 @@ export function attachSortableKeyboard(session: SortableKeyboardSession): {
             if (key === "ArrowUp" || key === "ArrowLeft") delta = -1
             else if (key === "ArrowDown" || key === "ArrowRight") delta = 1
             else if (key === " " || key === "Enter") {
+                let info = session.srcAndInsert()
                 event.preventDefault()
                 session.drop()
                 syncFocusout()
+                say("dropped", info)
                 return
             } else return
             let info = session.srcAndInsert()
             if (info == null) return
             event.preventDefault()
             session.moveTo(stepDestination(info.srcIdx, info.insertIndex, delta, info.length))
+            say("moved", session.srcAndInsert())
             return
         }
         if (key !== " " && key !== "Enter") return
@@ -92,6 +152,7 @@ export function attachSortableKeyboard(session: SortableKeyboardSession): {
         event.preventDefault()
         session.grab(found)
         syncFocusout()
+        say("pickedUp", session.srcAndInsert())
     }
 
     function onFocusOut(event: Event): void {
@@ -101,8 +162,10 @@ export function attachSortableKeyboard(session: SortableKeyboardSession): {
         let node = session.itemEls.get(dragging)
         let related = (event as FocusEvent).relatedTarget
         if (node && related instanceof Node && node.contains(related)) return
+        let info = session.srcAndInsert()
         session.cancel()
         syncFocusout()
+        say("cancelled", info)
     }
 
     function detachAll(): void {
@@ -115,6 +178,8 @@ export function attachSortableKeyboard(session: SortableKeyboardSession): {
             document.removeEventListener("focusout", onFocusOut)
             focusoutBound = false
         }
+        live?.remove()
+        live = null
     }
 
     return {

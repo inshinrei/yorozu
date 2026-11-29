@@ -33,7 +33,8 @@ export type ActionIslandConfig = {
     catcher?: boolean
     history?: boolean
     initialFocus?: () => HTMLElement | null
-    label: string
+    label?: string
+    labelledBy?: string
     onClose?: (reason: ActionIslandCloseReason) => void
 }
 
@@ -86,7 +87,12 @@ export function createActionIsland(config: ActionIslandConfig): ActionIsland {
         el.setAttribute("role", "dialog")
         el.setAttribute("aria-modal", "true")
     }
-    el.setAttribute("aria-label", config.label)
+    if (config.labelledBy) {
+        el.setAttribute("aria-labelledby", config.labelledBy)
+        el.removeAttribute("aria-label")
+    } else if (!el.hasAttribute("aria-labelledby") && config.label != null) {
+        el.setAttribute("aria-label", config.label)
+    }
 
     let phase: IslandPhase = "closed"
     let mode: ActionIslandMode | null = null

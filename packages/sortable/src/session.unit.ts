@@ -131,13 +131,15 @@ function setup(opts?: {
     onAutoScroll?: (delta: number, viewport: HTMLElement) => void
     reducedMotion?: () => boolean
     feel?: Partial<SortableFeel>
-    announce?: false | {
-        speak?: (text: string) => void
-        pickedUp?: (position: number, total: number) => string
-        moved?: (position: number, total: number) => string
-        dropped?: (position: number, total: number) => string
-        cancelled?: (position: number, total: number) => string
-    }
+    announce?:
+        | false
+        | {
+              speak?: (text: string) => void
+              pickedUp?: (position: number, total: number) => string
+              moved?: (position: number, total: number) => string
+              dropped?: (position: number, total: number) => string
+              cancelled?: (position: number, total: number) => string
+          }
 }) {
     let items = opts?.items ?? ["a", "b", "c"]
     let onReorder = vi.fn(opts?.onReorder)

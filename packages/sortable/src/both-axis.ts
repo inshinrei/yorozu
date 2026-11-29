@@ -11,7 +11,7 @@ import {
 import { POINTER_ACTIVATION, SORTABLE_FEEL, type SortableActivation, type SortableFeel } from "./feel"
 import { AUTO_SCROLL_MAX_PX_PER_FRAME, AUTO_SCROLL_ZONE_PX, createSortableAutoScroll } from "./auto-scroll"
 import { findScrollParent, type SortableItemHandle } from "./session"
-import { attachSortableKeyboard, destinationToInsertIndex } from "./keyboard"
+import { attachSortableKeyboard, destinationToInsertIndex, type SortableAnnounce } from "./keyboard"
 
 export type SortableBothAxisOptions<T> = {
     getItems: () => T[]
@@ -23,6 +23,7 @@ export type SortableBothAxisOptions<T> = {
     onDragEnd?: (reason: "pointerup" | "cancel") => void
     reducedMotion?: () => boolean
     feel?: Partial<SortableFeel>
+    announce?: SortableAnnounce
 }
 
 export type SortableBothAxis = {
@@ -470,6 +471,7 @@ export function createSortableBothAxis<T>(options: SortableBothAxisOptions<T>): 
         drop: dropKeyboard,
         cancel,
         srcAndInsert,
+        announce: options.announce,
     })
 
     return {

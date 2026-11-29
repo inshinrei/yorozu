@@ -774,14 +774,14 @@ describe("attachToastRoot", () => {
         rect = new DOMRect(220, 180, 80, 24)
         document.body.dispatchEvent(new Event("scroll", { bubbles: false }))
         expect(item.style.top).toBe("132px")
-        let afterScroll = reads
         session.dismiss("id-1")
-        vi.advanceTimersByTime(TOAST_EXIT_MS)
-        expect(root.querySelector("[data-yorozu-toast]")).toBeNull()
+        let afterDismiss = reads
         rect = new DOMRect(0, 0, 80, 24)
         window.dispatchEvent(new Event("resize"))
         document.body.dispatchEvent(new Event("scroll", { bubbles: false }))
-        expect(reads).toBe(afterScroll)
+        expect(reads).toBe(afterDismiss)
+        vi.advanceTimersByTime(TOAST_EXIT_MS)
+        expect(root.querySelector("[data-yorozu-toast]")).toBeNull()
     })
 
     it("falls back to session placement when the anchor rect is gone", () => {
