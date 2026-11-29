@@ -248,6 +248,7 @@ export function attachMediaViewer(
                 viewportWidth: vw,
                 live,
                 reduced,
+                parallax: viewer.swipeParallax(),
             })
             let scale = mediaSwipeParallaxScale(parallaxX, clipW)
             inner.style.transform = mediaSwipeParallaxTransformStyle(parallaxX, scale)

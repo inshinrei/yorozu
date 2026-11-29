@@ -284,7 +284,17 @@ describe("mediaSwipeParallaxX", () => {
         expect(mediaSwipeParallaxX({ ...live, side: "active" })).toBeCloseTo(11.2, 5)
         expect(mediaSwipeParallaxX({ ...live, side: "older" })).toBeCloseTo(162.4, 5)
         expect(mediaSwipeParallaxX({ ...live, side: "newer" })).toBeCloseTo(-140, 5)
+        expect(mediaSwipeParallaxX({ ...live, side: "active", parallax: true })).toBeCloseTo(11.2, 5)
+        expect(mediaSwipeParallaxX({ ...live, side: "older", parallax: true })).toBeCloseTo(162.4, 5)
+        expect(mediaSwipeParallaxX({ ...live, side: "newer", parallax: true })).toBeCloseTo(-140, 5)
         expect(MEDIA_SWIPE_PARALLAX_FACTOR).toBe(0.14)
+    })
+
+    it("is 0 when parallax is false even if live and not reduced", () => {
+        let live = { live: true, reduced: false, offsetX: -80, viewportWidth: 1000 }
+        expect(mediaSwipeParallaxX({ ...live, side: "active", parallax: false })).toBe(0)
+        expect(mediaSwipeParallaxX({ ...live, side: "older", parallax: false })).toBe(0)
+        expect(mediaSwipeParallaxX({ ...live, side: "newer", parallax: false })).toBe(0)
     })
 })
 
