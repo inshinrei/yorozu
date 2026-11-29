@@ -2,7 +2,8 @@ import {
     canAnimate,
     canAnimateFull,
     createPropertyTrack,
-    DEFAULT_ANIMATION_LEVEL,
+    defaultAnimationLevel,
+    prefersReducedMotion,
     staggerDelays,
     springEasing,
     type AnimationLevel,
@@ -90,7 +91,10 @@ function write(el: HTMLElement, prop: "opacity" | "translate" | "clipPath", valu
 }
 
 function tileOf(el: HTMLElement, source: DOMRect, radiusPx: number): { translate: string; clip: string } {
+    let prev = el.style.translate
+    el.style.translate = "none"
     let box = el.getBoundingClientRect()
+    el.style.translate = prev
     let fw = Math.min(source.width, box.width)
     let fh = Math.min(source.height, box.height)
     return {
@@ -103,8 +107,12 @@ function fullClip(radiusPx: number): string {
     return `inset(0px 0px 0px 0px round ${radiusPx}px)`
 }
 
+function osAnimationLevel(): AnimationLevel {
+    return defaultAnimationLevel(prefersReducedMotion())
+}
+
 function levelOf(level?: () => AnimationLevel): AnimationLevel {
-    return (level ?? ((): AnimationLevel => DEFAULT_ANIMATION_LEVEL))()
+    return (level ?? osAnimationLevel)()
 }
 
 function go(el: HTMLElement, prop: string, to: string, options: PropertyTweenOptions): Playback {

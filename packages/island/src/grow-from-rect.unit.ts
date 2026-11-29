@@ -169,6 +169,44 @@ describe("growFromRect / shrinkToRect", () => {
         expect(await playback.done).toBe(true)
     })
 
+    it("measures the source tile with translate none so in-flight offset is ignored", () => {
+        let el = document.createElement("div")
+        el.getBoundingClientRect = () => {
+            let t = el.style.translate
+            if (!t || t === "none") return laidOut
+            let parts = t.split(" ")
+            let dx = Number.parseFloat(parts[0] ?? "0") || 0
+            let dy = Number.parseFloat(parts[1] ?? "0") || 0
+            return rect(laidOut.left + dx, laidOut.top + dy, laidOut.width, laidOut.height)
+        }
+        document.body.append(el)
+        nodes.push(el)
+        el.style.translate = "20px -8px"
+        shrinkToRect(el, { to: from, radiusFrom: 20, radiusTo: 8, level: () => "low" })
+        expect(el.style.translate).toBe(tileTranslate)
+        expect(el.style.clipPath).toBe(tileClip)
+    })
+
+    it("omitted level follows OS reduce-motion", () => {
+        window.matchMedia = (query: string) =>
+            ({
+                matches: query.includes("prefers-reduced-motion"),
+                media: query,
+                addEventListener() {},
+                removeEventListener() {},
+            }) as MediaQueryList
+        try {
+            let el = makeEl(laidOut)
+            growFromRect(el, { from, radiusTo: 20 })
+            expect(callsOf("translate")).toHaveLength(0)
+            expect(callsOf("clipPath")).toHaveLength(0)
+            expect(callsOf("opacity")[0]!.frames).toEqual([{ opacity: "0" }, { opacity: "1" }])
+            expect(callsOf("opacity")[0]!.opts).toEqual(expect.objectContaining({ duration: 150, easing: "linear" }))
+        } finally {
+            Reflect.deleteProperty(window, "matchMedia")
+        }
+    })
+
     it("shrink starts from the in-flight computed pose", () => {
         let finish: Array<() => void> = []
         animate = createFakeAnimate(() => {

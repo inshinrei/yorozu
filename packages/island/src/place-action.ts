@@ -48,7 +48,8 @@ export function placeActionIsland(input: PlaceActionIslandInput): PlaceActionIsl
 
     let width = Math.min(input.width, vw - 2 * margin)
     let left = clamp(input.point.x - inset, margin, vw - margin - width)
-    let H0 = Math.min(input.height, maxHeight)
+    let floor = Math.min(minHeight, vh - 2 * margin)
+    let H0 = Math.max(floor, Math.min(input.height, maxHeight))
     let topCandidate = input.point.y + offset
     let mode: ActionIslandMode = topCandidate + H0 <= vh - margin ? "below" : "docked"
     if (input.prevMode === "docked") mode = "docked"

@@ -91,6 +91,11 @@ describe("placeActionIsland", () => {
             input: { height: 80 },
             result: { left: 380, top: 108, bottom: null, width: 360, mode: "below", height: 280 },
         },
+        {
+            name: "short design height near the bottom docks after minHeight pad",
+            input: { height: 160, point: { x: 400, y: 600 } },
+            result: { left: 380, top: null, bottom: 16, width: 360, mode: "docked", height: 280 },
+        },
     ] satisfies { name: string; input: Partial<PlaceActionIslandInput>; result: PlaceActionIslandResult }[])(
         "$name",
         ({ input, result }) => {

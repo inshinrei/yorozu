@@ -53,9 +53,13 @@ let island = createIsland({
 
 ## Point-anchored placement
 
-`placeActionIsland` is a pure helper. You pass a point, the design width and height, and the viewport. It returns `left`, `width`, `height`, and either `top` in `"below"` mode or `bottom` in `"docked"` mode. It never flips above the point. Height is locked at that call. Call it again on window resize with the same design height. Pass a lower `minHeight` when a short island should not be padded to 280px.
+`placeActionIsland` is a pure helper. You pass a point, the design width and height, and the viewport. It returns `left`, `width`, `height`, and either `top` in `"below"` mode or `bottom` in `"docked"` mode. It never flips above the point.
 
-`growFromRect` and `shrinkToRect` animate a node that you already laid out. Open translates and clips from a source rect. Close shrinks to a rect you pass. You own the DOM.
+Placement chooses `"below"` or `"docked"` from the height after the `minHeight` and `maxHeight` clamps. A short island padded to 280px docks when that padded box would overflow the bottom margin.
+
+Once `"docked"`, it stays docked until you close it. Pass `prevMode: "docked"` on resize so a taller viewport does not jump it back to `"below"`. Height is locked at that call. Call it again on window resize with the same design height. Pass a lower `minHeight` when a short island should not be padded to 280px.
+
+`growFromRect` and `shrinkToRect` animate a node that you already laid out. Open translates and clips from a source rect. Close shrinks to a rect you pass. Both measure the island with `translate` set to `none`, then restore it. An in-flight offset is not part of the tile. If you omit `level`, they seed it from `defaultAnimationLevel(prefersReducedMotion())`. You own the DOM.
 
 ## Install
 
