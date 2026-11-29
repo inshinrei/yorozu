@@ -89,6 +89,24 @@ Duration 0, or a detached element with empty computed and no `from`, writes rest
 
 The track reads computed, then cancels the previous animation on that property, then writes rest.
 
+## Springs
+
+`springEasing` samples a damped spring into CSS `linear()`. WAAPI plays the curve. There is no JS per frame. Gesture velocity is out of scope.
+
+```ts
+import { animateFrom, SPRING_SMOOTH, springEasing } from "@yorozu/animations"
+
+animateFrom(shell, "width", "400px", {
+    durationMs: SPRING_SMOOTH.durationMs,
+    easing: SPRING_SMOOTH.easing,
+})
+
+const open = springEasing({ response: 0.42, dampingFraction: 0.8 }, { durationMs: 360 })
+animateFrom(shell, "width", "400px", { durationMs: open.durationMs, easing: open.easing })
+```
+
+`SPRING_SMOOTH`, `SPRING_SNAPPY`, and `SPRING_BOUNCY` match iOS 17 (duration 0.5s, bounce 0 / 0.15 / 0.3). Pass `durationMs` to truncate the sample window and pin the last point to 1. When `CSS.supports("animation-timing-function", "linear(0, 1)")` is false, `easing` is `MOTION_EASE` and `durationMs` is still the settle or truncated time.
+
 ## Layout size writer
 
 Scheduled `readPx` / `writePx` under the heavy lock; not a height WAAPI helper. Prefer compositor substitutes (`scaleY` / clip) for chrome; do not height-tween a scrolling column.
@@ -295,6 +313,7 @@ Classifier helpers `buildOrderDiff` and `classifyReorderAnim` are public if the 
 | Dock              | `createDock`                            | Edge open/close + backdrop fade                                                                                |
 | Fade              | `createFade`                            | Opacity-only show/hide                                                                                         |
 | Property track    | `animateFrom` / `createPropertyTrack`   | Per-prop tween from computed; inline rest; retarget                                                            |
+| Springs           | `springEasing` / `SPRING_*`             | Damped spring sampled into CSS `linear()`; no JS per frame                                                     |
 | Popover           | `createPopover`                         | Scale + fade from an origin                                                                                    |
 | Digit flip        | `buildDigitSlots` / `playDigitFlip`     | Right-aligned slots + `rotateX`; budget resets per shared frame; skip when heavy lock held                     |
 | Presence pop      | `shouldPresencePop` / `playPresencePop` | Scale-in on 0 → N; `direction?: "in" \| "out"` (`in` default)                                                  |
