@@ -1,5 +1,12 @@
 import type { FailedEntry, OptimisticStore } from "./optimistic"
-import type { ToastAction, ToastAnchor, ToastBody, ToastContent, ToastSession } from "./session"
+import {
+    TOAST_DURATION_MS,
+    type ToastAction,
+    type ToastAnchor,
+    type ToastBody,
+    type ToastContent,
+    type ToastSession,
+} from "./session"
 
 export type TrackOpts<T, P = unknown> = {
     kind: string
@@ -46,27 +53,51 @@ function toastAlive<T>(session: ToastSession<T>, id: string): boolean {
     return record != null && !record.exiting
 }
 
+function settleRetrySuccess<T, P>(session: ToastSession<ToastContent>, toastId: string, opts: TrackOpts<T, P>): void {
+    if (!toastAlive(session, toastId)) return
+    if (!opts.success) {
+        session.dismiss(toastId)
+        return
+    }
+    session.update(toastId, { content: withUndo(opts.success, opts.undo) }, { duration: TOAST_DURATION_MS })
+}
+
 function failToast<T, P>(
     session: ToastSession<ToastContent>,
     toastId: string,
     opts: TrackOpts<T, P>,
     entry: FailedEntry<P> | null,
     err: unknown,
-): void {
+): string {
     let what = entry?.what ?? opts.what ?? opts.kind
     let text = errorText(opts, err ?? entry, what)
+    let current = { id: toastId }
     let actions: ToastAction[] | undefined
     if (opts.store && opts.onFail !== "rollback" && entry) {
         let store = opts.store
-        actions = [{ label: "Retry", run: () => store.retry(entry), dismiss: false }]
+        actions = [
+            {
+                label: "Retry",
+                dismiss: false,
+                run: () =>
+                    store.retry(entry).then((ok) => {
+                        if (ok) {
+                            settleRetrySuccess(session, current.id, opts)
+                            return
+                        }
+                        current.id = failToast(session, current.id, opts, entry, entry)
+                    }),
+            },
+        ]
     }
     let content: ToastBody = { state: "error", text, actions }
     let duration = opts.errorDuration ?? DEFAULT_ERROR_DURATION
-    if (toastAlive(session, toastId)) {
-        session.update(toastId, { content, duration })
-        return
+    if (toastAlive(session, current.id)) {
+        session.update(current.id, { content, duration })
+        return current.id
     }
-    session.show(content, { duration, anchor: opts.anchor })
+    current.id = session.show(content, { duration, anchor: opts.anchor })
+    return current.id
 }
 
 export function track<T, P = unknown>(session: ToastSession<ToastContent>, opts: TrackOpts<T, P>): T {
@@ -94,7 +125,6 @@ export function track<T, P = unknown>(session: ToastSession<ToastContent>, opts:
         void sent.then(
             (entry) => {
                 if (!entry) return
-                if (opts.onFail === "rollback") opts.rollback?.()
                 failToast(session, toastId, opts, entry, entry)
             },
             (err: unknown) => {

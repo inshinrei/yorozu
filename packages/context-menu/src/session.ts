@@ -1,5 +1,6 @@
 import type { AnimationLevel, Playback } from "@yorozu/animations"
 import { bindHistoryLayer, type HistoryLayer } from "./history"
+import { MENU_LONG_PRESS_SWALLOW_MS } from "./long-press"
 import type { AboveAnchorPlacement } from "./place-above"
 import { placeFixedMenu } from "./place-fixed"
 import {
@@ -74,12 +75,28 @@ function popMenuEscape(layer: MenuEscapeLayer): void {
 }
 
 function armOutsideClickSwallow(): void {
+    let dropped = false
+    let timer: ReturnType<typeof setTimeout> | undefined
     let swallow = (event: MouseEvent): void => {
         event.preventDefault()
         event.stopPropagation()
+        drop()
+    }
+    let drop = (): void => {
+        if (dropped) return
+        dropped = true
         document.removeEventListener("click", swallow, true)
+        document.removeEventListener("pointerdown", drop, true)
+        document.removeEventListener("pointercancel", drop, true)
+        document.removeEventListener("contextmenu", drop, true)
+        if (timer != null) clearTimeout(timer)
+        timer = undefined
     }
     document.addEventListener("click", swallow, true)
+    document.addEventListener("pointerdown", drop, true)
+    document.addEventListener("pointercancel", drop, true)
+    document.addEventListener("contextmenu", drop, true)
+    timer = setTimeout(drop, MENU_LONG_PRESS_SWALLOW_MS)
 }
 
 export function createMenuSession(opts: MenuSessionOpts): MenuSession {
@@ -217,6 +234,7 @@ export function createMenuSession(opts: MenuSessionOpts): MenuSession {
         if ((event.target as Element | null)?.closest?.(insideSelector)) return
         close("outside")
         if (opts.swallowOutsideClick === false) return
+        if (event.button !== 0) return
         armOutsideClickSwallow()
     }
 
