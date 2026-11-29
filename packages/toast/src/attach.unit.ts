@@ -747,7 +747,7 @@ describe("attachToastRoot", () => {
         expect(item.style.left).toBe("24px")
     })
 
-    it("re-places an anchored toast on resize and scroll and drops listeners after dismiss", () => {
+    it("re-places an anchored toast on resize and scroll and drops listeners after dismiss", async () => {
         vi.spyOn(window, "innerWidth", "get").mockReturnValue(800)
         vi.spyOn(window, "innerHeight", "get").mockReturnValue(600)
         let rect = new DOMRect(200, 300, 80, 24)
@@ -769,19 +769,93 @@ describe("attachToastRoot", () => {
         let afterPlace = reads
         rect = new DOMRect(200, 400, 80, 24)
         window.dispatchEvent(new Event("resize"))
+        await vi.advanceTimersToNextFrame()
         expect(reads).toBeGreaterThan(afterPlace)
         expect(item.style.top).toBe("352px")
         rect = new DOMRect(220, 180, 80, 24)
         document.body.dispatchEvent(new Event("scroll", { bubbles: false }))
+        await vi.advanceTimersToNextFrame()
         expect(item.style.top).toBe("132px")
         session.dismiss("id-1")
         let afterDismiss = reads
         rect = new DOMRect(0, 0, 80, 24)
         window.dispatchEvent(new Event("resize"))
         document.body.dispatchEvent(new Event("scroll", { bubbles: false }))
+        await vi.advanceTimersToNextFrame()
         expect(reads).toBe(afterDismiss)
         vi.advanceTimersByTime(TOAST_EXIT_MS)
         expect(root.querySelector("[data-yorozu-toast]")).toBeNull()
+    })
+
+    it("coalesces scroll and resize re-placement into one frame and cancels it on dismiss", async () => {
+        vi.spyOn(window, "innerWidth", "get").mockReturnValue(800)
+        vi.spyOn(window, "innerHeight", "get").mockReturnValue(600)
+        let rect = new DOMRect(200, 300, 80, 24)
+        let reads = 0
+        session.show("Hello", {
+            anchor: {
+                rect: () => {
+                    reads += 1
+                    return rect
+                },
+                offset: 8,
+            },
+        })
+        let item = root.querySelector("[data-yorozu-toast]") as HTMLElement
+        Object.defineProperty(item, "offsetWidth", { value: 120, configurable: true })
+        Object.defineProperty(item, "offsetHeight", { value: 40, configurable: true })
+        session.update("id-1", { progress: true })
+        expect(item.style.top).toBe("252px")
+        let afterPlace = reads
+        rect = new DOMRect(200, 400, 80, 24)
+        window.dispatchEvent(new Event("resize"))
+        document.body.dispatchEvent(new Event("scroll", { bubbles: false }))
+        window.dispatchEvent(new Event("resize"))
+        expect(reads).toBe(afterPlace)
+        expect(item.style.top).toBe("252px")
+        await vi.advanceTimersToNextFrame()
+        expect(reads).toBe(afterPlace + 1)
+        expect(item.style.top).toBe("352px")
+        rect = new DOMRect(10, 10, 80, 24)
+        document.body.dispatchEvent(new Event("scroll", { bubbles: false }))
+        expect(reads).toBe(afterPlace + 1)
+        session.dismiss("id-1")
+        let afterDismiss = reads
+        let top = item.style.top
+        rect = new DOMRect(0, 0, 80, 24)
+        await vi.advanceTimersToNextFrame()
+        expect(reads).toBe(afterDismiss)
+        expect(item.style.top).toBe(top)
+    })
+
+    it("cancels a pending anchor frame when the root detaches", async () => {
+        vi.spyOn(window, "innerWidth", "get").mockReturnValue(800)
+        vi.spyOn(window, "innerHeight", "get").mockReturnValue(600)
+        let rect = new DOMRect(200, 300, 80, 24)
+        let reads = 0
+        session.show("Hello", {
+            anchor: {
+                rect: () => {
+                    reads += 1
+                    return rect
+                },
+                offset: 8,
+            },
+        })
+        let item = root.querySelector("[data-yorozu-toast]") as HTMLElement
+        Object.defineProperty(item, "offsetWidth", { value: 120, configurable: true })
+        Object.defineProperty(item, "offsetHeight", { value: 40, configurable: true })
+        session.update("id-1", { progress: true })
+        let afterPlace = reads
+        rect = new DOMRect(200, 400, 80, 24)
+        document.body.dispatchEvent(new Event("scroll", { bubbles: false }))
+        expect(reads).toBe(afterPlace)
+        stop?.()
+        stop = undefined
+        let afterDetach = reads
+        await vi.advanceTimersToNextFrame()
+        expect(reads).toBe(afterDetach)
+        expect(item.style.top).toBe("252px")
     })
 
     it("falls back to session placement when the anchor rect is gone", () => {

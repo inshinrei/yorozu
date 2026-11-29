@@ -484,12 +484,14 @@ export function attachToastRoot<T extends ToastContent>(
     let stack = createStackLayer()
     let alive = true
     let anchorWatch = false
+    let anchorFrame: number | null = null
     let getLevel = (): AnimationLevel => currentLevel(opts)
     let permanentLane = makeLane("permanent")
     let stackLane = makeLane("stack")
     root.append(permanentLane, stackLane)
 
     function placeLiveAnchors(): void {
+        anchorFrame = null
         if (!alive) return
         for (let record of session.toasts()) {
             if (!record.anchor) continue
@@ -499,10 +501,22 @@ export function attachToastRoot<T extends ToastContent>(
         }
     }
 
+    function scheduleAnchorPlace(): void {
+        if (!alive || anchorFrame != null) return
+        anchorFrame = requestAnimationFrame(placeLiveAnchors)
+    }
+
+    function cancelAnchorFrame(): void {
+        if (anchorFrame == null) return
+        cancelAnimationFrame(anchorFrame)
+        anchorFrame = null
+    }
+
     function unwatchAnchors(): void {
+        cancelAnchorFrame()
         if (!anchorWatch) return
-        window.removeEventListener("resize", placeLiveAnchors)
-        window.removeEventListener("scroll", placeLiveAnchors, true)
+        window.removeEventListener("resize", scheduleAnchorPlace)
+        window.removeEventListener("scroll", scheduleAnchorPlace, true)
         anchorWatch = false
     }
 
@@ -515,8 +529,8 @@ export function attachToastRoot<T extends ToastContent>(
             }
         }
         if (want && !anchorWatch) {
-            window.addEventListener("resize", placeLiveAnchors)
-            window.addEventListener("scroll", placeLiveAnchors, true)
+            window.addEventListener("resize", scheduleAnchorPlace)
+            window.addEventListener("scroll", scheduleAnchorPlace, true)
             anchorWatch = true
             return
         }

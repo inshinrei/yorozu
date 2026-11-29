@@ -131,7 +131,7 @@ function setup(opts?: {
     announce?:
         | false
         | {
-              pickedUp?: (position: number, total: number) => string
+              pickedUp?: (position: number, total: number, key: string | number) => string
           }
 }) {
     let items = opts?.items ?? ["a", "b", "c", "d"]
@@ -347,6 +347,21 @@ describe("createSortableBothAxis", () => {
         let nodes = mountWrapFocusable(session)
         press(nodes.a, " ")
         expect(document.querySelector("[aria-live='polite']")?.textContent).toBe("lift 1/4")
+    })
+
+    it("passes the item key to a keyboard pickup announcement", () => {
+        let key: string | number | undefined
+        let { session } = setup({
+            announce: {
+                pickedUp: (position, total, itemKey) => {
+                    key = itemKey
+                    return `lift ${position}/${total}`
+                },
+            },
+        })
+        let nodes = mountWrapFocusable(session)
+        press(nodes.a, " ")
+        expect(key).toBe("a")
     })
 
     it("Space on a focused item lifts without onReorder", () => {

@@ -1,10 +1,10 @@
 import { toTargetIndex } from "./geometry"
 
 type SortableAnnounceText = {
-    pickedUp?: (position: number, total: number) => string
-    moved?: (position: number, total: number) => string
-    dropped?: (position: number, total: number) => string
-    cancelled?: (position: number, total: number) => string
+    pickedUp?: (position: number, total: number, key: string | number) => string
+    moved?: (position: number, total: number, key: string | number) => string
+    dropped?: (position: number, total: number, key: string | number) => string
+    cancelled?: (position: number, total: number, key: string | number) => string
 }
 
 export type SortableAnnounce =
@@ -48,7 +48,7 @@ export type SortableKeyboardSession = {
     moveTo(dest: number): void
     drop(): void
     cancel(): void
-    srcAndInsert(): { srcIdx: number; insertIndex: number; length: number } | null
+    srcAndInsert(): { srcIdx: number; insertIndex: number; length: number; key: string | number } | null
     announce?: SortableAnnounce
 }
 
@@ -65,28 +65,37 @@ export function attachSortableKeyboard(session: SortableKeyboardSession): {
         return info.srcIdx + 1
     }
 
-    function say(kind: AnnounceKind, info: { srcIdx: number; insertIndex: number; length: number } | null): void {
+    function mountLiveRegion(): void {
+        if (session.announce === false) return
+        if (session.announce?.speak) return
+        if (typeof document === "undefined") return
+        if (live != null && live.isConnected) return
+        live = document.createElement("div")
+        live.setAttribute("aria-live", "polite")
+        live.setAttribute("aria-atomic", "true")
+        live.style.cssText =
+            "position:fixed;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0"
+        document.body.append(live)
+    }
+
+    function say(
+        kind: AnnounceKind,
+        info: { srcIdx: number; insertIndex: number; length: number; key: string | number } | null,
+    ): void {
         if (session.announce === false || info == null) return
         let position = positionOf(kind, info)
         let custom = session.announce
         let text = defaultAnnounce(kind, position, info.length)
         if (custom != null) {
-            let written = custom[kind]?.(position, info.length)
+            let written = custom[kind]?.(position, info.length, info.key)
             if (written != null) text = written
         }
         if (custom != null && custom.speak) {
             custom.speak(text)
             return
         }
-        if (typeof document === "undefined") return
-        if (live == null || !live.isConnected) {
-            live = document.createElement("div")
-            live.setAttribute("aria-live", "polite")
-            live.setAttribute("aria-atomic", "true")
-            live.style.cssText =
-                "position:fixed;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0"
-            document.body.append(live)
-        }
+        mountLiveRegion()
+        if (live == null) return
         live.textContent = text
     }
 
@@ -188,6 +197,7 @@ export function attachSortableKeyboard(session: SortableKeyboardSession): {
             if (session.itemEls.size >= 1 && !keydownBound) {
                 document.addEventListener("keydown", onKeyDown)
                 keydownBound = true
+                mountLiveRegion()
             }
         },
         onUnregister(): void {

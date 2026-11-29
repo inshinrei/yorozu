@@ -538,6 +538,44 @@ describe("track", () => {
         }
     })
 
+    it("retry failure shows the latest send error", async () => {
+        session = createToastSession({ generateId: () => "t1" })
+        let title = "Old"
+        let store = createOptimisticStore<string, string>({
+            snapshot: () => title,
+            diff: (before) => before,
+            applyPatch: (before) => {
+                title = before
+            },
+            describe: () => "Rename Old",
+            generateId: () => "e1",
+        })
+        let n = 0
+        let seen: Array<{ err: unknown; what: string }> = []
+        track(session, {
+            kind: "item.rename",
+            store,
+            apply: () => {
+                title = "New"
+            },
+            send: () => {
+                n += 1
+                return Promise.reject(new Error(n === 1 ? "403" : "offline"))
+            },
+            success: "Renamed",
+            error: (err, what) => {
+                seen.push({ err, what })
+                return err instanceof Error ? err.message : "no"
+            },
+        })
+        await whenContent(session, "403")
+        expect(store.failed[0]!.error).toEqual(expect.objectContaining({ message: "403" }))
+        await asBody(session.toasts()[0]!.content).actions![0]!.run()
+        expect(store.failed[0]!.error).toEqual(expect.objectContaining({ message: "offline" }))
+        expect(contents(session)).toEqual(["offline"])
+        expect(seen[1]).toEqual({ err: expect.objectContaining({ message: "offline" }), what: "Rename Old" })
+    })
+
     it("onFail rollback with a store reverts a toggle once", async () => {
         session = createToastSession({ generateId: () => "t1" })
         let pinned = false

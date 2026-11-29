@@ -459,11 +459,11 @@ export function createSortableSession<T>(options: SortableSessionOptions<T>): So
         endDrag(insertIndex)
     }
 
-    function srcAndInsert(): { srcIdx: number; insertIndex: number; length: number } | null {
+    function srcAndInsert(): { srcIdx: number; insertIndex: number; length: number; key: string | number } | null {
         if (draggingKey == null || insertIndex == null || baseKeys.length === 0) return null
         let srcIdx = baseKeys.indexOf(draggingKey)
         if (srcIdx < 0) return null
-        return { srcIdx, insertIndex, length: baseKeys.length }
+        return { srcIdx, insertIndex, length: baseKeys.length, key: draggingKey }
     }
 
     function registerItem(node: HTMLElement, key: string | number): SortableItemHandle {

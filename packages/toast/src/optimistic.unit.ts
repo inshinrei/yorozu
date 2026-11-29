@@ -287,6 +287,33 @@ describe("createOptimisticStore", () => {
         expect(a.title).toBe("New")
     })
 
+    it("retry replaces entry.error with the error from the failed retry", async () => {
+        let first = new Error("403")
+        let second = new Error("offline")
+        let n = 0
+        let { a, store } = setup()
+        let seen: unknown
+        store.onChange((what, entry) => {
+            if (what === "failed-again") seen = entry.error
+        })
+        let { sent } = store.run(
+            "item.rename",
+            () => {
+                a.title = "New"
+            },
+            () => {
+                n += 1
+                return Promise.reject(n === 1 ? first : second)
+            },
+        )
+        let entry = (await sent)!
+        expect(entry.error).toBe(first)
+        expect(await store.retry(entry)).toBe(false)
+        expect(entry.error).toBe(second)
+        expect(store.failed[0]!.error).toBe(second)
+        expect(seen).toBe(second)
+    })
+
     it("retryAll retries a snapshot of the current failed list", async () => {
         let { a, b, store } = setup()
         let { sent: sentA } = store.run(
