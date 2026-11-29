@@ -78,28 +78,38 @@ export function createSwipeReveal(el: HTMLElement, options: SwipeRevealOptions):
         applyOffset(el, current)
     }
 
+    let releaseCapture = (event: PointerEvent): void => {
+        if (typeof el.releasePointerCapture !== "function") return
+        try {
+            el.releasePointerCapture(event.pointerId)
+        } catch {
+            // already released
+        }
+    }
+
     let onPointerUp = (event: PointerEvent): void => {
         if (!dragging) return
         dragging = false
-        if (typeof el.releasePointerCapture === "function") {
-            try {
-                el.releasePointerCapture(event.pointerId)
-            } catch {
-                // already released
-            }
-        }
+        releaseCapture(event)
         if (shouldCommitSwipe(current, threshold)) {
-            options.onCommit()
             settleTo(max)
+            options.onCommit()
         } else {
             settleTo(0)
         }
     }
 
+    let onPointerCancel = (event: PointerEvent): void => {
+        if (!dragging) return
+        dragging = false
+        releaseCapture(event)
+        settleTo(0)
+    }
+
     el.addEventListener("pointerdown", onPointerDown)
     el.addEventListener("pointermove", onPointerMove)
     el.addEventListener("pointerup", onPointerUp)
-    el.addEventListener("pointercancel", onPointerUp)
+    el.addEventListener("pointercancel", onPointerCancel)
 
     return {
         destroy: () => {
@@ -108,7 +118,7 @@ export function createSwipeReveal(el: HTMLElement, options: SwipeRevealOptions):
             el.removeEventListener("pointerdown", onPointerDown)
             el.removeEventListener("pointermove", onPointerMove)
             el.removeEventListener("pointerup", onPointerUp)
-            el.removeEventListener("pointercancel", onPointerUp)
+            el.removeEventListener("pointercancel", onPointerCancel)
         },
     }
 }

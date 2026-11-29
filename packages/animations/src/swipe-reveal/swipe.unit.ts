@@ -135,6 +135,20 @@ describe("createSwipeReveal", () => {
         expect(el.style.getPropertyValue("transform")).toBe("translateX(0px)")
     })
 
+    it("pointercancel settles to 0 and does not call onCommit", async () => {
+        let el = createFakeEl()
+        let onCommit = vi.fn()
+        createSwipeReveal(el as unknown as HTMLElement, { onCommit })
+        el.listeners.get("pointerdown")!(pointer("pointerdown", 0))
+        el.listeners.get("pointermove")!(pointer("pointermove", 160))
+        expect(el.style.getPropertyValue("transform")).toBe("translateX(120px)")
+        el.listeners.get("pointercancel")!(pointer("pointercancel", 160))
+        expect(onCommit).not.toHaveBeenCalled()
+        await vi.advanceTimersByTimeAsync(SWIPE_TWEEN_MS + 50)
+        expect(el.style.getPropertyValue("transform")).toBe("translateX(0px)")
+        expect(onCommit).not.toHaveBeenCalled()
+    })
+
     it("duration 0 snaps on release", () => {
         let el = createFakeEl()
         let onCommit = vi.fn()
@@ -143,6 +157,21 @@ describe("createSwipeReveal", () => {
         el.listeners.get("pointermove")!(pointer("pointermove", 160))
         el.listeners.get("pointerup")!(pointer("pointerup", 160))
         expect(onCommit).toHaveBeenCalledOnce()
+        expect(el.style.getPropertyValue("transform")).toBe("translateX(80px)")
+    })
+
+    it("pointerup past threshold calls onCommit after settle starts", () => {
+        let el = createFakeEl()
+        let transformAtCommit = ""
+        let onCommit = vi.fn(() => {
+            transformAtCommit = el.style.getPropertyValue("transform")
+        })
+        createSwipeReveal(el as unknown as HTMLElement, { onCommit, durationMs: 0 })
+        el.listeners.get("pointerdown")!(pointer("pointerdown", 0))
+        el.listeners.get("pointermove")!(pointer("pointermove", 160))
+        el.listeners.get("pointerup")!(pointer("pointerup", 160))
+        expect(onCommit).toHaveBeenCalledOnce()
+        expect(transformAtCommit).toBe("translateX(80px)")
         expect(el.style.getPropertyValue("transform")).toBe("translateX(80px)")
     })
 
