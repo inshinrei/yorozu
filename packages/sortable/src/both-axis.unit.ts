@@ -131,7 +131,7 @@ function setup(opts?: {
     announce?:
         | false
         | {
-              pickedUp?: (position: number, total: number) => string
+              pickedUp?: (position: number, total: number, key: string | number) => string
           }
 }) {
     let items = opts?.items ?? ["a", "b", "c", "d"]
@@ -353,10 +353,10 @@ describe("createSortableBothAxis", () => {
         let key: string | number | undefined
         let { session } = setup({
             announce: {
-                pickedUp: ((position: number, total: number, itemKey?: string | number) => {
+                pickedUp: (position, total, itemKey) => {
                     key = itemKey
                     return `lift ${position}/${total}`
-                }) as (position: number, total: number) => string,
+                },
             },
         })
         let nodes = mountWrapFocusable(session)

@@ -135,10 +135,10 @@ function setup(opts?: {
         | false
         | {
               speak?: (text: string) => void
-              pickedUp?: (position: number, total: number) => string
-              moved?: (position: number, total: number) => string
-              dropped?: (position: number, total: number) => string
-              cancelled?: (position: number, total: number) => string
+              pickedUp?: (position: number, total: number, key: string | number) => string
+              moved?: (position: number, total: number, key: string | number) => string
+              dropped?: (position: number, total: number, key: string | number) => string
+              cancelled?: (position: number, total: number, key: string | number) => string
           }
 }) {
     let items = opts?.items ?? ["a", "b", "c"]
@@ -535,7 +535,7 @@ describe("createSortableSession", () => {
         registerKeys(session, ["a", "b", "c", "d"])
         session.activate("a", 0, 20)
         session.cancel()
-        expect(document.querySelector("[aria-live='polite']")).toBeNull()
+        expect(document.querySelector("[aria-live='polite']")?.textContent).toBe("")
     })
 
     it("creates an empty live region when the first item is registered", () => {
@@ -550,18 +550,17 @@ describe("createSortableSession", () => {
 
     it("passes the item key to announce text after drop and cancel", () => {
         let seen: Array<string | number | undefined> = []
-        let line = (position: number, total: number, key?: string | number): string => {
+        let line = (position: number, total: number, key: string | number): string => {
             seen.push(key)
             return `${key} ${position}/${total}`
         }
-        let asLine = line as (position: number, total: number) => string
         let { session } = setup({
             items: ["a", "b", "c", "d"],
             announce: {
-                pickedUp: asLine,
-                moved: asLine,
-                dropped: asLine,
-                cancelled: asLine,
+                pickedUp: line,
+                moved: line,
+                dropped: line,
+                cancelled: line,
             },
         })
         let nodes = mountFocusable(session, ["a", "b", "c", "d"])

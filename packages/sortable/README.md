@@ -111,7 +111,7 @@ The session listens on `document` once any item is registered. Hosts set `tabind
 - Focus leaving a keyboard-grabbed item cancels.
 - Typing fields (`input`, `textarea`, `select`, `contenteditable`) skip grab / move / drop. Escape still cancels a live drag.
 
-Keyboard reorder writes a polite live region: `Picked up, position X of N`, `Moved to position X of N`, `Dropped, position X of N`, and `Cancelled`. Positions are 1-based. Pointer drags stay silent. Pass `announce: false` to skip the region. Pass `announce.speak` to deliver the text yourself, and replace any line with `pickedUp`, `moved`, `dropped`, or `cancelled`. Each function receives the position and the item count.
+Keyboard reorder writes a polite live region. The region is added when the first item is registered, before any announcement. The lines are `Picked up, position X of N`, `Moved to position X of N`, `Dropped, position X of N`, and `Cancelled`. Positions are 1-based. Pointer drags do not write to the region. Pass `announce: false` to skip the region. Pass `announce.speak` to deliver the text yourself. Replace a line with `pickedUp`, `moved`, `dropped`, or `cancelled`. Each function receives the position, the item count, and the item key. A function that uses only the first two arguments still works.
 
 ```ts
 createSortableSession({
@@ -119,7 +119,7 @@ createSortableSession({
     getItems: () => items,
     getKey: (item) => item,
     announce: {
-        moved: (position, total) => `Row ${position} of ${total}`,
+        moved: (position, total, key) => `Moved ${key} to position ${position} of ${total}`,
     },
 })
 ```

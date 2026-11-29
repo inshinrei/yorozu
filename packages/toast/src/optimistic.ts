@@ -142,10 +142,11 @@ export function createOptimisticStore<M, P = unknown>(opts: {
             remove(e)
             emit("synced", e)
             return true
-        } catch {
+        } catch (error) {
             if (!entries.includes(e)) return false
             e.state = "failed"
             e.attempts += 1
+            e.error = error
             emit("failed-again", e)
             return false
         }
