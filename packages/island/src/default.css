@@ -15,6 +15,7 @@
     inset: 0;
     z-index: var(--yorozu-island-backdrop-z);
     background: var(--yorozu-island-backdrop);
+    opacity: 0;
     pointer-events: none;
 }
 

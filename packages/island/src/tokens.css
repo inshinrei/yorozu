@@ -1,5 +1,6 @@
 /* Default tokens for [data-yorozu-island]. Override via CSS custom properties. */
-[data-yorozu-island] {
+[data-yorozu-island],
+[data-yorozu-island-backdrop] {
     --yorozu-island-rest-size: 40px;
     --yorozu-island-max-width: 560px;
     --yorozu-island-margin: 16px;

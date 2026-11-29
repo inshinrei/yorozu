@@ -29,6 +29,13 @@ describe("default island styles", () => {
         }
     })
 
+    it("defines backdrop tokens on [data-yorozu-island-backdrop]", () => {
+        let css = readFileSync(join(here, "tokens.css"), "utf8")
+        let rule = css.match(/\[data-yorozu-island-backdrop\][^{]*\{[^}]*\}/)
+        expect(rule?.[0]).toContain("--yorozu-island-backdrop-z: 1099")
+        expect(rule?.[0]).toContain("--yorozu-island-backdrop: #0000004d")
+    })
+
     it("default.css imports tokens, positions the shell, sets rest size, and uses z-index tokens", () => {
         let css = readFileSync(join(here, "default.css"), "utf8")
         expect(css).toContain('@import "./tokens.css"')
@@ -41,6 +48,13 @@ describe("default island styles", () => {
         expect(shellRule?.[0]).toContain("var(--yorozu-island-rest-size)")
         expect(css).toContain("var(--yorozu-island-z)")
         expect(css).toContain("var(--yorozu-island-backdrop-z)")
+        let backdropRule = css.match(/\[data-yorozu-island-backdrop\]\s*\{[^}]*\}/)
+        expect(backdropRule?.[0]).toContain("opacity: 0")
+    })
+
+    it("README treats the backdrop as a sibling overlay", () => {
+        let readme = readFileSync(join(pkgRoot, "README.md"), "utf8")
+        expect(readme).toMatch(/sibling overlay/i)
     })
 
     it("package.json exports tokens.css and default.css", () => {
