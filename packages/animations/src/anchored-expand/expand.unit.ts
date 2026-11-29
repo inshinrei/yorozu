@@ -170,6 +170,29 @@ describe("createAnchoredExpand", () => {
         expect(await first.done).toBe(false)
     })
 
+    it("cancel during open does not settle phase open", async () => {
+        let finish: Array<() => void> = []
+        animate = createFakeAnimate(() => {
+            let done!: () => void
+            let finished = new Promise<void>((resolve) => {
+                done = resolve
+            })
+            finish.push(done)
+            return { finished, cancel: vi.fn() }
+        })
+        stubAnimate()
+        let { panel, expand } = mount()
+        let playback = expand.open()
+        expect(expand.phase).toBe("opening")
+        playback.cancel()
+        for (let done of finish) done()
+        await Promise.resolve()
+        await Promise.resolve()
+        expect(expand.phase).not.toBe("open")
+        expect(await playback.done).toBe(false)
+        expect(panel.style.clipPath).not.toBe("none")
+    })
+
     it("retarget while open tweens width with SPRING_SMOOTH", async () => {
         let { expand } = mount()
         expect(await expand.open().done).toBe(true)

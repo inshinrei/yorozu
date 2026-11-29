@@ -218,6 +218,7 @@ export function createAnchoredExpand(config: AnchoredExpandConfig): AnchoredExpa
         let innerCancel = playback.cancel
         playback.cancel = (): void => {
             if (run === started) {
+                gen += 1
                 started.release()
                 for (let track of tracks.values()) track.cancel()
                 run = null
