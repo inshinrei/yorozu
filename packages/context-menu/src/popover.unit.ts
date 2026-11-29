@@ -141,6 +141,29 @@ describe("createMenuPopover", () => {
         expect(el.style.getPropertyValue("transform-origin")).toBe("40px 10px")
     })
 
+    it("playOpen uses a custom scale when given", () => {
+        let el = createFakeEl()
+        let popover = createMenuPopover({ scale: 0.96 })
+        popover.playOpen(el as unknown as HTMLElement, {
+            durationMs: MENU_POPOVER_OPEN_MS,
+            easing: MENU_POPOVER_OPEN_EASING,
+        })
+        expect(tweenFor("transform")!.frames).toEqual([{ transform: "scale(0.96)" }, { transform: "scale(1)" }])
+    })
+
+    it("level med fades opacity over 150ms and skips scale", () => {
+        let el = createFakeEl()
+        let popover = createMenuPopover({ level: () => "med" })
+        popover.playOpen(el as unknown as HTMLElement, {
+            durationMs: MENU_POPOVER_OPEN_MS,
+            easing: MENU_POPOVER_OPEN_EASING,
+        })
+        expect(el.style.getPropertyValue("transform")).toBe("scale(1)")
+        expect(tweenFor("transform")).toBeUndefined()
+        expect(tweenFor("opacity")!.frames).toEqual([{ opacity: "0" }, { opacity: "1" }])
+        expect(tweenFor("opacity")!.opts.duration).toBe(150)
+    })
+
     it("playOpen without options uses 150ms cubic-bezier; playClose uses 200ms ease-in", async () => {
         let el = createFakeEl()
         let popover = createMenuPopover()

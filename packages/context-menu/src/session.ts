@@ -1,4 +1,4 @@
-import type { Playback } from "@yorozu/animations"
+import type { AnimationLevel, Playback } from "@yorozu/animations"
 import { bindHistoryLayer, type HistoryLayer } from "./history"
 import type { AboveAnchorPlacement } from "./place-above"
 import { placeFixedMenu } from "./place-fixed"
@@ -10,6 +10,8 @@ import {
     createMenuPopover,
 } from "./popover"
 
+export type MenuCloseReason = "escape" | "outside" | "select" | "api" | "history"
+
 export type PlacePointerOpts = {
     extraMinWidth?: number
     extraTopSpace?: number
@@ -20,30 +22,76 @@ export type PlacePointerOpts = {
 }
 
 export type MenuSessionOpts = {
-    onClose: () => void
+    onClose: (reason: MenuCloseReason) => void
     getDurationMs?: (kind: "open" | "close") => number
     nested?: boolean
     listenEsc?: boolean
     insideSelector?: string
     historyState?: Record<string, unknown>
+    invoker?: HTMLElement | null
+    swallowOutsideClick?: boolean
+    scale?: number
+    level?: () => AnimationLevel
 }
 
 export type MenuSession = {
     attach: (el: HTMLElement) => void
     placePointer: (anchor: { x: number; y: number }, opts?: PlacePointerOpts) => void
     placeAbove: (placed: AboveAnchorPlacement) => void
-    close: () => void
+    close: (reason?: MenuCloseReason) => void
     destroy: () => void
 }
 
+type MenuEscapeLayer = (reason: MenuCloseReason) => void
+
+const escapeStack: MenuEscapeLayer[] = []
+let escapeListening = false
+
+function onMenuEscapeKey(event: KeyboardEvent): void {
+    if (event.isComposing || event.keyCode === 229) return
+    if (event.key !== "Escape") return
+    let top = escapeStack[escapeStack.length - 1]
+    if (top == null) return
+    event.preventDefault()
+    event.stopPropagation()
+    top("escape")
+}
+
+function pushMenuEscape(layer: MenuEscapeLayer): void {
+    escapeStack.push(layer)
+    if (escapeListening) return
+    document.addEventListener("keydown", onMenuEscapeKey, true)
+    escapeListening = true
+}
+
+function popMenuEscape(layer: MenuEscapeLayer): void {
+    let i = escapeStack.lastIndexOf(layer)
+    if (i < 0) return
+    escapeStack.splice(i, 1)
+    if (escapeStack.length > 0 || !escapeListening) return
+    document.removeEventListener("keydown", onMenuEscapeKey, true)
+    escapeListening = false
+}
+
+function armOutsideClickSwallow(): void {
+    let swallow = (event: MouseEvent): void => {
+        event.preventDefault()
+        event.stopPropagation()
+        document.removeEventListener("click", swallow, true)
+    }
+    document.addEventListener("click", swallow, true)
+}
+
 export function createMenuSession(opts: MenuSessionOpts): MenuSession {
-    let popover = createMenuPopover()
+    let popover = createMenuPopover({ scale: opts.scale, level: opts.level })
     let el: HTMLElement | null = null
     let closing = false
     let currentPlayback: Playback | null = null
     let rafId: number | null = null
     let historyLayer: HistoryLayer | null = null
     let insideSelector = opts.insideSelector ?? "[data-yorozu-menu]"
+    let invoker: HTMLElement | null = opts.invoker ?? null
+    let stacked = false
 
     function durationFor(kind: "open" | "close"): number {
         let d = opts.getDurationMs?.(kind)
@@ -58,11 +106,24 @@ export function createMenuSession(opts: MenuSessionOpts): MenuSession {
         rafId = null
     }
 
+    function pushStack(): void {
+        if (opts.listenEsc === false || stacked) return
+        pushMenuEscape(close)
+        stacked = true
+    }
+
+    function popStack(): void {
+        if (!stacked) return
+        popMenuEscape(close)
+        stacked = false
+    }
+
     function resetClosing(): void {
         if (!closing) return
         currentPlayback?.cancel()
         currentPlayback = null
         closing = false
+        pushStack()
     }
 
     function finishClose(): void {
@@ -70,8 +131,24 @@ export function createMenuSession(opts: MenuSessionOpts): MenuSession {
         historyLayer = null
     }
 
+    function captureInvoker(): void {
+        if (invoker != null) return
+        let active = document.activeElement
+        if (!(active instanceof HTMLElement)) return
+        if (active === document.body) return
+        if (el != null && (active === el || el.contains(active))) return
+        invoker = active
+    }
+
+    function restoreInvoker(reason: MenuCloseReason): void {
+        if (reason === "select") return
+        if (invoker == null || !invoker.isConnected) return
+        invoker.focus({ preventScroll: true })
+    }
+
     function playOpen(origin: string): void {
         if (el == null) return
+        captureInvoker()
         currentPlayback = popover.playOpen(el, {
             origin,
             durationMs: durationFor("open"),
@@ -113,9 +190,10 @@ export function createMenuSession(opts: MenuSessionOpts): MenuSession {
         playOpen(placed.origin)
     }
 
-    function close(): void {
+    function close(reason: MenuCloseReason = "api"): void {
         if (closing) return
         closing = true
+        popStack()
         cancelRaf()
         if (el == null) {
             finishClose()
@@ -129,36 +207,38 @@ export function createMenuSession(opts: MenuSessionOpts): MenuSession {
         void playback.done.then((ran) => {
             if (!ran || !closing || currentPlayback !== playback) return
             finishClose()
-            opts.onClose()
+            restoreInvoker(reason)
+            opts.onClose(reason)
         })
     }
 
     function onPointerDown(event: PointerEvent): void {
         if (closing) return
         if ((event.target as Element | null)?.closest?.(insideSelector)) return
-        close()
-    }
-
-    function onKeyDown(event: KeyboardEvent): void {
-        if (event.key === "Escape") close()
+        close("outside")
+        if (opts.swallowOutsideClick === false) return
+        armOutsideClickSwallow()
     }
 
     function attach(node: HTMLElement): void {
         if (el === node) return
         if (el != null) {
             document.removeEventListener("pointerdown", onPointerDown, false)
-            document.removeEventListener("keydown", onKeyDown)
+            popStack()
             historyLayer?.release()
             historyLayer = null
         }
         el = node
         if (!opts.nested) {
-            historyLayer = bindHistoryLayer({ onBack: close, state: opts.historyState })
+            historyLayer = bindHistoryLayer({
+                onBack: () => {
+                    close("history")
+                },
+                state: opts.historyState,
+            })
         }
         document.addEventListener("pointerdown", onPointerDown, false)
-        if (opts.listenEsc !== false) {
-            document.addEventListener("keydown", onKeyDown)
-        }
+        pushStack()
     }
 
     function placePointer(anchor: { x: number; y: number }, placeOpts?: PlacePointerOpts): void {
@@ -199,7 +279,7 @@ export function createMenuSession(opts: MenuSessionOpts): MenuSession {
         currentPlayback = null
         cancelRaf()
         document.removeEventListener("pointerdown", onPointerDown, false)
-        document.removeEventListener("keydown", onKeyDown)
+        popStack()
         historyLayer?.release()
         historyLayer = null
         el = null

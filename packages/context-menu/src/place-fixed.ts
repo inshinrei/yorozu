@@ -63,9 +63,7 @@ export function placeFixedMenu(input: PlaceFixedMenuInput): PlaceFixedMenuResult
     let originX = input.anchorX - left
     let originY = input.anchorY - top
     let origin = `${originX}px ${originY}px`
-    let maxHeight = input.withMaxHeight
-        ? Math.max(0, input.viewportHeight - MENU_MAX_HEIGHT_BOTTOM_MARGIN_PX)
-        : undefined
+    let maxHeight = input.withMaxHeight ? Math.max(0, input.viewportHeight - 2 * margin - extraTopSpace) : undefined
 
     return {
         left,

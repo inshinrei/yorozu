@@ -35,6 +35,7 @@ export {
     MENU_POPOVER_SCALE,
     createMenuPopover,
 } from "./popover"
+export type { MenuPopoverOpts } from "./popover"
 
 export { createMenuSession } from "./session"
-export type { PlacePointerOpts, MenuSessionOpts, MenuSession } from "./session"
+export type { PlacePointerOpts, MenuSessionOpts, MenuSession, MenuCloseReason } from "./session"

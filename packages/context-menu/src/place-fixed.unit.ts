@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest"
-import {
-    MENU_MAX_HEIGHT_BOTTOM_MARGIN_PX,
-    MENU_POINTER_NUDGE_PX,
-    MENU_VIEW_MARGIN_PX,
-    placeFixedMenu,
-} from "./place-fixed"
+import { MENU_POINTER_NUDGE_PX, MENU_VIEW_MARGIN_PX, placeFixedMenu } from "./place-fixed"
 
 describe("placeFixedMenu", () => {
     it("grows down-right from the pointer when it fits", () => {
@@ -124,6 +119,20 @@ describe("placeFixedMenu", () => {
             viewportHeight: 400,
             withMaxHeight: true,
         })
-        expect(out.maxHeight).toBe(400 - MENU_MAX_HEIGHT_BOTTOM_MARGIN_PX)
+        expect(out.maxHeight).toBe(400 - 2 * MENU_VIEW_MARGIN_PX)
+    })
+
+    it("subtracts extraTopSpace from maxHeight", () => {
+        let out = placeFixedMenu({
+            anchorX: 20,
+            anchorY: 20,
+            menuWidth: 160,
+            menuHeight: 80,
+            viewportWidth: 400,
+            viewportHeight: 400,
+            withMaxHeight: true,
+            extraTopSpace: 48,
+        })
+        expect(out.maxHeight).toBe(400 - 2 * MENU_VIEW_MARGIN_PX - 48)
     })
 })

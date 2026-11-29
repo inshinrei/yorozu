@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { MENU_HISTORY_STATE } from "./history"
-import { MENU_MAX_HEIGHT_BOTTOM_MARGIN_PX } from "./place-fixed"
+import { MENU_VIEW_MARGIN_PX } from "./place-fixed"
 import { createMenuSession, type MenuSession } from "./session"
 
 function installSize(el: HTMLElement, box: { width: number; height: number }): void {
@@ -15,10 +15,17 @@ async function flush(): Promise<void> {
     await Promise.resolve()
 }
 
+function escKey(init?: KeyboardEventInit): KeyboardEvent {
+    return new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true, ...init })
+}
+
 describe("createMenuSession", () => {
     let el: HTMLElement
+    let innerEl: HTMLElement | undefined
+    let invoker: HTMLElement | undefined
     let size: { width: number; height: number }
     let session: MenuSession | undefined
+    let inner: MenuSession | undefined
     let animate = vi.fn(() => ({
         finished: Promise.resolve(),
         cancel: vi.fn(),
@@ -48,8 +55,14 @@ describe("createMenuSession", () => {
     })
 
     afterEach(() => {
+        inner?.destroy()
+        inner = undefined
         session?.destroy()
         session = undefined
+        innerEl?.remove()
+        innerEl = undefined
+        invoker?.remove()
+        invoker = undefined
         el.remove()
         vi.useRealTimers()
         vi.unstubAllGlobals()
@@ -156,9 +169,7 @@ describe("createMenuSession", () => {
         session = createMenuSession({ onClose })
         session.attach(el)
         session.placePointer({ x: 120, y: 80 }, { withMaxHeight: true, applyMaxHeightStyle: false })
-        expect(el.style.getPropertyValue("--yorozu-menu-max-height")).toBe(
-            `${2000 - MENU_MAX_HEIGHT_BOTTOM_MARGIN_PX}px`,
-        )
+        expect(el.style.getPropertyValue("--yorozu-menu-max-height")).toBe(`${2000 - 2 * MENU_VIEW_MARGIN_PX}px`)
         expect(el.style.maxHeight).toBe("")
         expect(el.style.overflow).toBe("")
     })
@@ -230,7 +241,7 @@ describe("createMenuSession", () => {
         session = createMenuSession({ onClose })
         session.attach(el)
         session.placePointer({ x: 120, y: 80 }, { withMaxHeight: true })
-        let maxHeight = `${2000 - MENU_MAX_HEIGHT_BOTTOM_MARGIN_PX}px`
+        let maxHeight = `${2000 - 2 * MENU_VIEW_MARGIN_PX}px`
         expect(el.style.getPropertyValue("--yorozu-menu-max-height")).toBe(maxHeight)
         expect(el.style.maxHeight).toBe(maxHeight)
         expect(el.style.overflow).toBe("auto")
@@ -301,5 +312,194 @@ describe("createMenuSession", () => {
         session.destroy()
         await flush()
         expect(onClose).not.toHaveBeenCalled()
+    })
+
+    it("one Escape closes only the innermost session", async () => {
+        let innerClose = vi.fn()
+        innerEl = document.createElement("div")
+        innerEl.setAttribute("data-yorozu-menu", "")
+        innerEl.tabIndex = -1
+        installSize(innerEl, size)
+        document.body.append(innerEl)
+
+        session = createMenuSession({ onClose, nested: true, getDurationMs: () => 0 })
+        inner = createMenuSession({ onClose: innerClose, nested: true, getDurationMs: () => 0 })
+        session.attach(el)
+        inner.attach(innerEl)
+        session.placePointer({ x: 120, y: 80 })
+        inner.placePointer({ x: 280, y: 80 })
+
+        let islandClose = vi.fn()
+        let onIsland = (event: KeyboardEvent): void => {
+            if (event.key === "Escape" && !event.defaultPrevented) islandClose()
+        }
+        document.addEventListener("keydown", onIsland)
+        try {
+            let event = escKey()
+            innerEl.dispatchEvent(event)
+            await flush()
+            expect(onClose).not.toHaveBeenCalled()
+            expect(event.defaultPrevented).toBe(true)
+            expect(islandClose).not.toHaveBeenCalled()
+            expect(innerClose).toHaveBeenCalledTimes(1)
+            expect(innerClose).toHaveBeenCalledWith("escape")
+        } finally {
+            document.removeEventListener("keydown", onIsland)
+        }
+    })
+
+    it("ignores composing Escape and keyCode 229", async () => {
+        session = createMenuSession({ onClose, getDurationMs: () => 0 })
+        session.attach(el)
+        session.placePointer({ x: 120, y: 80 })
+
+        el.dispatchEvent(escKey({ isComposing: true }))
+        await flush()
+        expect(onClose).not.toHaveBeenCalled()
+
+        let process = escKey()
+        Object.defineProperty(process, "keyCode", { configurable: true, value: 229 })
+        el.dispatchEvent(process)
+        await flush()
+        expect(onClose).not.toHaveBeenCalled()
+    })
+
+    it("restores the invoker on Escape and skips restore on select", async () => {
+        invoker = document.createElement("button")
+        invoker.textContent = "Open"
+        document.body.append(invoker)
+        invoker.focus()
+
+        session = createMenuSession({ onClose, getDurationMs: () => 0 })
+        session.attach(el)
+        session.placePointer({ x: 120, y: 80 })
+        expect(document.activeElement).toBe(el)
+
+        el.dispatchEvent(escKey())
+        await flush()
+        expect(document.activeElement).toBe(invoker)
+        expect(onClose).toHaveBeenCalledWith("escape")
+
+        onClose.mockClear()
+        session.destroy()
+        invoker.focus()
+        session = createMenuSession({ onClose, getDurationMs: () => 0, invoker })
+        session.attach(el)
+        session.placePointer({ x: 120, y: 80 })
+        session.close("select")
+        await flush()
+        expect(onClose).toHaveBeenCalledWith("select")
+        expect(document.activeElement).toBe(el)
+    })
+
+    it("a nested session restores focus to its parent item", async () => {
+        let innerClose = vi.fn()
+        let parentItem = document.createElement("div")
+        parentItem.setAttribute("role", "menuitem")
+        parentItem.tabIndex = 0
+        el.append(parentItem)
+        innerEl = document.createElement("div")
+        innerEl.setAttribute("data-yorozu-menu", "")
+        innerEl.tabIndex = -1
+        installSize(innerEl, size)
+        document.body.append(innerEl)
+
+        session = createMenuSession({ onClose, nested: true, getDurationMs: () => 0 })
+        inner = createMenuSession({
+            onClose: innerClose,
+            nested: true,
+            getDurationMs: () => 0,
+            invoker: parentItem,
+        })
+        session.attach(el)
+        session.placePointer({ x: 120, y: 80 })
+        parentItem.focus()
+        inner.attach(innerEl)
+        inner.placePointer({ x: 280, y: 80 })
+        expect(document.activeElement).toBe(innerEl)
+
+        innerEl.dispatchEvent(escKey())
+        await flush()
+        expect(onClose).not.toHaveBeenCalled()
+        expect(document.activeElement).toBe(parentItem)
+        expect(innerClose).toHaveBeenCalledWith("escape")
+    })
+
+    it("swallows the click that completes an outside pointerdown", async () => {
+        let hits = vi.fn()
+        document.body.addEventListener("click", hits)
+        try {
+            session = createMenuSession({ onClose, getDurationMs: () => 0 })
+            session.attach(el)
+            session.placePointer({ x: 120, y: 80 })
+            document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }))
+            await flush()
+            expect(onClose).toHaveBeenCalledTimes(1)
+            let click = new MouseEvent("click", { bubbles: true, cancelable: true })
+            document.body.dispatchEvent(click)
+            expect(click.defaultPrevented).toBe(true)
+            expect(hits).not.toHaveBeenCalled()
+            expect(onClose).toHaveBeenCalledWith("outside")
+        } finally {
+            document.body.removeEventListener("click", hits)
+        }
+    })
+
+    it("a second Escape closes the parent after the inner session is gone", async () => {
+        let innerClose = vi.fn()
+        innerEl = document.createElement("div")
+        innerEl.setAttribute("data-yorozu-menu", "")
+        innerEl.tabIndex = -1
+        installSize(innerEl, size)
+        document.body.append(innerEl)
+
+        session = createMenuSession({ onClose, nested: true, getDurationMs: () => 0 })
+        inner = createMenuSession({ onClose: innerClose, nested: true, getDurationMs: () => 0 })
+        session.attach(el)
+        inner.attach(innerEl)
+        session.placePointer({ x: 120, y: 80 })
+        inner.placePointer({ x: 280, y: 80 })
+        innerEl.dispatchEvent(escKey())
+        await flush()
+        expect(innerClose).toHaveBeenCalledTimes(1)
+        expect(onClose).not.toHaveBeenCalled()
+        el.dispatchEvent(escKey())
+        await flush()
+        expect(onClose).toHaveBeenCalledWith("escape")
+    })
+
+    it("close() reports api", async () => {
+        session = createMenuSession({ onClose, getDurationMs: () => 0 })
+        session.attach(el)
+        session.placePointer({ x: 120, y: 80 })
+        session.close()
+        await flush()
+        expect(onClose).toHaveBeenCalledWith("api")
+    })
+
+    it("level low skips animate on open", () => {
+        session = createMenuSession({ onClose, level: () => "low" })
+        session.attach(el)
+        session.placePointer({ x: 120, y: 80 })
+        expect(animate).not.toHaveBeenCalled()
+    })
+
+    it("does not swallow the outside click when swallowOutsideClick is false", async () => {
+        let hits = vi.fn()
+        document.body.addEventListener("click", hits)
+        try {
+            session = createMenuSession({ onClose, getDurationMs: () => 0, swallowOutsideClick: false })
+            session.attach(el)
+            session.placePointer({ x: 120, y: 80 })
+            document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }))
+            await flush()
+            expect(onClose).toHaveBeenCalledWith("outside")
+            let click = new MouseEvent("click", { bubbles: true, cancelable: true })
+            document.body.dispatchEvent(click)
+            expect(click.defaultPrevented).toBe(false)
+            expect(hits).toHaveBeenCalledTimes(1)
+        } finally {
+            document.body.removeEventListener("click", hits)
+        }
     })
 })
