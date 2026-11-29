@@ -1,6 +1,6 @@
 # @yorozu/island
 
-Framework-agnostic anchored expanding island: motion, session, and a11y. You own the DOM. This package ships phase and width helpers, CSS tokens, and optional default layout.
+Framework-agnostic anchored expanding island: motion, session, and a11y. You own the DOM. This package ships phase and width helpers, the interruptible session, CSS tokens, and optional default layout.
 
 ## Markup
 
@@ -19,6 +19,35 @@ If you nest the backdrop under the island root, the root `z-index` creates a sta
 ## Width on the shell
 
 `default.css` sets `width` on the shell. Animating that layout property is a deliberate exception. The node is small (40px rest, 560px max) and isolated with `contain: layout paint`. Do not add a CSS transition on shell `width`, `transform`, or `opacity`.
+
+## Session
+
+Call `createIsland` with the host-owned nodes. The session opens and closes the shell, binds Esc, outside click, the history layer, and focus. You own results, fetching, and the active row.
+
+Pass `level` as `motion.get` from `createMotionPreference`. The island does not read motion preference itself.
+
+```ts
+import { createMotionPreference } from "@yorozu/animations"
+import { createIsland } from "@yorozu/island"
+import "@yorozu/island/tokens.css"
+
+let motion = createMotionPreference()
+let island = createIsland({
+    root,
+    trigger,
+    shell,
+    input,
+    panel,
+    backdrop,
+    level: motion.get,
+})
+```
+
+⌘K or Ctrl+K opens. Esc clears a non-empty input then closes. A pointerdown outside the island and trigger closes. Back pops the history entry. Focus returns to the trigger.
+
+`close("select")` skips focus restore so you can move focus into the opened result.
+
+`relayout()` retargets width while the island is not closed. Call it from a window `resize` listener.
 
 ## Install
 

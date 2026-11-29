@@ -1,0 +1,355 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { ISLAND_HISTORY_STATE, type IslandPhase } from "./phase"
+import { createIsland, type Island, type IslandCloseReason, type IslandConfig } from "./session"
+
+function key(name: string, init?: KeyboardEventInit): KeyboardEvent {
+    return new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true, ...init })
+}
+
+function pointerdown(): PointerEvent {
+    return new PointerEvent("pointerdown", { bubbles: true, cancelable: true })
+}
+
+describe("createIsland", () => {
+    let root: HTMLElement
+    let trigger: HTMLButtonElement
+    let shell: HTMLElement
+    let input: HTMLInputElement
+    let panel: HTMLElement
+    let backdrop: HTMLElement
+    let option: HTMLElement
+    let closeBtn: HTMLButtonElement
+    let outside: HTMLElement
+    let inertTarget: HTMLElement
+    let island: Island | undefined
+    let onClose: ReturnType<typeof vi.fn<(reason: IslandCloseReason) => void>>
+    let phases: IslandPhase[]
+
+    function mount(extra: Omit<Partial<IslandConfig>, "root" | "trigger" | "shell" | "input"> = {}): Island {
+        island = createIsland({
+            root,
+            trigger,
+            shell,
+            input,
+            panel,
+            backdrop,
+            level: () => "low",
+            onClose,
+            onPhaseChange: (phase) => {
+                phases.push(phase)
+            },
+            ...extra,
+        })
+        return island
+    }
+
+    beforeEach(() => {
+        onClose = vi.fn()
+        phases = []
+        vi.spyOn(history, "pushState").mockImplementation(() => {})
+        vi.spyOn(history, "go").mockImplementation(() => {})
+        Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 1200 })
+
+        trigger = document.createElement("button")
+        trigger.setAttribute("data-yorozu-island-trigger", "")
+        trigger.setAttribute("aria-expanded", "false")
+        trigger.textContent = "Search"
+
+        backdrop = document.createElement("div")
+        backdrop.setAttribute("data-yorozu-island-backdrop", "")
+
+        root = document.createElement("div")
+        root.setAttribute("data-yorozu-island", "")
+        root.dataset.phase = "closed"
+        root.setAttribute("role", "dialog")
+        root.setAttribute("aria-modal", "true")
+
+        shell = document.createElement("div")
+        shell.setAttribute("data-yorozu-island-shell", "")
+
+        input = document.createElement("input")
+        input.setAttribute("role", "combobox")
+
+        closeBtn = document.createElement("button")
+        closeBtn.textContent = "esc"
+
+        panel = document.createElement("div")
+        panel.setAttribute("data-yorozu-island-panel", "")
+        panel.setAttribute("role", "listbox")
+
+        option = document.createElement("div")
+        option.setAttribute("role", "option")
+        option.id = "opt-a"
+        option.textContent = "A"
+        panel.append(option)
+
+        outside = document.createElement("div")
+        inertTarget = document.createElement("div")
+
+        shell.append(input, closeBtn)
+        root.append(shell, panel)
+        document.body.append(inertTarget, trigger, backdrop, root, outside)
+    })
+
+    afterEach(() => {
+        island?.destroy()
+        island = undefined
+        trigger.remove()
+        backdrop.remove()
+        root.remove()
+        outside.remove()
+        inertTarget.remove()
+        vi.restoreAllMocks()
+        Reflect.deleteProperty(history, "state")
+    })
+
+    it("open from closed sets phase opening then open and focuses the input", async () => {
+        island = mount()
+        let playback = island.open()
+        expect(phases).toEqual(["opening"])
+        expect(document.activeElement).toBe(input)
+        expect(trigger.getAttribute("aria-expanded")).toBe("true")
+        await playback.done
+        expect(root.dataset.phase).toBe("open")
+        expect(island.phase).toBe("open")
+        expect(phases).toEqual(["opening", "open"])
+        expect(trigger.getAttribute("aria-expanded")).toBe("true")
+        expect(document.activeElement).toBe(input)
+    })
+
+    it("open during opening or open focuses the input and does not restart", async () => {
+        island = mount()
+        let first = island.open()
+        expect(island.phase).toBe("opening")
+        closeBtn.focus()
+        let again = island.open()
+        expect(document.activeElement).toBe(input)
+        expect(island.phase).toBe("opening")
+        await first.done
+        expect(island.phase).toBe("open")
+        closeBtn.focus()
+        island.open()
+        expect(document.activeElement).toBe(input)
+        expect(island.phase).toBe("open")
+        expect(phases.filter((phase) => phase === "opening")).toHaveLength(1)
+        expect(await again.done).toBe(true)
+    })
+
+    it("Esc with non-empty input clears and dispatches input without closing", () => {
+        island = mount()
+        island.open()
+        input.value = "hi"
+        let inputs = 0
+        input.addEventListener("input", () => {
+            inputs += 1
+        })
+        document.dispatchEvent(key("Escape"))
+        expect(input.value).toBe("")
+        expect(inputs).toBe(1)
+        expect(island.phase).not.toBe("closing")
+        expect(island.phase).not.toBe("closed")
+    })
+
+    it("second Esc closes with reason escape", async () => {
+        island = mount()
+        await island.open().done
+        input.value = "hi"
+        document.dispatchEvent(key("Escape"))
+        expect(input.value).toBe("")
+        expect(onClose).not.toHaveBeenCalled()
+        document.dispatchEvent(key("Escape"))
+        expect(island.phase).toBe("closing")
+        await Promise.resolve()
+        expect(island.phase).toBe("closed")
+        expect(onClose).toHaveBeenCalledWith("escape")
+    })
+
+    it("Esc is ignored when defaultPrevented", async () => {
+        island = mount()
+        await island.open().done
+        input.value = "hi"
+        let event = key("Escape")
+        event.preventDefault()
+        document.dispatchEvent(event)
+        expect(input.value).toBe("hi")
+        expect(island.phase).toBe("open")
+        expect(onClose).not.toHaveBeenCalled()
+    })
+
+    it("escape close always closes even with a non-empty input", async () => {
+        island = mount({ escape: "close" })
+        await island.open().done
+        input.value = "hi"
+        document.dispatchEvent(key("Escape"))
+        expect(input.value).toBe("hi")
+        expect(island.phase).toBe("closing")
+        await Promise.resolve()
+        expect(onClose).toHaveBeenCalledWith("escape")
+    })
+
+    it("outside pointerdown closes with outside; inside does not", async () => {
+        island = mount()
+        await island.open().done
+        input.dispatchEvent(pointerdown())
+        expect(island.phase).toBe("open")
+        trigger.dispatchEvent(pointerdown())
+        expect(island.phase).toBe("open")
+        outside.dispatchEvent(pointerdown())
+        expect(island.phase).toBe("closing")
+        await Promise.resolve()
+        expect(onClose).toHaveBeenCalledWith("outside")
+    })
+
+    it("backdrop pointerdown closes with backdrop", async () => {
+        island = mount()
+        await island.open().done
+        backdrop.dispatchEvent(pointerdown())
+        expect(island.phase).toBe("closing")
+        await Promise.resolve()
+        expect(onClose).toHaveBeenCalledWith("backdrop")
+    })
+
+    it("pointerdown on the shell during closing reopens", async () => {
+        island = mount()
+        await island.open().done
+        island.close("api")
+        expect(island.phase).toBe("closing")
+        shell.dispatchEvent(pointerdown())
+        expect(island.phase).toBe("opening")
+        await Promise.resolve()
+        expect(island.phase).toBe("open")
+        expect(onClose).not.toHaveBeenCalled()
+    })
+
+    it("close during closing or closed is a no-op", async () => {
+        island = mount()
+        await island.open().done
+        island.close("api")
+        expect(island.phase).toBe("closing")
+        island.close("outside")
+        await Promise.resolve()
+        expect(onClose).toHaveBeenCalledTimes(1)
+        expect(onClose).toHaveBeenCalledWith("api")
+        island.close("escape")
+        await Promise.resolve()
+        expect(onClose).toHaveBeenCalledTimes(1)
+        expect(island.phase).toBe("closed")
+    })
+
+    it("close reason select does not restore focus to the trigger", async () => {
+        island = mount()
+        await island.open().done
+        input.focus()
+        await island.close("select").done
+        expect(document.activeElement).not.toBe(trigger)
+        expect(onClose).toHaveBeenCalledWith("select")
+    })
+
+    it("close restores focus to the trigger for non-select reasons", async () => {
+        island = mount()
+        await island.open().done
+        await island.close("api").done
+        expect(document.activeElement).toBe(trigger)
+    })
+
+    it("open during closing reverses without snapping width to rest", async () => {
+        island = mount()
+        await island.open().done
+        island.close("api")
+        expect(island.phase).toBe("closing")
+        let playback = island.open()
+        expect(island.phase).toBe("opening")
+        expect(shell.style.width).not.toBe("40px")
+        await playback.done
+        expect(island.phase).toBe("open")
+        expect(root.dataset.phase).toBe("open")
+    })
+
+    it("binds history on first opening and releases it on closed", async () => {
+        island = mount()
+        await island.open().done
+        expect(history.pushState).toHaveBeenCalledWith(ISLAND_HISTORY_STATE, "")
+        Object.defineProperty(history, "state", {
+            configurable: true,
+            get: () => ISLAND_HISTORY_STATE,
+        })
+        await island.close("api").done
+        expect(history.go).toHaveBeenCalledWith(-1)
+    })
+
+    it("history close does not pop another entry", async () => {
+        island = mount()
+        await island.open().done
+        Object.defineProperty(history, "state", {
+            configurable: true,
+            get: () => ISLAND_HISTORY_STATE,
+        })
+        window.dispatchEvent(new PopStateEvent("popstate"))
+        expect(island.phase).toBe("closing")
+        await Promise.resolve()
+        expect(onClose).toHaveBeenCalledWith("history")
+        expect(history.go).not.toHaveBeenCalled()
+    })
+
+    it("marks inertTarget inert while opening or open", async () => {
+        island = mount({ inertTarget })
+        await island.open().done
+        expect(inertTarget.inert).toBe(true)
+        await island.close("api").done
+        expect(inertTarget.inert).toBe(false)
+    })
+
+    it("relayout retargets width when not closed", async () => {
+        let width = 200
+        island = mount({ getTargetWidth: () => width })
+        island.relayout()
+        expect(shell.style.width).toBe("")
+        await island.open().done
+        expect(shell.style.width).toBe("200px")
+        width = 360
+        island.relayout()
+        expect(shell.style.width).toBe("360px")
+    })
+
+    it("destroy cancels motion, unbinds, and clears inline styles", async () => {
+        island = mount()
+        await island.open().done
+        expect(shell.style.width).not.toBe("")
+        island.destroy()
+        expect(island.phase).toBe("closed")
+        expect(root.dataset.phase).toBe("closed")
+        expect(shell.style.width).toBe("")
+        expect(onClose).not.toHaveBeenCalled()
+        document.dispatchEvent(key("Escape"))
+        outside.dispatchEvent(pointerdown())
+        expect(island.phase).toBe("closed")
+    })
+
+    it("⌘K or Ctrl+K opens from closed and focuses when already open", async () => {
+        island = mount()
+        document.dispatchEvent(key("k", { metaKey: true }))
+        expect(island.phase).toBe("opening")
+        await Promise.resolve()
+        expect(island.phase).toBe("open")
+        closeBtn.focus()
+        document.dispatchEvent(key("k", { ctrlKey: true }))
+        expect(document.activeElement).toBe(input)
+        expect(island.phase).toBe("open")
+    })
+
+    it("Tab in the dialog cycles focus", async () => {
+        island = mount()
+        await island.open().done
+        closeBtn.focus()
+        closeBtn.dispatchEvent(key("Tab"))
+        expect(document.activeElement).toBe(input)
+    })
+
+    it("Arrow keys move the active option when a panel exists", async () => {
+        island = mount()
+        await island.open().done
+        input.dispatchEvent(key("ArrowDown"))
+        expect(input.getAttribute("aria-activedescendant")).toBe("opt-a")
+    })
+})

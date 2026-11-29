@@ -3,3 +3,5 @@ export { ISLAND_CLOSE_MS, ISLAND_HISTORY_STATE, ISLAND_OPEN_MS, ISLAND_REDUCED_M
 export { computeIslandWidth, ISLAND_REST_PX } from "./width"
 export { moveIslandActive } from "./keyboard"
 export { trapTab } from "./focus"
+export type { Island, IslandCloseReason, IslandConfig, IslandTiming } from "./session"
+export { createIsland } from "./session"
