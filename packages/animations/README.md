@@ -175,7 +175,7 @@ Own send composes `playSendFlight` with `createListShift`; incoming is list shif
 
 ## Intensity
 
-Three playback levels. The OS `prefers-reduced-motion` query is **seed only** — after the host stores a pick, that value owns playback.
+Three playback levels. The OS `prefers-reduced-motion` query is **seed only**. After the host stores a pick, that value owns playback. Pass one `motion.get` into island and motion factories.
 
 | Level  | Meaning                      |
 | ------ | ---------------------------- |
@@ -184,10 +184,13 @@ Three playback levels. The OS `prefers-reduced-motion` query is **seed only** �
 | `high` | full transitions             |
 
 ```ts
-import { defaultAnimationLevel, canAnimate, resolveViewSlideMode, prefersReducedMotion } from "@yorozu/animations"
+import { createMotionPreference, canAnimate, resolveViewSlideMode } from "@yorozu/animations"
 
-let level = stored ?? defaultAnimationLevel(prefersReducedMotion())
+let motion = createMotionPreference({ stored })
+let level = motion.get()
 // first-run seed: med when the OS asks for reduce, otherwise high
+// motion.set("low") stores a pick; later OS changes do not change get()
+// motion.set(null) forgets the pick and follows the OS seed again
 
 resolveViewSlideMode(level, "stack") // none | crossfade | push
 resolveViewSlideMode(level, "layer") // none | crossfade | cover
@@ -195,7 +198,7 @@ canAnimate(level) // false only for low
 canAnimateFull(level) // true only for high — layout grow, list shift, send morph, presence pop
 ```
 
-`pickAnimationLevelFromRatio` / `stepAnimationLevel` / `cycleAnimationLevel` drive a three-stop slider. `prefersReducedMotion()` stays an honest media-query probe.
+`pickAnimationLevelFromRatio` / `stepAnimationLevel` / `cycleAnimationLevel` drive a three-stop slider. `watchReducedMotion` is the raw OS subscription. `prefersReducedMotion()` stays an honest media-query probe.
 
 ## View slide
 
@@ -295,36 +298,36 @@ Classifier helpers `buildOrderDiff` and `classifyReorderAnim` are public if the 
 
 ## Motion catalog
 
-| Name              | API                                     | Notes                                                                                                          |
-| ----------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Intensity         | `AnimationLevel`                        | `low` / `med` / `high`; OS seed-only                                                                           |
-| Stack slide       | `createViewSlide` `push`                | Full-width 100% translate                                                                                      |
-| Soft slide        | `createViewSlide` `crossfade`           | ±1.5rem + opacity                                                                                              |
-| Cover slide       | `createViewSlide` `cover`               | Default translate + opacity (no scale); `coverMotion: "scale"` when host snapshots leave                       |
-| Peek slide        | `createViewSlide` `peek`                | Incoming full-width; outgoing ~20% back + dim                                                                  |
-| Lift              | `createViewSlide` `lift`                | Vertical `translateY` ±100%                                                                                    |
-| Zoom              | `createViewSlide` `zoom`                | Scale 1.1 / 0.95 + short opacity                                                                               |
-| Reveal            | `createViewSlide` `reveal`              | `clip-path` inset wipe                                                                                         |
-| Shared element    | `createSharedElement`                   | Thumb ↔ stage flight                                                                                           |
-| Sliding indicator | `createSlidingIndicator`                | Size snap, position tween                                                                                      |
-| List reorder      | `createListReorder`                     | Index FLIP, fixed height                                                                                       |
-| Layout grow       | `createLayoutGrow`                      | Chrome block-size FLIP invert; observer; onDelta                                                               |
-| List shift        | `createListShift`                       | Variable-height translateY FLIP                                                                                |
-| Dock              | `createDock`                            | Edge open/close + backdrop fade                                                                                |
-| Fade              | `createFade`                            | Opacity-only show/hide                                                                                         |
-| Property track    | `animateFrom` / `createPropertyTrack`   | Per-prop tween from computed; inline rest; retarget                                                            |
-| Springs           | `springEasing` / `SPRING_*`             | Damped spring sampled into CSS `linear()`; no JS per frame                                                     |
-| Popover           | `createPopover`                         | Scale + fade from an origin                                                                                    |
-| Digit flip        | `buildDigitSlots` / `playDigitFlip`     | Right-aligned slots + `rotateX`; budget resets per shared frame; skip when heavy lock held                     |
-| Presence pop      | `shouldPresencePop` / `playPresencePop` | Scale-in on 0 → N; `direction?: "in" \| "out"` (`in` default)                                                  |
-| Send flight       | `playSendFlight`                        | Own send composes with `createListShift`; incoming is list shift only; dest `opacity: 0` until `playback.done` |
-| Swipe reveal      | `createSwipeReveal`                     | Pointer rubber + release tween                                                                                 |
-| Scroll tween      | `playScrollTween`                       | Animate `scrollLeft` / `scrollTop`                                                                             |
-| Overscroll bounce | `createOverscrollBounce`                | Edge rubber on a native overflow scroller (AppKit-stiff wheel, iOS curve on touch).                            |
-| Ripple            | `playRipple`                            | Touch ink at pointer                                                                                           |
-| Pinch zoom        | `createPinchZoom`                       | Clamp / origin zoom; pan when scale > 1                                                                        |
-| Waveform          | `decodeWaveform` / `fitWaveform`        | Packed 5-bit samples, resampled bars                                                                           |
-| Spoiler           | `createSpoiler`                         | Dot-field overlay; reveal fades it out                                                                         |
+| Name              | API                                         | Notes                                                                                                          |
+| ----------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Intensity         | `createMotionPreference` / `AnimationLevel` | host store; OS seed-only                                                                                       |
+| Stack slide       | `createViewSlide` `push`                    | Full-width 100% translate                                                                                      |
+| Soft slide        | `createViewSlide` `crossfade`               | ±1.5rem + opacity                                                                                              |
+| Cover slide       | `createViewSlide` `cover`                   | Default translate + opacity (no scale); `coverMotion: "scale"` when host snapshots leave                       |
+| Peek slide        | `createViewSlide` `peek`                    | Incoming full-width; outgoing ~20% back + dim                                                                  |
+| Lift              | `createViewSlide` `lift`                    | Vertical `translateY` ±100%                                                                                    |
+| Zoom              | `createViewSlide` `zoom`                    | Scale 1.1 / 0.95 + short opacity                                                                               |
+| Reveal            | `createViewSlide` `reveal`                  | `clip-path` inset wipe                                                                                         |
+| Shared element    | `createSharedElement`                       | Thumb ↔ stage flight                                                                                           |
+| Sliding indicator | `createSlidingIndicator`                    | Size snap, position tween                                                                                      |
+| List reorder      | `createListReorder`                         | Index FLIP, fixed height                                                                                       |
+| Layout grow       | `createLayoutGrow`                          | Chrome block-size FLIP invert; observer; onDelta                                                               |
+| List shift        | `createListShift`                           | Variable-height translateY FLIP                                                                                |
+| Dock              | `createDock`                                | Edge open/close + backdrop fade                                                                                |
+| Fade              | `createFade`                                | Opacity-only show/hide                                                                                         |
+| Property track    | `animateFrom` / `createPropertyTrack`       | Per-prop tween from computed; inline rest; retarget                                                            |
+| Springs           | `springEasing` / `SPRING_*`                 | Damped spring sampled into CSS `linear()`; no JS per frame                                                     |
+| Popover           | `createPopover`                             | Scale + fade from an origin                                                                                    |
+| Digit flip        | `buildDigitSlots` / `playDigitFlip`         | Right-aligned slots + `rotateX`; budget resets per shared frame; skip when heavy lock held                     |
+| Presence pop      | `shouldPresencePop` / `playPresencePop`     | Scale-in on 0 → N; `direction?: "in" \| "out"` (`in` default)                                                  |
+| Send flight       | `playSendFlight`                            | Own send composes with `createListShift`; incoming is list shift only; dest `opacity: 0` until `playback.done` |
+| Swipe reveal      | `createSwipeReveal`                         | Pointer rubber + release tween                                                                                 |
+| Scroll tween      | `playScrollTween`                           | Animate `scrollLeft` / `scrollTop`                                                                             |
+| Overscroll bounce | `createOverscrollBounce`                    | Edge rubber on a native overflow scroller (AppKit-stiff wheel, iOS curve on touch).                            |
+| Ripple            | `playRipple`                                | Touch ink at pointer                                                                                           |
+| Pinch zoom        | `createPinchZoom`                           | Clamp / origin zoom; pan when scale > 1                                                                        |
+| Waveform          | `decodeWaveform` / `fitWaveform`            | Packed 5-bit samples, resampled bars                                                                           |
+| Spoiler           | `createSpoiler`                             | Dot-field overlay; reveal fades it out                                                                         |
 
 ## Reduced motion
 
