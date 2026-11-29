@@ -1,5 +1,5 @@
 import "@yorozu/island/default.css"
-import { createIsland } from "@yorozu/island"
+import { createActionIsland, createIsland, type ActionIsland } from "@yorozu/island"
 
 let root = document.querySelector("[data-yorozu-island]")
 let trigger = document.querySelector("[data-yorozu-island-trigger]")
@@ -27,4 +27,41 @@ createIsland({
     panel,
     backdrop,
     level: () => "low",
+})
+
+let actionOpen = document.querySelector("[data-action-island-open]")
+let actionUnder = document.querySelector("[data-action-island-under]")
+let actionEl = document.querySelector("[data-action-island]")
+
+if (
+    !(actionOpen instanceof HTMLElement) ||
+    !(actionUnder instanceof HTMLElement) ||
+    !(actionEl instanceof HTMLElement)
+) {
+    throw new Error("missing action island markup")
+}
+
+actionUnder.addEventListener("click", () => {
+    actionUnder.dataset.clicks = String(Number(actionUnder.dataset.clicks ?? "0") + 1)
+})
+
+let actionIsland: ActionIsland | undefined
+
+actionOpen.addEventListener("click", () => {
+    actionIsland?.destroy()
+    actionEl.style.display = "block"
+    let box = actionOpen.getBoundingClientRect()
+    actionIsland = createActionIsland({
+        el: actionEl,
+        point: { x: box.left, y: box.bottom },
+        width: 280,
+        height: () => 160,
+        minHeight: 160,
+        label: "Action",
+        invoker: actionOpen,
+        level: () => "low",
+        onClose: () => {
+            actionEl.style.display = "none"
+        },
+    })
 })

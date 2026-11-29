@@ -14,6 +14,10 @@ function focusables(root: HTMLElement): HTMLElement[] {
     return items
 }
 
+export function firstFocusable(root: HTMLElement): HTMLElement | null {
+    return focusables(root)[0] ?? null
+}
+
 export function trapTab(root: HTMLElement, event: KeyboardEvent): void {
     if (event.defaultPrevented) return
     if (event.key !== "Tab") return

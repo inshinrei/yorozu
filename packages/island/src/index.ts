@@ -17,3 +17,5 @@ export {
 } from "./place-action"
 export type { GrowFromRectOpts, ShrinkToRectOpts } from "./grow-from-rect"
 export { growFromRect, shrinkToRect } from "./grow-from-rect"
+export type { ActionIsland, ActionIslandCloseReason, ActionIslandConfig } from "./action-session"
+export { createActionIsland } from "./action-session"

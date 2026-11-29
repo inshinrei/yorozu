@@ -63,6 +63,30 @@ Once `"docked"`, it stays docked until you close it. Pass `prevMode: "docked"` o
 
 `growFromRect` and `shrinkToRect` animate a node that you already laid out. Open translates and clips from a source rect. Close shrinks to a rect you pass. Both measure the island with `translate` set to `none`, then restore it. An in-flight offset is not part of the tile. If you omit `level`, they seed it from the OS the same way `createIsland` does. You own the DOM.
 
+`createActionIsland` opens a host-owned `position: fixed` node. You render the content. The session places the node, grows and shrinks it, traps Tab, and binds Esc, a catcher, and history. Focus returns to `invoker` unless the close reason is `submit`. If the host already set a role, the session does not overwrite it.
+
+If `isDirty()` is true, Esc and outside click call `onDiscardPrompt` and stay open. Pass `{ force: true }` to close anyway. The catcher swallows the outside click so the element below is not activated.
+
+Content changes do not move or resize the island. `relayout()` and window resize re-place from the same point and `height()`. Once docked, it stays docked until close. A below-to-docked relayout animates for 360ms. Reduced motion snaps.
+
+If you omit `level`, the session uses `defaultLevel` from `@yorozu/animations`.
+
+```ts
+import { createActionIsland } from "@yorozu/island"
+
+let island = createActionIsland({
+    el,
+    point,
+    width: 320,
+    height: () => 200,
+    minHeight: 80,
+    label: "Confirm",
+    invoker,
+    isDirty: () => dirty,
+    onDiscardPrompt: showDiscard,
+})
+```
+
 ## Install
 
 ```bash

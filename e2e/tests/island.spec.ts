@@ -23,6 +23,26 @@ test("clicking outside closes", async ({ page }) => {
     await expect(page.locator("[data-yorozu-island]")).toHaveAttribute("data-phase", "closed")
 })
 
+test("action island Escape closes", async ({ page }) => {
+    await page.goto("/island.html")
+    await page.locator("[data-action-island-open]").click()
+    await expect(page.locator("[data-action-island]")).toHaveAttribute("data-phase", "open")
+    await page.keyboard.press("Escape")
+    await expect(page.locator("[data-action-island]")).toHaveAttribute("data-phase", "closed")
+})
+
+test("action island outside click does not activate the element below", async ({ page }) => {
+    await page.goto("/island.html")
+    await page.locator("[data-action-island-open]").click()
+    await expect(page.locator("[data-action-island]")).toHaveAttribute("data-phase", "open")
+    let under = page.locator("[data-action-island-under]")
+    let box = await under.boundingBox()
+    expect(box).not.toBeNull()
+    await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2)
+    await expect(under).toHaveAttribute("data-clicks", "0")
+    await expect(page.locator("[data-action-island]")).toHaveAttribute("data-phase", "closed")
+})
+
 test("open panel sits under the shell", async ({ page }) => {
     await page.goto("/island.html")
     await page.locator("[data-yorozu-island-trigger]").click()

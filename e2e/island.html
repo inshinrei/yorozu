@@ -23,9 +23,34 @@
             [data-yorozu-island-panel] [role="option"] {
                 height: 32px;
             }
+            [data-action-island-open] {
+                position: absolute;
+                left: 24px;
+                top: 24px;
+            }
+            [data-action-island-under] {
+                position: absolute;
+                left: 24px;
+                top: 520px;
+            }
+            [data-action-island] {
+                position: fixed;
+                z-index: 1100;
+                box-sizing: border-box;
+                display: none;
+                padding: 12px;
+                background: #fff;
+                border-radius: 20px;
+            }
         </style>
     </head>
     <body>
+        <button type="button" data-action-island-open>Open action</button>
+        <button type="button" data-action-island-under data-clicks="0">Under</button>
+        <div data-action-island>
+            <input aria-label="Name" />
+            <button type="button">Done</button>
+        </div>
         <button type="button" data-yorozu-island-trigger></button>
         <div data-yorozu-island-backdrop></div>
         <div data-yorozu-island role="dialog" aria-modal="true" data-phase="closed">

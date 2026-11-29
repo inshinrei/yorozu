@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
-import { trapTab } from "./focus"
+import { firstFocusable, trapTab } from "./focus"
 
 function tabEvent(shiftKey = false): KeyboardEvent {
     return new KeyboardEvent("keydown", {
@@ -50,6 +50,11 @@ describe("trapTab", () => {
             Reflect.deleteProperty(HTMLElement.prototype, "checkVisibility")
         }
         root.remove()
+    })
+
+    it("firstFocusable skips hidden descendants", () => {
+        first.hidden = true
+        expect(firstFocusable(root)).toBe(middle)
     })
 
     it("trapTab on the last focusable moves to the first", () => {
