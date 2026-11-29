@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { resetHistoryStack } from "../../context-menu/src/history"
 import { createFakeAnimate } from "../../animations/src/_test/fake-animate"
 import { ISLAND_HISTORY_STATE } from "./phase"
 import {
@@ -87,6 +88,7 @@ describe("createActionIsland", () => {
 
     afterEach(() => {
         island?.destroy()
+        resetHistoryStack()
         island = undefined
         el.remove()
         invoker.remove()

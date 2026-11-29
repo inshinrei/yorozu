@@ -63,9 +63,9 @@ Once `"docked"`, it stays docked until you close it. Pass `prevMode: "docked"` o
 
 `growFromRect` and `shrinkToRect` animate a node that you already laid out. Open translates and clips from a source rect. Close shrinks to a rect you pass. Both measure the island with `translate` set to `none`, then restore it. An in-flight offset is not part of the tile. If you omit `level`, they seed it from the OS the same way `createIsland` does. You own the DOM.
 
-`createActionIsland` opens a host-owned `position: fixed` node. You render the content. The session places the node, grows and shrinks it, traps Tab, and binds Esc, a catcher, and history. Focus returns to `invoker` unless the close reason is `submit`. If the host already set a role, the session does not overwrite it.
+`createActionIsland` opens a host-owned `position: fixed` node. You render the content. The session places the node, grows and shrinks it, traps Tab, and binds Esc, a catcher, and history. Focus returns to `invoker` unless the close reason is `submit`. If you omit `invoker`, the session uses the focused element when that element is outside the island. If the host already set a role, the session does not overwrite it.
 
-`reopen()` grows the island again while it is closing, or after it has closed. A close that is still running reverses from the current motion. `level: "low"` snaps. A new `createActionIsland` on the same element destroys the previous session first, so the old close does not restore focus or call `onClose`.
+`reopen()` grows the island again while it is closing, or after it has closed. A close that is still running reverses from the current motion. `level: "low"` snaps. A new `createActionIsland` on the same element destroys the previous session first. The old session does not restore focus or call `onClose`. The new session keeps the previous `invoker` when the focused element is inside the island, and Back closes the new island.
 
 `label` sets `aria-label`. `labelledBy` sets `aria-labelledby` to that id and does not set `aria-label`. If the element already has `aria-labelledby`, the session leaves `aria-label` alone. Omit `label` when the host already named the dialog.
 

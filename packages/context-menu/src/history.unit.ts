@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { MENU_HISTORY_STATE, bindHistoryLayer, isMenuHistoryState } from "./history"
+import { MENU_HISTORY_STATE, bindHistoryLayer, isMenuHistoryState, resetHistoryStack } from "./history"
 
 describe("bindHistoryLayer", () => {
     afterEach(() => {
+        resetHistoryStack()
         vi.restoreAllMocks()
+        Reflect.deleteProperty(history, "state")
     })
 
     it("pushes { yorozuMenu: 1 } on bind", () => {
