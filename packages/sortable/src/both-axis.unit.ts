@@ -349,6 +349,21 @@ describe("createSortableBothAxis", () => {
         expect(document.querySelector("[aria-live='polite']")?.textContent).toBe("lift 1/4")
     })
 
+    it("passes the item key to a keyboard pickup announcement", () => {
+        let key: string | number | undefined
+        let { session } = setup({
+            announce: {
+                pickedUp: ((position: number, total: number, itemKey?: string | number) => {
+                    key = itemKey
+                    return `lift ${position}/${total}`
+                }) as (position: number, total: number) => string,
+            },
+        })
+        let nodes = mountWrapFocusable(session)
+        press(nodes.a, " ")
+        expect(key).toBe("a")
+    })
+
     it("Space on a focused item lifts without onReorder", () => {
         let { session, onReorder } = setup()
         let nodes = mountWrapFocusable(session)
