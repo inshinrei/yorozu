@@ -1,7 +1,9 @@
+import type { AnimationLevel } from "../core/level"
 import { MOTION_EASE_OUT, MOTION_UI_MS } from "../core/motion-timing"
-import { animateElement, createPlayback } from "../core/playback"
+import { createPlayback } from "../core/playback"
 import { applyStyles, clearStyles } from "../core/styles"
 import type { Playback } from "../core/types"
+import { animateFrom } from "../property-track/track"
 
 export const POPOVER_MS: number = MOTION_UI_MS
 export const POPOVER_EASING: string = MOTION_EASE_OUT
@@ -21,6 +23,7 @@ export type PopoverConfig = {
     origin?: string
     durationMs?: number
     easing?: string
+    level?: () => AnimationLevel
 }
 
 export type PopoverPlayOptions = {
@@ -35,87 +38,81 @@ export type Popover = {
     playClose: (el: HTMLElement, options?: PopoverPlayOptions) => Playback
 }
 
+function joinPlaybacks(a: Playback, b: Playback): Playback {
+    let { playback, resolve } = createPlayback()
+    void Promise.all([a.done, b.done]).then((results) => {
+        resolve(results[0] === true && results[1] === true)
+    })
+    let cancel = playback.cancel
+    playback.cancel = (): void => {
+        a.cancel()
+        b.cancel()
+        cancel()
+    }
+    return playback
+}
+
 export function createPopover(config?: PopoverConfig): Popover {
     let lastOrigin = config?.origin ?? POPOVER_ORIGIN
     let lastScale = config?.scale ?? POPOVER_SCALE
     let defaultDuration = config?.durationMs ?? POPOVER_MS
     let defaultEasing = config?.easing ?? POPOVER_EASING
-    let current: {
-        anim: Animation | null
-        resolve: (ran: boolean) => void
-    } | null = null
-
-    let stopCurrent = (): void => {
-        if (!current) return
-        current.anim?.cancel()
-        current.resolve(false)
-        current = null
-    }
+    let current: Playback | null = null
 
     let play = (el: HTMLElement, opening: boolean, options?: PopoverPlayOptions): Playback => {
-        stopCurrent()
-        let { playback, resolve, isCancelled } = createPlayback()
         let durationMs = options?.durationMs ?? defaultDuration
         let easing = options?.easing ?? defaultEasing
         if (options?.origin != null) lastOrigin = options.origin
         if (options?.scale != null) lastScale = options.scale
         let origin = options?.origin ?? lastOrigin
         let closed = closedFrame(options?.scale ?? lastScale)
-        applyStyles(el, { "transform-origin": origin })
+        let toTransform = opening ? OPEN.transform : closed.transform
+        let toOpacity = opening ? OPEN.opacity : closed.opacity
+        let fromTransform = opening ? closed.transform : OPEN.transform
+        let fromOpacity = opening ? closed.opacity : OPEN.opacity
+        let level = config?.level?.()
+        let runMs = level === "low" ? 0 : durationMs
 
-        let from = opening ? closed : OPEN
-        let to = opening ? OPEN : closed
-
-        if (durationMs <= 0) {
-            applyStyles(el, { transform: to.transform, opacity: to.opacity })
-            resolve(true)
-            return playback
+        if (current) {
+            let style = getComputedStyle(el)
+            if (style.transform) fromTransform = style.transform
+            if (style.opacity !== "") fromOpacity = style.opacity
+            let fromN = Number(fromOpacity)
+            let toN = Number(toOpacity)
+            runMs = runMs * (Number.isFinite(fromN) && Number.isFinite(toN) ? Math.abs(toN - fromN) : 1)
+            current.cancel()
         }
 
-        applyStyles(el, {
-            transform: from.transform,
-            opacity: from.opacity,
-            "will-change": "transform, opacity",
-        })
+        applyStyles(el, { "transform-origin": origin })
+        if (runMs > 0) applyStyles(el, { "will-change": "transform, opacity" })
 
-        let anim = animateElement(el, [from, to], {
-            duration: durationMs,
+        let transformMs = level === "med" ? 0 : runMs
+        let transformPlay = animateFrom(el, "transform", toTransform, {
+            durationMs: transformMs,
             easing,
-            fill: "forwards",
+            from: fromTransform,
         })
-        let run = { anim, resolve }
-        current = run
-
-        let finish = (ran: boolean): void => {
-            if (current !== run) return
+        let opacityPlay = animateFrom(el, "opacity", toOpacity, {
+            durationMs: runMs,
+            easing,
+            from: fromOpacity,
+        })
+        let run = joinPlaybacks(transformPlay, opacityPlay)
+        let clearCurrent = (next: Playback): void => {
+            if (current !== next) return
             current = null
             clearStyles(el, STYLE_KEYS)
-            applyStyles(el, { transform: to.transform, opacity: to.opacity })
-            resolve(ran)
         }
-
-        let cancel = playback.cancel
-        playback.cancel = () => {
-            if (current === run) {
-                anim?.cancel()
-                current = null
-                clearStyles(el, STYLE_KEYS)
-            }
+        let cancel = run.cancel
+        run.cancel = (): void => {
+            clearCurrent(run)
             cancel()
         }
-
-        if (!anim) {
-            finish(true)
-            return playback
-        }
-
-        void anim.finished.then(
-            () => finish(true),
-            () => {
-                if (!isCancelled() && current === run) finish(false)
-            },
-        )
-        return playback
+        current = run
+        void run.done.then(() => {
+            clearCurrent(run)
+        })
+        return run
     }
 
     return {
