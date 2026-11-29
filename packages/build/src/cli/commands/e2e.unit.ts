@@ -20,6 +20,7 @@ describe("mapChangedFilesToE2eProjects", () => {
         ])
         expect(mapChangedFilesToE2eProjects(["packages/sortable/src/session.ts"])).toEqual(["sortable"])
         expect(mapChangedFilesToE2eProjects(["packages/media-viewer/src/attach.ts"])).toEqual(["media-viewer"])
+        expect(mapChangedFilesToE2eProjects(["packages/island/src/session.ts"])).toEqual(["island"])
         expect(mapChangedFilesToE2eProjects(["packages/animations/src/overscroll-bounce/session.ts"])).toEqual([
             "media-viewer",
             "virtual-list",
@@ -32,7 +33,7 @@ describe("mapChangedFilesToE2eProjects", () => {
         expect(mapChangedFilesToE2eProjects(["e2e/sortable.html"])).toEqual(["sortable"])
     })
 
-    it("maps shared e2e infra to all five projects", () => {
+    it("maps shared e2e infra to all projects", () => {
         expect(mapChangedFilesToE2eProjects(["e2e/helpers/wait.ts"])).toEqual([...E2E_PROJECTS])
         expect(mapChangedFilesToE2eProjects(["e2e/vite.config.ts"])).toEqual([...E2E_PROJECTS])
         expect(mapChangedFilesToE2eProjects(["playwright.config.ts"])).toEqual([...E2E_PROJECTS])
@@ -63,7 +64,7 @@ describe("isUnusableE2eSince", () => {
 })
 
 describe("selectChangedE2eProjects", () => {
-    it("runs all five when since is empty, all-zeros, or git diff failed", () => {
+    it("runs all projects when since is empty, all-zeros, or git diff failed", () => {
         expect(selectChangedE2eProjects({ since: "" })).toEqual([...E2E_PROJECTS])
         expect(selectChangedE2eProjects({ since: "0000000000000000000000000000000000000000" })).toEqual([
             ...E2E_PROJECTS,

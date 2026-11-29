@@ -26,7 +26,7 @@ Example: root and managed packages at `1.0.30` + `fix(utils): …` → all of th
 
 ## E2E
 
-Packages with Playwright coverage: `@yorozu/confirm-tooltip`, `@yorozu/context-menu`, `@yorozu/media-viewer`, `@yorozu/sortable`, `@yorozu/virtual-list`.
+Packages with Playwright coverage: `@yorozu/confirm-tooltip`, `@yorozu/context-menu`, `@yorozu/island`, `@yorozu/media-viewer`, `@yorozu/sortable`, `@yorozu/virtual-list`.
 
 When changing those packages' `src/` (or `e2e/` / `playwright.config.ts`), run the matching project before you finish:
 

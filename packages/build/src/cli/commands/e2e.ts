@@ -7,6 +7,7 @@ import { bc, resolveWorkspaceRoot } from "./_utils"
 export const E2E_PROJECTS: readonly string[] = [
     "confirm-tooltip",
     "context-menu",
+    "island",
     "media-viewer",
     "sortable",
     "virtual-list",
@@ -18,6 +19,7 @@ const PACKAGE_TO_E2E_PROJECTS: Readonly<Record<string, readonly string[]>> = {
     animations: ["media-viewer", "virtual-list"],
     "confirm-tooltip": ["confirm-tooltip"],
     "context-menu": ["confirm-tooltip", "context-menu"],
+    island: ["island"],
     "media-viewer": ["media-viewer"],
     sortable: ["sortable"],
     "virtual-list": ["media-viewer", "virtual-list"],

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>island e2e</title>
+        <style>
+            body {
+                margin: 0;
+                min-height: 100vh;
+            }
+            [data-yorozu-island-trigger] {
+                position: absolute;
+                left: 50%;
+                top: 50%;
+                width: 40px;
+                height: 40px;
+                transform: translate(-50%, -50%);
+            }
+            [data-yorozu-island-shell] {
+                top: calc(50% - 20px);
+                left: calc(50% - 20px);
+            }
+        </style>
+    </head>
+    <body>
+        <button type="button" data-yorozu-island-trigger></button>
+        <div data-yorozu-island-backdrop></div>
+        <div data-yorozu-island role="dialog" aria-modal="true" data-phase="closed">
+            <div data-yorozu-island-shell>
+                <input role="combobox" aria-label="Search" />
+            </div>
+            <div data-yorozu-island-panel role="listbox">
+                <div role="option"></div>
+                <div role="option"></div>
+            </div>
+        </div>
+        <script type="module" src="/src/island.ts"></script>
+    </body>
+</html>
