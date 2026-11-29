@@ -14,7 +14,7 @@ import {
     createSortableAutoScroll,
     pointerOnAxis,
 } from "./auto-scroll"
-import { attachSortableKeyboard, destinationToInsertIndex } from "./keyboard"
+import { attachSortableKeyboard, destinationToInsertIndex, type SortableAnnounce } from "./keyboard"
 
 export type { SortableAxis }
 export { HOLD_ACTIVATION, POINTER_ACTIVATION, SORTABLE_FEEL, type SortableActivation }
@@ -34,6 +34,7 @@ export type SortableSessionOptions<T> = {
     onAutoScroll?: (delta: number, viewport: HTMLElement) => void
     reducedMotion?: () => boolean
     feel?: Partial<SortableFeel>
+    announce?: SortableAnnounce
 }
 
 export type SortableItemHandle = {
@@ -493,6 +494,7 @@ export function createSortableSession<T>(options: SortableSessionOptions<T>): So
         drop: dropKeyboard,
         cancel,
         srcAndInsert,
+        announce: options.announce,
     })
 
     return {

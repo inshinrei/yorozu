@@ -31,6 +31,7 @@ export type AttachToastRootOpts = {
 }
 
 const TOAST_ANCHOR_OFFSET: number = 8
+const TOAST_ANCHOR_MARGIN: number = 12
 const TOAST_REDUCED_MS: number = 150
 type LaneKind = "permanent" | "stack"
 type Painted = {
@@ -109,6 +110,7 @@ function placeAnchored<T>(el: HTMLElement, record: ToastRecord<T>): void {
     let tw = el.offsetWidth
     let th = el.offsetHeight
     let offset = anchor.offset ?? TOAST_ANCHOR_OFFSET
+    let margin = anchor.margin ?? TOAST_ANCHOR_MARGIN
     let vw = window.innerWidth
     let vh = window.innerHeight
     let aboveTop = rect.top - offset - th
@@ -117,9 +119,9 @@ function placeAnchored<T>(el: HTMLElement, record: ToastRecord<T>): void {
     if (anchor.side === "above") top = aboveTop
     else if (anchor.side === "below") top = belowTop
     else top = aboveTop >= 0 ? aboveTop : belowTop
-    if (th > 0) top = Math.max(0, Math.min(top, vh - th))
+    if (th > 0) top = Math.max(margin, Math.min(top, vh - th - margin))
     let left = rect.left + rect.width / 2 - tw / 2
-    if (tw > 0) left = Math.max(0, Math.min(left, vw - tw))
+    if (tw > 0) left = Math.max(margin, Math.min(left, vw - tw - margin))
     el.style.position = "fixed"
     el.style.top = `${top}px`
     el.style.left = `${left}px`
@@ -481,10 +483,45 @@ export function attachToastRoot<T extends ToastContent>(
     let items = new Map<string, Painted>()
     let stack = createStackLayer()
     let alive = true
+    let anchorWatch = false
     let getLevel = (): AnimationLevel => currentLevel(opts)
     let permanentLane = makeLane("permanent")
     let stackLane = makeLane("stack")
     root.append(permanentLane, stackLane)
+
+    function placeLiveAnchors(): void {
+        if (!alive) return
+        for (let record of session.toasts()) {
+            if (!record.anchor) continue
+            let item = items.get(record.id)
+            if (!item) continue
+            placeAnchored(item.el, record)
+        }
+    }
+
+    function unwatchAnchors(): void {
+        if (!anchorWatch) return
+        window.removeEventListener("resize", placeLiveAnchors)
+        window.removeEventListener("scroll", placeLiveAnchors, true)
+        anchorWatch = false
+    }
+
+    function syncAnchorWatch(): void {
+        let want = false
+        for (let record of session.toasts()) {
+            if (record.anchor && !record.exiting && items.has(record.id)) {
+                want = true
+                break
+            }
+        }
+        if (want && !anchorWatch) {
+            window.addEventListener("resize", placeLiveAnchors)
+            window.addEventListener("scroll", placeLiveAnchors, true)
+            anchorWatch = true
+            return
+        }
+        if (!want) unwatchAnchors()
+    }
 
     function forgetStacked(item: Painted): void {
         if (item.lane === "stack") stack.forget(item.el)
@@ -650,6 +687,8 @@ export function attachToastRoot<T extends ToastContent>(
             }
             hideStacked(id, item, axis, layerMs)
         }
+
+        syncAnchorWatch()
     }
 
     let unsub = session.subscribe(paint)
@@ -657,6 +696,7 @@ export function attachToastRoot<T extends ToastContent>(
     return () => {
         alive = false
         unsub()
+        unwatchAnchors()
         stack.destroy()
         for (let item of items.values()) dropItem(item)
         items.clear()

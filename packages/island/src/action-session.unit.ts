@@ -260,6 +260,27 @@ describe("createActionIsland", () => {
         expect(el.getAttribute("aria-label")).toBe("Confirm")
     })
 
+    it("does not set aria-label when the host already set aria-labelledby", async () => {
+        el.setAttribute("aria-labelledby", "island-title")
+        island = await opened()
+        expect(el.getAttribute("aria-labelledby")).toBe("island-title")
+        expect(el.hasAttribute("aria-label")).toBe(false)
+    })
+
+    it("sets aria-labelledby from labelledBy and does not set aria-label", async () => {
+        el.setAttribute("aria-label", "Old")
+        island = await opened({ labelledBy: "island-title" })
+        expect(el.getAttribute("aria-labelledby")).toBe("island-title")
+        expect(el.hasAttribute("aria-label")).toBe(false)
+    })
+
+    it("leaves a host aria-label in place when label is omitted", async () => {
+        el.setAttribute("aria-label", "Host name")
+        island = await opened({ label: undefined })
+        expect(el.getAttribute("aria-label")).toBe("Host name")
+        expect(el.hasAttribute("aria-labelledby")).toBe(false)
+    })
+
     it("binds history on open and releases it on closed", async () => {
         island = await opened()
         expect(history.pushState).toHaveBeenCalledWith(ISLAND_HISTORY_STATE, "")

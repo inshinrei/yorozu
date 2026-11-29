@@ -9,6 +9,25 @@ export type HandleMenuKeyOpts = {
     onActivate?: (item: HTMLElement, checked: boolean) => void
 }
 
+const MENU_TYPEAHEAD_MS: number = 500
+
+type TypeaheadState = {
+    buffer: string
+    at: number
+}
+
+let typeaheadByRoot = new WeakMap<HTMLElement, TypeaheadState>()
+
+function typeaheadQuery(root: HTMLElement, char: string, now: number): string {
+    let prev = typeaheadByRoot.get(root)
+    let buffer = prev != null && now - prev.at < MENU_TYPEAHEAD_MS ? prev.buffer : ""
+    buffer += char.toLowerCase()
+    let repeated = buffer.length > 1 && buffer.split("").every((letter) => letter === buffer[0])
+    if (repeated) buffer = buffer[0] ?? ""
+    typeaheadByRoot.set(root, { buffer, at: now })
+    return buffer
+}
+
 function focusableItems(root: HTMLElement): HTMLElement[] {
     return Array.from(root.querySelectorAll<HTMLElement>(MENU_FOCUSABLE_SELECTOR))
 }
@@ -129,12 +148,14 @@ export function handleMenuKey(e: KeyboardEvent, root: HTMLElement, opts?: Handle
 
     if (typeahead && k.length === 1 && /\S/.test(k) && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing) {
         if (items.length === 0) return false
-        let needle = k.toLowerCase()
-        let start = activeIndex(items) + 1
+        let query = typeaheadQuery(root, k, Date.now())
+        let from = activeIndex(items)
+        let start = query.length === 1 ? from + 1 : from
+        if (start < 0) start = 0
         for (let s = 0; s < items.length; s++) {
             let i = (start + s) % items.length
             let text = (items[i]!.textContent ?? "").trim().toLowerCase()
-            if (text.startsWith(needle)) {
+            if (text.startsWith(query)) {
                 e.preventDefault()
                 focusMenuItem(items[i]!)
                 return true

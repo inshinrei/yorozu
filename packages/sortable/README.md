@@ -111,6 +111,19 @@ The session listens on `document` once any item is registered. Hosts set `tabind
 - Focus leaving a keyboard-grabbed item cancels.
 - Typing fields (`input`, `textarea`, `select`, `contenteditable`) skip grab / move / drop. Escape still cancels a live drag.
 
+Keyboard reorder writes a polite live region: `Picked up, position X of N`, `Moved to position X of N`, `Dropped, position X of N`, and `Cancelled`. Positions are 1-based. Pointer drags stay silent. Pass `announce: false` to skip the region. Pass `announce.speak` to deliver the text yourself, and replace any line with `pickedUp`, `moved`, `dropped`, or `cancelled`. Each function receives the position and the item count.
+
+```ts
+createSortableSession({
+    axis: "y",
+    getItems: () => items,
+    getKey: (item) => item,
+    announce: {
+        moved: (position, total) => `Row ${position} of ${total}`,
+    },
+})
+```
+
 ## Auto-scroll
 
 While dragging, the session scrolls the nearest overflow parent (or `getViewport()`) when the pointer enters a **60px** edge zone on **both axes** (`AUTO_SCROLL_ZONE_PX`). Step size is quadratic in penetration, capped at **8px per frame** (`AUTO_SCROLL_MAX_PX_PER_FRAME`).

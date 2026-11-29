@@ -66,7 +66,7 @@ function isNodeIn(el: HTMLElement, node: EventTarget | Node | null): boolean {
 
 function matchesShortcut(event: KeyboardEvent, shortcut: { key: string; meta?: boolean; ctrl?: boolean }): boolean {
     let keyHit = event.key.toLowerCase() === shortcut.key.toLowerCase()
-    let codeHit = event.code === "Key" + shortcut.key.toUpperCase()
+    let codeHit = !/^[a-z]$/i.test(event.key) && event.code === "Key" + shortcut.key.toUpperCase()
     if (!keyHit && !codeHit) return false
     let wantMeta = shortcut.meta === true
     let wantCtrl = shortcut.ctrl === true

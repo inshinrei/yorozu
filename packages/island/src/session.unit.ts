@@ -368,6 +368,18 @@ describe("createIsland", () => {
         expect(island.phase).toBe("closed")
     })
 
+    it("⌘K does not use event.code when event.key is a different ASCII letter", () => {
+        island = mount()
+        document.dispatchEvent(key("t", { metaKey: true, code: "KeyK" }))
+        expect(island.phase).toBe("closed")
+    })
+
+    it("⌘K still opens from event.key when the physical code is not KeyK", () => {
+        island = mount()
+        document.dispatchEvent(key("k", { metaKey: true, code: "KeyT" }))
+        expect(island.phase).toBe("opening")
+    })
+
     it("ignores Esc while composing", async () => {
         island = mount()
         await island.open().done

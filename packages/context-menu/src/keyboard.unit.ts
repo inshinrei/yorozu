@@ -119,6 +119,7 @@ describe("handleMenuKey", () => {
 
     afterEach(() => {
         root.remove()
+        vi.useRealTimers()
         vi.restoreAllMocks()
     })
 
@@ -216,13 +217,18 @@ describe("handleMenuKey", () => {
     })
 
     it("typeahead focuses the next item whose text starts with the character, wrapping", () => {
+        vi.useFakeTimers()
+        vi.setSystemTime(0)
         alpha.focus()
         expect(handleMenuKey(key("b"), root)).toBe(true)
         expect(document.activeElement).toBe(bravo)
+        vi.setSystemTime(500)
         expect(handleMenuKey(key("A"), root)).toBe(true)
         expect(document.activeElement).toBe(alpha)
+        vi.setSystemTime(1000)
         expect(handleMenuKey(key("m"), root)).toBe(true)
         expect(document.activeElement).toBe(more)
+        vi.setSystemTime(1001)
         expect(handleMenuKey(key("m"), root)).toBe(true)
         expect(document.activeElement).toBe(more)
     })
@@ -256,6 +262,34 @@ describe("handleMenuKey", () => {
         ])
         expect(radio.getAttribute("aria-checked")).toBe("true")
         expect(other.getAttribute("aria-checked")).toBe("false")
+    })
+
+    it("typeahead buffer matches several letters typed within 500ms", () => {
+        vi.useFakeTimers()
+        vi.setSystemTime(0)
+        let beta = item("menuitem", "Beta")
+        let bravo = item("menuitem", "Bravo")
+        root.replaceChildren(alpha, beta, bravo)
+        alpha.focus()
+        expect(handleMenuKey(key("b"), root)).toBe(true)
+        expect(document.activeElement).toBe(beta)
+        vi.setSystemTime(499)
+        expect(handleMenuKey(key("r"), root)).toBe(true)
+        expect(document.activeElement).toBe(bravo)
+    })
+
+    it("typeahead buffer expires after 500ms", () => {
+        vi.useFakeTimers()
+        vi.setSystemTime(0)
+        let beta = item("menuitem", "Beta")
+        let bravo = item("menuitem", "Bravo")
+        root.replaceChildren(alpha, beta, bravo)
+        alpha.focus()
+        handleMenuKey(key("b"), root)
+        expect(document.activeElement).toBe(beta)
+        vi.setSystemTime(500)
+        expect(handleMenuKey(key("r"), root)).toBe(false)
+        expect(document.activeElement).toBe(beta)
     })
 })
 

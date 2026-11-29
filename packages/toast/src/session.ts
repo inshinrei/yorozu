@@ -27,6 +27,7 @@ export type ToastAnchor = {
     rect: DOMRect | (() => DOMRect | null)
     side?: "above" | "below"
     offset?: number
+    margin?: number
 }
 export type ToastContent = string | ToastMount | ToastBody
 
