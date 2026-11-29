@@ -17,13 +17,6 @@ function pointerdown(): PointerEvent {
     return new PointerEvent("pointerdown", { bubbles: true, cancelable: true })
 }
 
-function reopenOf(session: ActionIsland): () => { done: Promise<boolean> } {
-    let candidate = session as ActionIsland & { reopen?: () => { done: Promise<boolean> } }
-    if (typeof candidate.reopen !== "function") throw new Error("createActionIsland has no reopen()")
-    let reopen = candidate.reopen
-    return () => reopen.call(session)
-}
-
 describe("createActionIsland", () => {
     let el: HTMLElement
     let field: HTMLInputElement
@@ -287,7 +280,7 @@ describe("createActionIsland", () => {
             island.close("api")
             expect(island.phase).toBe("closing")
             expect(el.style.pointerEvents).toBe("none")
-            let playback = reopenOf(island)()
+            let playback = island.reopen()
             expect(island.phase).toBe("opening")
             expect(el.style.pointerEvents).toBe("")
             expect(el.style.opacity).toBe("1")
@@ -321,15 +314,14 @@ describe("createActionIsland", () => {
             island.close("api")
             expect(island.phase).toBe("closing")
             let before = animate.mock.calls.length
-            reopenOf(island)()
+            let playback = island.reopen()
             expect(island.phase).toBe("opening")
             let opacity = animate.mock.calls.slice(before).find((call) => {
                 let frames = call[0] as Keyframe[]
                 return frames[0] != null && "opacity" in frames[0]
             })
             expect(opacity?.[0]).toEqual([{ opacity: "0.55" }, { opacity: "1" }])
-            await Promise.resolve()
-            await Promise.resolve()
+            await playback.done
             expect(island.phase).toBe("open")
             expect(onClose).not.toHaveBeenCalled()
         } finally {

@@ -70,7 +70,7 @@ function failToast<T, P>(
     err: unknown,
 ): string {
     let what = entry?.what ?? opts.what ?? opts.kind
-    let text = errorText(opts, err ?? entry, what)
+    let text = errorText(opts, err, what)
     let current = { id: toastId }
     let actions: ToastAction[] | undefined
     if (opts.store && opts.onFail !== "rollback" && entry) {
@@ -85,7 +85,7 @@ function failToast<T, P>(
                             settleRetrySuccess(session, current.id, opts)
                             return
                         }
-                        current.id = failToast(session, current.id, opts, entry, entry)
+                        current.id = failToast(session, current.id, opts, entry, entry.error)
                     }),
             },
         ]
@@ -105,11 +105,14 @@ export function track<T, P = unknown>(session: ToastSession<ToastContent>, opts:
     let send = opts.send
     let result: T
     let sent: Promise<FailedEntry<P> | null> | undefined
+    let cancelSend: (() => void) | undefined
+    let undone = false
 
     if (store && send) {
         let ran = store.run(opts.kind, opts.apply, send, { onFail: opts.onFail })
         result = ran.result
         sent = ran.sent
+        cancelSend = ran.cancel
     } else {
         result = opts.apply()
         if (send) {
@@ -119,15 +122,25 @@ export function track<T, P = unknown>(session: ToastSession<ToastContent>, opts:
         }
     }
 
-    let toastId = opts.success ? session.show(withUndo(opts.success, opts.undo), { anchor: opts.anchor }) : ""
+    let undo: (() => void) | undefined
+    if (opts.undo) {
+        let runUndo = opts.undo
+        undo = (): void => {
+            undone = true
+            cancelSend?.()
+            runUndo()
+        }
+    }
+    let toastId = opts.success ? session.show(withUndo(opts.success, undo), { anchor: opts.anchor }) : ""
 
     if (sent) {
         void sent.then(
             (entry) => {
-                if (!entry) return
-                failToast(session, toastId, opts, entry, entry)
+                if (undone || !entry) return
+                failToast(session, toastId, opts, entry, entry.error)
             },
             (err: unknown) => {
+                if (undone) return
                 if (opts.onFail === "rollback") opts.rollback?.()
                 failToast(session, toastId, opts, null, err)
             },

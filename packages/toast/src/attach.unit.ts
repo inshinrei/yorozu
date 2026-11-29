@@ -85,7 +85,7 @@ describe("attachToastRoot", () => {
     it("marks the root and paints a string toast with close", () => {
         session.show("Hello")
         expect(root.getAttribute("data-yorozu-toast-root")).toBe("")
-        expect(root.getAttribute("aria-live")).toBe("polite")
+        expect(root.hasAttribute("aria-live")).toBe(false)
         let item = root.querySelector("[data-yorozu-toast]") as HTMLElement
         expect(item).toBeTruthy()
         expect(item.getAttribute("role")).toBe("status")

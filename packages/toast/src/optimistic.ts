@@ -7,6 +7,7 @@ export type FailedEntry<P = unknown> = {
     attempts: number
     state: "failed" | "retrying"
     at: number
+    error?: unknown
 }
 
 export type OptimisticChange =
@@ -31,6 +32,7 @@ export type OptimisticStore<P = unknown> = {
     ): {
         result: T
         sent: Promise<FailedEntry<P> | null>
+        cancel(): void
     }
     readonly failed: readonly FailedEntry<P>[]
     retry(e: FailedEntry<P>): Promise<boolean>
@@ -76,7 +78,7 @@ export function createOptimisticStore<M, P = unknown>(opts: {
         sends.delete(e.id)
     }
 
-    function makeEntry(kind: string, patch: P): FailedEntry<P> {
+    function makeEntry(kind: string, patch: P, error: unknown): FailedEntry<P> {
         return {
             id: generateId(),
             kind,
@@ -86,6 +88,7 @@ export function createOptimisticStore<M, P = unknown>(opts: {
             attempts: 1,
             state: "failed",
             at: now(),
+            error,
         }
     }
 
@@ -94,29 +97,37 @@ export function createOptimisticStore<M, P = unknown>(opts: {
         apply: () => T,
         send: () => Promise<unknown>,
         runOpts?: OptimisticRunOpts,
-    ): { result: T; sent: Promise<FailedEntry<P> | null> } {
+    ): { result: T; sent: Promise<FailedEntry<P> | null>; cancel(): void } {
         let before = opts.snapshot()
         let result = apply()
         let patch = opts.diff(before, opts.snapshot())
+        let cancelled = false
         let sent = Promise.resolve()
             .then(send)
             .then(
                 () => null,
-                () => {
+                (error: unknown) => {
+                    if (cancelled) return null
                     if (runOpts?.onFail === "rollback") {
                         opts.applyPatch(patch)
-                        let entry = makeEntry(kind, patch)
+                        let entry = makeEntry(kind, patch, error)
                         emit("rolled-back", entry)
                         return entry
                     }
-                    let entry = makeEntry(kind, patch)
+                    let entry = makeEntry(kind, patch, error)
                     entries.push(entry)
                     sends.set(entry.id, send)
                     emit("failed", entry)
                     return entry
                 },
             )
-        return { result, sent }
+        return {
+            result,
+            sent,
+            cancel() {
+                cancelled = true
+            },
+        }
     }
 
     async function retry(e: FailedEntry<P>): Promise<boolean> {

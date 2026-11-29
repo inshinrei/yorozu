@@ -6,6 +6,7 @@ export type HandleMenuKeyOpts = {
     typeahead?: boolean
     onOpenSubmenu?: (item: HTMLElement) => void
     onCloseSubmenu?: () => void
+    onActivate?: (item: HTMLElement, checked: boolean) => void
 }
 
 function focusableItems(root: HTMLElement): HTMLElement[] {
@@ -36,11 +37,37 @@ export function moveMenuFocus(root: HTMLElement, direction: 1 | -1): void {
     focusMenuItem(items[stepIndex(items, direction, false)]!)
 }
 
-export function activateMenuItem(item: HTMLElement): "close" | "stay" {
+function radioGroupOf(item: HTMLElement): HTMLElement | null {
+    return item.closest("[role='group'], [role='menu'], [role='menubar']")
+}
+
+function checkRadio(item: HTMLElement): void {
+    let group = radioGroupOf(item)
+    if (group) {
+        let radios = group.querySelectorAll<HTMLElement>("[role='menuitemradio']")
+        for (let radio of radios) {
+            if (radio === item) continue
+            if (radioGroupOf(radio) !== group) continue
+            radio.setAttribute("aria-checked", "false")
+        }
+    }
+    item.setAttribute("aria-checked", "true")
+}
+
+export function activateMenuItem(
+    item: HTMLElement,
+    onActivate?: (item: HTMLElement, checked: boolean) => void,
+): "close" | "stay" {
     let role = item.getAttribute("role")
-    if (role === "menuitemcheckbox" || role === "menuitemradio") {
-        let checked = item.getAttribute("aria-checked") === "true"
-        item.setAttribute("aria-checked", checked ? "false" : "true")
+    if (role === "menuitemcheckbox") {
+        let checked = item.getAttribute("aria-checked") !== "true"
+        item.setAttribute("aria-checked", checked ? "true" : "false")
+        onActivate?.(item, checked)
+        return "stay"
+    }
+    if (role === "menuitemradio") {
+        checkRadio(item)
+        onActivate?.(item, true)
         return "stay"
     }
     return "close"
@@ -80,7 +107,7 @@ export function handleMenuKey(e: KeyboardEvent, root: HTMLElement, opts?: Handle
             opts?.onOpenSubmenu?.(current)
             return true
         }
-        if (current != null && activateMenuItem(current) === "stay") {
+        if (current != null && activateMenuItem(current, opts?.onActivate) === "stay") {
             e.preventDefault()
             return true
         }

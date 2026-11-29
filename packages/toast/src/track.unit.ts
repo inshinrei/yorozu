@@ -326,9 +326,7 @@ describe("track", () => {
             },
         })
         pending.reject(err)
-        await Promise.resolve()
-        await Promise.resolve()
-        await Promise.resolve()
+        await new Promise((resolve) => setTimeout(resolve, 0))
         expect(seen).toEqual([err])
         expect(contents(session)).toEqual(["No connection"])
         expect(store.failed[0]!.error).toBe(err)
