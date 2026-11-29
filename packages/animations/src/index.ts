@@ -8,6 +8,7 @@ export { springEasing, SPRING_SMOOTH, SPRING_SNAPPY, SPRING_BOUNCY } from "./spr
 export { prefersReducedMotion } from "./core/reduced-motion"
 export type { MotionPreference } from "./core/motion-preference"
 export { createMotionPreference, watchReducedMotion } from "./core/motion-preference"
+export { staggerDelays, playStagger } from "./stagger/stagger"
 export { dualRaf } from "./core/raf"
 export { onAnimationFrame } from "./core/frame"
 export { queueMeasure, queueMutate, queueMeasureAfterMutate, flushDomSchedule } from "./core/dom-schedule"

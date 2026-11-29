@@ -107,6 +107,28 @@ animateFrom(shell, "width", "400px", { durationMs: open.durationMs, easing: open
 
 `SPRING_SMOOTH`, `SPRING_SNAPPY`, and `SPRING_BOUNCY` match iOS 17 (duration 0.5s, bounce 0 / 0.15 / 0.3). Pass `durationMs` to truncate the sample window and pin the last point to 1. When `CSS.supports("animation-timing-function", "linear(0, 1)")` is false, `easing` is `MOTION_EASE` and `durationMs` is still the settle or truncated time.
 
+## Stagger
+
+Cap delays for entering rows. Items past `max` share the last delay. Hidden nodes (`offsetParent === null`) skip and do not consume a step.
+
+```ts
+import { playStagger, staggerDelays } from "@yorozu/animations"
+
+staggerDelays(8, { stepMs: 28, max: 6, startMs: 150 })
+// [150, 178, 206, 234, 262, 290, 318, 318]
+
+playStagger(
+    rows,
+    [
+        { opacity: "0", transform: "translateY(6px)" },
+        { opacity: "1", transform: "translateY(0)" },
+    ],
+    { durationMs: 200, level: motion.get },
+)
+```
+
+Defaults are `stepMs` 28, `max` 6, `startMs` 0. `med` plays one shared opacity fade with delay 0. `low` writes the last keyframe and skips WAAPI. `done` settles when the last item finishes. `cancel` cancels every item. `fill: "both"` holds the first keyframe during the delay.
+
 ## Layout size writer
 
 Scheduled `readPx` / `writePx` under the heavy lock; not a height WAAPI helper. Prefer compositor substitutes (`scaleY` / clip) for chrome; do not height-tween a scrolling column.
