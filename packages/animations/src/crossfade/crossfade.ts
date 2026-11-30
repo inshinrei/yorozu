@@ -205,21 +205,6 @@ export function createCrossfade<T extends Readonly<Record<string, HTMLElement>>>
         let level = getLevel()
         let fromOpacity = new Map<ItemKey, number>()
         for (let [itemKey, el] of entries) fromOpacity.set(itemKey, readOpacity(el))
-        let fromWidth = readPx(cell)
-        let targetWidth = fromWidth
-        let tweenWidth = false
-        if (widthEnabled && canAnimateFull(level) && opts.items[key]) {
-            let savedWidth = cell.style.width
-            place(key)
-            cell.style.width = "max-content"
-            try {
-                targetWidth = readPx(cell)
-            } finally {
-                if (savedWidth === "") cell.style.removeProperty("width")
-                else cell.style.width = savedWidth
-            }
-            tweenWidth = Math.abs(targetWidth - fromWidth) > WIDTH_EPSILON_PX
-        }
         let widthDelay = widthEnabled ? widthDelayOf(activeKey, key) : 0
 
         gen += 1
@@ -227,6 +212,27 @@ export function createCrossfade<T extends Readonly<Record<string, HTMLElement>>>
         if (run) {
             run.resolve(false)
             run = null
+        }
+        let measureWidth = widthEnabled && canAnimateFull(level) && Boolean(opts.items[key])
+        if (measureWidth) trackOf(cell).cancel("width")
+        let fromWidth = readPx(cell)
+        let targetWidth = fromWidth
+        let tweenWidth = false
+        if (measureWidth) {
+            let savedWidth = cell.style.width
+            let savedShrink = cell.style.flexShrink
+            cell.style.flexShrink = "0"
+            place(key)
+            cell.style.width = "max-content"
+            try {
+                targetWidth = readPx(cell)
+            } finally {
+                if (savedWidth === "") cell.style.removeProperty("width")
+                else cell.style.width = savedWidth
+                if (savedShrink === "") cell.style.removeProperty("flex-shrink")
+                else cell.style.flexShrink = savedShrink
+            }
+            tweenWidth = Math.abs(targetWidth - fromWidth) > WIDTH_EPSILON_PX
         }
         cancelTracks()
         clearMotionHints()

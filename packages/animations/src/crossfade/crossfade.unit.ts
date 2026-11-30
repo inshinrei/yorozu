@@ -18,6 +18,8 @@ let widths: WeakMap<HTMLElement, number>
 let boxes: WeakMap<HTMLElement, Box>
 let computed: WeakMap<HTMLElement, { opacity?: string; width?: string }>
 let hold: boolean
+let widthLive: WeakSet<HTMLElement>
+let shrinkWhileMeasuring: string[]
 let originalAnimate: typeof HTMLElement.prototype.animate
 
 function outerOf(el: HTMLElement): number | null {
@@ -103,25 +105,39 @@ describe("createCrossfade", () => {
         boxes = new WeakMap()
         computed = new WeakMap()
         hold = false
+        widthLive = new WeakSet()
+        shrinkWhileMeasuring = []
         originalAnimate = HTMLElement.prototype.animate
         HTMLElement.prototype.animate = function (
             this: HTMLElement,
-            frames: Keyframe[],
-            opts?: KeyframeAnimationOptions,
+            frames: Keyframe[] | PropertyIndexedKeyframes | null,
+            opts?: number | KeyframeAnimationOptions,
         ): Animation {
-            let cancel = vi.fn()
-            calls.push({ el: this, frames, opts: opts ?? {}, cancel })
+            let list = Array.isArray(frames) ? frames : []
+            let hasWidth = list.some((frame) => frame != null && "width" in frame)
+            if (hasWidth) widthLive.add(this)
+            let cancel = vi.fn(() => {
+                widthLive.delete(this)
+            })
+            let commitStyles = vi.fn(() => {
+                widthLive.delete(this)
+            })
+            calls.push({ el: this, frames: list, opts: typeof opts === "number" ? { duration: opts } : (opts ?? {}), cancel })
             let finished = hold ? new Promise<void>(() => undefined) : Promise.resolve()
-            return { finished, cancel, commitStyles: vi.fn() } as unknown as Animation
+            return { finished, cancel, commitStyles } as unknown as Animation
         }
         vi.spyOn(window, "getComputedStyle").mockImplementation((node: Element) => {
             let el = node as HTMLElement
             let over = computed.get(el)
             let opacity = over?.opacity ?? (el.style.opacity === "" ? "1" : el.style.opacity)
+            if (widthLive.has(el) && over?.width) return { opacity, width: over.width } as CSSStyleDeclaration
             let width = ""
             if (el.style.width === "max-content" || (el.style.width === "" && boxes.has(el))) {
                 let used = cellUsed(el)
-                if (used != null) width = `${used}px`
+                if (used != null) {
+                    width = `${used}px`
+                    shrinkWhileMeasuring.push(el.style.flexShrink)
+                }
             }
             if (width === "") width = over?.width ?? ""
             return { opacity, width } as CSSStyleDeclaration
@@ -292,6 +308,28 @@ describe("createCrossfade", () => {
         titles.show("chats")
         expect(callsFor(archive, "opacity")[0]!.opts).toMatchObject({ duration: 120, easing: "linear" })
         expect(callsFor(cell, "width")).toHaveLength(0)
+    })
+
+    it("interrupt mid-tween starts from the current width instead of snapping", async () => {
+        hold = true
+        let { cell, chats, titles } = mount()
+        let toArchive = titles.show("archive")
+        setComputed(cell, { width: "57.89px" })
+        setWidth(chats, 46.92)
+        let back = titles.show("chats")
+        expect(await toArchive.done).toBe(false)
+        expect(back).not.toBe(toArchive)
+        let width = callsFor(cell, "width")
+        expect(width).toHaveLength(2)
+        expect(width[1]!.frames).toEqual([{ width: "57.89px" }, { width: "46.92px" }])
+    })
+
+    it("flex-shrink is 0 only while the target is measured", () => {
+        let { cell, titles } = mount()
+        cell.style.flexShrink = "1"
+        titles.show("archive")
+        expect(shrinkWhileMeasuring).toContain("0")
+        expect(cell.style.flexShrink).toBe("1")
     })
 
     it("show during a transition continues from the current opacity and width", async () => {
