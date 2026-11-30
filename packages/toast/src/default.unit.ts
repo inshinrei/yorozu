@@ -31,6 +31,9 @@ let tokenNames = [
     "--yorozu-toast-close-inset",
     "--yorozu-toast-close-ms",
     "--yorozu-toast-close-ease",
+    "--yorozu-toast-action-decoration",
+    "--yorozu-toast-action-focus-bg",
+    "--yorozu-toast-action-focus-color",
     "--yorozu-toast-progress-size",
     "--yorozu-toast-progress",
     "--yorozu-toast-stack-offset",
@@ -50,6 +53,9 @@ describe("default iOS liquid-glass toast styles", () => {
         expect(css).toContain("--yorozu-toast-close-inset: 0.85rem")
         expect(css).toContain("--yorozu-toast-close-ms: 200ms")
         expect(css).toContain("--yorozu-toast-close-ease: cubic-bezier(0.25, 0.1, 0.25, 1)")
+        expect(css).toContain("--yorozu-toast-action-decoration: underline")
+        expect(css).toContain("--yorozu-toast-action-focus-bg: transparent")
+        expect(css).toContain("--yorozu-toast-action-focus-color: initial")
         expect(css).toContain("--yorozu-toast-progress-size: 2px")
         expect(css).toContain("--yorozu-toast-progress: currentColor")
         expect(css).toContain("--yorozu-toast-stack-offset: 8px")
@@ -95,6 +101,45 @@ describe("default iOS liquid-glass toast styles", () => {
         expect(css).not.toContain(".toast-item .toast-exiting")
         expect(css).not.toContain("--vkui")
         expect(css).not.toContain("vkui")
+    })
+
+    it("action underline and focus fill are tokens, static in both motion modes", () => {
+        let css = readFileSync(join(here, "default.css"), "utf8")
+        let action = css.match(/(?:^|\n)\[data-yorozu-toast-action\]\s*\{[^}]*\}/)?.[0] ?? ""
+        expect(action).toContain("text-decoration: var(--yorozu-toast-action-decoration, underline)")
+        expect(action).not.toContain("outline")
+
+        let focus =
+            css.match(
+                /\[data-yorozu-toast-action\]:focus-visible,\s*\[data-yorozu-toast-close\]:focus-visible\s*\{[^}]*\}/,
+            )?.[0] ?? ""
+        expect(focus).toContain("background: var(--yorozu-toast-action-focus-bg, transparent)")
+        expect(focus).not.toContain("transition")
+        expect(focus).not.toContain("outline")
+        expect(focus).not.toContain("animation")
+        expect(css).toContain("color: var(--yorozu-toast-action-focus-color, inherit)")
+        expect(css).toContain(
+            "color: var(--yorozu-toast-action-focus-color, var(--yorozu-toast-close-color))",
+        )
+
+        let reduced =
+            [...css.matchAll(/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\n\}/g)]
+                .map((match) => match[0])
+                .find((block) => block.includes("[data-yorozu-toast-action]:focus-visible")) ?? ""
+        expect(reduced).toContain("[data-yorozu-toast-close]:focus-visible")
+        expect(reduced).toContain("background: var(--yorozu-toast-action-focus-bg, transparent)")
+        expect(reduced).toContain("color: var(--yorozu-toast-action-focus-color, inherit)")
+        expect(reduced).toContain("color: var(--yorozu-toast-action-focus-color, var(--yorozu-toast-close-color))")
+        expect(reduced).toContain("transition: none")
+        expect(reduced).not.toContain("@keyframes")
+
+        let forced =
+            [...css.matchAll(/@media \(forced-colors: active\) \{[\s\S]*?\n\}/g)]
+                .map((match) => match[0])
+                .find((block) => block.includes("[data-yorozu-toast-action]:focus-visible")) ?? ""
+        expect(forced).toContain("[data-yorozu-toast-close]:focus-visible")
+        expect(forced).toContain("outline: 2px solid CanvasText")
+        expect(forced).not.toContain("outline: none")
     })
 
     it("package.json exports tokens.css and default.css", () => {

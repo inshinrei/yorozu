@@ -151,7 +151,20 @@
     color: inherit;
     font: inherit;
     cursor: pointer;
-    text-decoration: underline;
+    text-decoration: var(--yorozu-toast-action-decoration, underline);
+}
+
+[data-yorozu-toast-action]:focus-visible,
+[data-yorozu-toast-close]:focus-visible {
+    background: var(--yorozu-toast-action-focus-bg, transparent);
+}
+
+[data-yorozu-toast-action]:focus-visible {
+    color: var(--yorozu-toast-action-focus-color, inherit);
+}
+
+[data-yorozu-toast-close]:focus-visible {
+    color: var(--yorozu-toast-action-focus-color, var(--yorozu-toast-close-color));
 }
 
 [data-yorozu-toast-close] {
@@ -190,4 +203,27 @@
     background: var(--yorozu-toast-progress);
     transform-origin: left center;
     transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-yorozu-toast-action]:focus-visible,
+    [data-yorozu-toast-close]:focus-visible {
+        background: var(--yorozu-toast-action-focus-bg, transparent);
+        transition: none;
+    }
+
+    [data-yorozu-toast-action]:focus-visible {
+        color: var(--yorozu-toast-action-focus-color, inherit);
+    }
+
+    [data-yorozu-toast-close]:focus-visible {
+        color: var(--yorozu-toast-action-focus-color, var(--yorozu-toast-close-color));
+    }
+}
+
+@media (forced-colors: active) {
+    [data-yorozu-toast-action]:focus-visible,
+    [data-yorozu-toast-close]:focus-visible {
+        outline: 2px solid CanvasText;
+    }
 }
