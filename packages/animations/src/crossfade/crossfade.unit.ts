@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { setLevelSource } from "../core/level"
 import { MOTION_EASE, MOTION_SPRING_EASE } from "../core/motion-timing"
+import { animateFrom } from "../property-track/track"
 import { createCrossfade, type Crossfade } from "./crossfade"
 
 type AnimCall = {
@@ -451,6 +452,24 @@ describe("createCrossfade", () => {
         expect(callsFor(cell, "width")).toHaveLength(0)
         expect(callsFor(archive, "opacity")).toHaveLength(1)
         expect(cell.style.width).toBe("")
+    })
+
+    it("a host translate on the cell survives show and destroy", async () => {
+        hold = true
+        let { cell, titles } = mount()
+        let host = animateFrom(cell, "translate", "10px", { durationMs: 400, from: "0px" })
+        let translate = callsFor(cell, "translate")
+        expect(translate).toHaveLength(1)
+        titles.show("archive")
+        titles.destroy()
+        expect(translate[0]!.cancel).not.toHaveBeenCalled()
+        let settled = false
+        void host.done.then(() => {
+            settled = true
+        })
+        await Promise.resolve()
+        expect(settled).toBe(false)
+        expect(callsFor(cell, "width").length).toBeGreaterThan(0)
     })
 
     it("destroy cancels, clears styles and attributes, and leaves the active item visible", async () => {

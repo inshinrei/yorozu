@@ -135,7 +135,7 @@ The from width is `parseFloat(getComputedStyle(cell).width)`. A running width an
 
 If the cell has `max-inline-size`, an item ellipsis needs `max-inline-size: 100%`, `overflow: hidden`, and `text-overflow: ellipsis` on the item. Without `max-inline-size: 100%` the text hard-clips.
 
-A cell stretched by a fixed grid track animates to its content width and then snaps back to the track. A shrinkable flex cell dips on the first frame. Do not stretch the cell. Set `flex-shrink: 0` on a flex cell.
+In a fixed-size track, set `max-inline-size: 100%` on the cell, or size the track `auto` / `max-content`. A shrinkable flex cell dips on the first frame. Do not stretch the cell. Set `flex-shrink: 0` on a flex cell.
 
 ## Property track
 

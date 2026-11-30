@@ -137,7 +137,8 @@ export function createCrossfade<T extends Readonly<Record<string, HTMLElement>>>
     }
 
     let cancelTracks = (): void => {
-        for (let track of tracks.values()) track.cancel()
+        tracks.get(cell)?.cancel("width")
+        for (let [, el] of entries) tracks.get(el)?.cancel("opacity")
     }
 
     let clearMotionHints = (): void => {
@@ -308,7 +309,7 @@ export function createCrossfade<T extends Readonly<Record<string, HTMLElement>>>
             run.resolve(false)
             run = null
         }
-        for (let track of tracks.values()) track.destroy()
+        cancelTracks()
         tracks.clear()
         clearStyles(cell, CELL_KEYS)
         for (let [, el] of entries) {
