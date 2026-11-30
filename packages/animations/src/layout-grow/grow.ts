@@ -1,4 +1,5 @@
 import type { HeavyAnimationLock } from "../core/heavy-lock"
+import { defaultLevel } from "../core/level"
 import { createLayoutSizeTween } from "../core/layout-size"
 import { MOTION_SETTLE_MS } from "../core/motion-timing"
 import { createPlayback } from "../core/playback"
@@ -28,7 +29,7 @@ export function createLayoutGrow(opts: {
     let el = opts.el
     let axis: LayoutGrowAxis = opts.axis ?? "block"
     let shouldObserve = opts.observe ?? true
-    let isEnabled = opts.isEnabled ?? ((): boolean => true)
+    let isEnabled = opts.isEnabled ?? ((): boolean => defaultLevel() === "high")
     let durationMs = opts.durationMs ?? LAYOUT_GROW_MS
     let onDelta = opts.onDelta
     let sizeProp: "height" | "width" = axis === "inline" ? "width" : "height"

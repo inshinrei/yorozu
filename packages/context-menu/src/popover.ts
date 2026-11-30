@@ -1,10 +1,4 @@
-import {
-    createPopover,
-    defaultAnimationLevel,
-    prefersReducedMotion,
-    type AnimationLevel,
-    type Popover,
-} from "@yorozu/animations"
+import { createPopover, defaultLevel, type AnimationLevel, type Popover } from "@yorozu/animations"
 
 export const MENU_POPOVER_OPEN_MS: number = 150
 export const MENU_POPOVER_CLOSE_MS: number = 200
@@ -20,7 +14,7 @@ export type MenuPopoverOpts = {
 export function createMenuPopover(opts?: MenuPopoverOpts): Popover {
     let inner = createPopover({
         scale: opts?.scale ?? MENU_POPOVER_SCALE,
-        level: opts?.level ?? ((): AnimationLevel => defaultAnimationLevel(prefersReducedMotion())),
+        level: opts?.level ?? defaultLevel,
     })
     return {
         playOpen: (el, options) =>

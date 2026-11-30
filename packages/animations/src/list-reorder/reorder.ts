@@ -1,3 +1,4 @@
+import { defaultLevel } from "../core/level"
 import { MOTION_EASE_OUT, MOTION_SETTLE_MS } from "../core/motion-timing"
 import { animateElement } from "../core/playback"
 import type { AttachHandle, Key } from "../core/types"
@@ -32,7 +33,7 @@ export function createListReorder<T>(options: {
     let durationMs = options.durationMs ?? LIST_REORDER_MS
     let easing = options.easing ?? LIST_REORDER_EASING
     let isEnabled = options.isEnabled ?? ((): boolean => true)
-    let isReduced = options.isReduced ?? ((): boolean => false)
+    let isReduced = options.isReduced ?? ((): boolean => defaultLevel() !== "high")
     let isSuppressed = options.isSuppressed ?? ((): boolean => false)
     let getFromTranslateY = options.getFromTranslateY
 

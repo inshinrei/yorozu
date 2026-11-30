@@ -1,3 +1,4 @@
+import { defaultLevel } from "../core/level"
 import { MOTION_SETTLE_MS } from "../core/motion-timing"
 import { lerp, tween } from "../core/tween"
 import type { Playback } from "../core/types"
@@ -51,6 +52,9 @@ export function createOffsetDrag(config: OffsetDragConfig): OffsetDrag {
     let mapOffset =
         config.mapOffset ??
         ((raw: { x: number; y: number; axis: DragAxis }) => projectDragOffset(raw.axis, raw.x, raw.y))
+
+    let reducedMotion = (): boolean =>
+        config.prefersReducedMotion ? config.prefersReducedMotion() : defaultLevel() !== "high"
 
     let offsetX = 0
     let offsetY = 0
@@ -111,7 +115,7 @@ export function createOffsetDrag(config: OffsetDragConfig): OffsetDrag {
         let fromX = offsetX
         let fromY = offsetY
         if (x === 0 && y === 0) axis = "none"
-        let duration = durationMs ?? (config.prefersReducedMotion?.() ? 0 : MOTION_SETTLE_MS)
+        let duration = durationMs ?? (reducedMotion() ? 0 : MOTION_SETTLE_MS)
         if (duration <= 0 || (fromX === x && fromY === y)) {
             offsetX = x
             offsetY = y
@@ -156,7 +160,7 @@ export function createOffsetDrag(config: OffsetDragConfig): OffsetDrag {
         notify()
         config.onRelease?.(snap)
         if (destroyed || hostHandledRelease) return
-        settleTo(0, 0, config.prefersReducedMotion?.() ? 0 : MOTION_SETTLE_MS)
+        settleTo(0, 0, reducedMotion() ? 0 : MOTION_SETTLE_MS)
     }
 
     let wheel = createWheelSession({

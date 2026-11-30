@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { createFakeAnimate, type FakeAnimate } from "../_test/fake-animate"
+import { stubPrefersReducedMotion } from "../_test/reduced-motion"
 import type { Key } from "../core/types"
 import { createListReorder, LIST_REORDER_EASING, LIST_REORDER_EPSILON_PX, LIST_REORDER_MS } from "./reorder"
 
@@ -20,6 +21,10 @@ let animate = createFakeAnimate()
 describe("createListReorder", () => {
     beforeEach(() => {
         animate = createFakeAnimate()
+    })
+
+    afterEach(() => {
+        vi.unstubAllGlobals()
     })
 
     it("exports default timing constants", () => {
@@ -593,5 +598,50 @@ describe("createListReorder", () => {
             expect(cancel).toHaveBeenCalled()
             expect(animate.mock.calls.some((call) => isOverlayFrames(call[0], 80))).toBe(true)
         })
+    })
+
+    it("snaps a move when the OS prefers reduced motion", () => {
+        type Item = { id: string }
+        let restore = stubPrefersReducedMotion()
+        let reorder: ReturnType<typeof createListReorder<Item>> | undefined
+        try {
+            let elA = createFakeEl()
+            let elB = createFakeEl()
+            reorder = createListReorder<Item>({
+                getItemHeight: () => 48,
+                getKey: (item) => item.id,
+            })
+            reorder.register(elA as unknown as HTMLElement, "a")
+            reorder.register(elB as unknown as HTMLElement, "b")
+            reorder.sync([{ id: "a" }, { id: "b" }])
+            reorder.sync([{ id: "b" }, { id: "a" }])
+            expect(animate).not.toHaveBeenCalled()
+        } finally {
+            reorder?.destroy()
+            restore()
+        }
+    })
+
+    it("isReduced false still animates when the OS prefers reduced motion", () => {
+        type Item = { id: string }
+        let restore = stubPrefersReducedMotion()
+        let reorder: ReturnType<typeof createListReorder<Item>> | undefined
+        try {
+            let elA = createFakeEl()
+            let elB = createFakeEl()
+            reorder = createListReorder<Item>({
+                getItemHeight: () => 48,
+                getKey: (item) => item.id,
+                isReduced: () => false,
+            })
+            reorder.register(elA as unknown as HTMLElement, "a")
+            reorder.register(elB as unknown as HTMLElement, "b")
+            reorder.sync([{ id: "a" }, { id: "b" }])
+            reorder.sync([{ id: "b" }, { id: "a" }])
+            expect(animate).toHaveBeenCalled()
+        } finally {
+            reorder?.destroy()
+            restore()
+        }
     })
 })

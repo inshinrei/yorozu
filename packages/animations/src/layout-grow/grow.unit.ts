@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { stubPrefersReducedMotion } from "../_test/reduced-motion"
 import { flushDomSchedule } from "../core/dom-schedule"
 import { createHeavyAnimationLock } from "../core/heavy-lock"
 import { MOTION_SETTLE_MS } from "../core/motion-timing"
@@ -126,6 +127,37 @@ describe("createLayoutGrow", () => {
         fireResize()
         expect(fixture.style.height).toBe("")
         grow.destroy()
+    })
+
+    it("play snaps when the OS prefers reduced motion", () => {
+        let restore = stubPrefersReducedMotion()
+        try {
+            let { fixture, el } = createFixture(40)
+            let lock = createHeavyAnimationLock({ timeoutMs: 0 })
+            let grow = createLayoutGrow({ el, lock, observe: false })
+            grow.play(80)
+            flushDomSchedule()
+            expect(lock.isHeld()).toBe(false)
+            expect(fixture.style.height).toBe("")
+            grow.destroy()
+        } finally {
+            restore()
+        }
+    })
+
+    it("isEnabled true still tweens when the OS prefers reduced motion", () => {
+        let restore = stubPrefersReducedMotion()
+        try {
+            let { el } = createFixture(40)
+            let lock = createHeavyAnimationLock({ timeoutMs: 0 })
+            let grow = createLayoutGrow({ el, lock, observe: false, isEnabled: () => true })
+            grow.play(80)
+            flushDomSchedule()
+            expect(lock.isHeld()).toBe(true)
+            grow.destroy()
+        } finally {
+            restore()
+        }
     })
 
     it("isEnabled false snaps last without lock", () => {

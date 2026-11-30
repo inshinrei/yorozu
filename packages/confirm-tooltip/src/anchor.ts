@@ -23,7 +23,7 @@ export function bindConfirmPointer(target?: EventTarget): () => void {
 }
 
 export function resolveConfirmAnchor(input?: ConfirmAnchor | Event | null): ConfirmAnchor {
-    if (input instanceof MouseEvent) {
+    if (input instanceof MouseEvent && input.detail > 0) {
         return { x: input.clientX, y: input.clientY }
     }
     if (input instanceof Event) {

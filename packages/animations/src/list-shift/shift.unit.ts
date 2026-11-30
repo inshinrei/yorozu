@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { createFakeAnimate } from "../_test/fake-animate"
+import { stubPrefersReducedMotion } from "../_test/reduced-motion"
 import { createHeavyAnimationLock } from "../core/heavy-lock"
 import { MOTION_SETTLE_MS, MOTION_SPRING_EASE } from "../core/motion-timing"
 import { createListShift, LIST_SHIFT_EASING, LIST_SHIFT_EPSILON_PX, LIST_SHIFT_MS } from "./shift"
@@ -205,6 +206,38 @@ describe("createListShift", () => {
         shift.play()
         expect(a.animate).not.toHaveBeenCalled()
         shift.destroy()
+    })
+
+    it("play snaps when the OS prefers reduced motion", () => {
+        let restore = stubPrefersReducedMotion()
+        try {
+            let a = createFakeEl(0)
+            let shift = createListShift({ root })
+            shift.register(a as unknown as HTMLElement, "a")
+            shift.snapshot()
+            a.top = -40
+            shift.play()
+            expect(a.animate).not.toHaveBeenCalled()
+            shift.destroy()
+        } finally {
+            restore()
+        }
+    })
+
+    it("isEnabled true still animates when the OS prefers reduced motion", () => {
+        let restore = stubPrefersReducedMotion()
+        try {
+            let a = createFakeEl(0)
+            let shift = createListShift({ root, isEnabled: () => true })
+            shift.register(a as unknown as HTMLElement, "a")
+            shift.snapshot()
+            a.top = -40
+            shift.play()
+            expect(a.animate).toHaveBeenCalled()
+            shift.destroy()
+        } finally {
+            restore()
+        }
     })
 
     it("isEnabled false rebases without WAAPI", () => {

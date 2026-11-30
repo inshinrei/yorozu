@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { stubPrefersReducedMotion } from "../../animations/src/_test/reduced-motion"
 import {
     MENU_POINTER_NUDGE_PX,
     MENU_POPOVER_CLOSE_MS,
@@ -31,22 +32,23 @@ async function flush(): Promise<void> {
     await Promise.resolve()
 }
 
+function createAnimate() {
+    return vi.fn((_frames: Keyframe[], _options?: KeyframeAnimationOptions) => ({
+        finished: Promise.resolve(),
+        cancel: vi.fn(),
+    }))
+}
+
 describe("createConfirmTooltipSession", () => {
     let el: HTMLElement
     let size: { width: number; height: number }
     let session: ConfirmTooltipSession | undefined
-    let animate = vi.fn(() => ({
-        finished: Promise.resolve(),
-        cancel: vi.fn(),
-    }))
+    let animate = createAnimate()
     let onClose = vi.fn()
 
     beforeEach(() => {
         onClose = vi.fn()
-        animate = vi.fn(() => ({
-            finished: Promise.resolve(),
-            cancel: vi.fn(),
-        }))
+        animate = createAnimate()
         HTMLElement.prototype.animate = animate as unknown as typeof HTMLElement.prototype.animate
 
         Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 2000 })
@@ -175,6 +177,57 @@ describe("createConfirmTooltipSession", () => {
         expect(pushSpy).toHaveBeenCalledWith({ hostConfirm: 1 }, "")
     })
 
+    it("level low skips motion when getDurationMs is positive", () => {
+        session = createConfirmTooltipSession({
+            onClose,
+            level: () => "low",
+            getDurationMs: () => 400,
+        })
+        session.attach(el)
+        session.place({ x: 400, y: 100 })
+        expect(animate).not.toHaveBeenCalled()
+    })
+
+    it("level high runs the scale tween while the OS prefers reduced motion", () => {
+        let restore = stubPrefersReducedMotion()
+        try {
+            session = createConfirmTooltipSession({
+                onClose,
+                level: () => "high",
+                getDurationMs: () => 80,
+            })
+            session.attach(el)
+            session.place({ x: 400, y: 100 })
+            let transform = animate.mock.calls.find((call) => {
+                let frame = call[0]?.[0] as Record<string, string> | undefined
+                return frame != null && "transform" in frame
+            })
+            expect(transform?.[1]).toMatchObject({ duration: 80 })
+        } finally {
+            restore()
+        }
+    })
+
+    it("level med uses getDurationMs for opacity and skips scale", () => {
+        session = createConfirmTooltipSession({
+            onClose,
+            level: () => "med",
+            getDurationMs: () => 80,
+        })
+        session.attach(el)
+        session.place({ x: 400, y: 100 })
+        let transform = animate.mock.calls.find((call) => {
+            let frame = call[0]?.[0] as Record<string, string> | undefined
+            return frame != null && "transform" in frame
+        })
+        let opacity = animate.mock.calls.find((call) => {
+            let frame = call[0]?.[0] as Record<string, string> | undefined
+            return frame != null && "opacity" in frame
+        })
+        expect(transform).toBeUndefined()
+        expect(opacity?.[1]).toMatchObject({ duration: 80 })
+    })
+
     it("getDurationMs 0 skips animate on open", () => {
         session = createConfirmTooltipSession({ onClose, getDurationMs: () => 0 })
         session.attach(el)
@@ -239,6 +292,39 @@ describe("createConfirmTooltipSession", () => {
         session = createConfirmTooltipSession({ onClose, historyState: { hostConfirm: 1 } })
         session.attach(el)
         expect(history.pushState).toHaveBeenCalledWith({ hostConfirm: 1 }, "")
+    })
+
+    it("Escape closes the confirm before a document bubble listener", async () => {
+        let bubbleClosed = false
+        let bubble = (event: KeyboardEvent): void => {
+            if (event.key !== "Escape" || event.defaultPrevented) return
+            bubbleClosed = true
+        }
+        document.addEventListener("keydown", bubble)
+        session = createConfirmTooltipSession({ onClose, listenEsc: true, getDurationMs: () => 0 })
+        session.attach(el)
+        session.place({ x: 400, y: 100 })
+        let event = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })
+        document.dispatchEvent(event)
+        await flush()
+        document.removeEventListener("keydown", bubble)
+        expect(onClose).toHaveBeenCalledTimes(1)
+        expect(bubbleClosed).toBe(false)
+        expect(event.defaultPrevented).toBe(true)
+    })
+
+    it("ignores composing and already-prevented Escape", async () => {
+        session = createConfirmTooltipSession({ onClose, listenEsc: true, getDurationMs: () => 0 })
+        session.attach(el)
+        session.place({ x: 400, y: 100 })
+        document.dispatchEvent(
+            new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true, isComposing: true }),
+        )
+        let prevented = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })
+        prevented.preventDefault()
+        document.dispatchEvent(prevented)
+        await flush()
+        expect(onClose).not.toHaveBeenCalled()
     })
 
     it("canClose false ignores Escape when listenEsc is true", async () => {
