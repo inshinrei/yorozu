@@ -37,6 +37,7 @@ export type CrossfadeOptions<T extends Readonly<Record<string, HTMLElement>>> = 
     width?: boolean
     durationMs?: number
     widthMs?: number
+    widthDelayMs?: number
     staggerMs?: number
     reducedMs?: number
     level?: () => AnimationLevel
@@ -72,17 +73,14 @@ function readOpacity(el: HTMLElement): number {
 }
 
 function readPx(el: HTMLElement): number {
-    let raw = getComputedStyle(el).width
-    let value = Number.parseFloat(raw)
-    if (Number.isFinite(value)) return value
-    return el.offsetWidth
+    return el.getBoundingClientRect().width
 }
 
 function naturalInline(el: HTMLElement): number {
     let previous = el.style.width
     el.style.width = "max-content"
     try {
-        return el.offsetWidth
+        return readPx(el)
     } finally {
         el.style.width = previous
     }
@@ -118,6 +116,7 @@ export function createCrossfade<T extends Readonly<Record<string, HTMLElement>>>
     let widthEnabled = opts.width ?? true
     let inMs = opts.durationMs ?? CROSSFADE_IN_MS
     let widthMs = opts.widthMs ?? CROSSFADE_WIDTH_MS
+    let widthDelayMs = opts.widthDelayMs ?? 0
     let staggerMs = opts.staggerMs ?? CROSSFADE_STAGGER_MS
     let reducedMs = opts.reducedMs ?? CROSSFADE_REDUCED_MS
     let getLevel = opts.level ?? defaultLevel
@@ -270,6 +269,7 @@ export function createCrossfade<T extends Readonly<Record<string, HTMLElement>>>
             pending.push(
                 trackOf(cell).to("width", px(targetWidth), {
                     durationMs: widthMs,
+                    delayMs: widthDelayMs,
                     easing: CROSSFADE_WIDTH_EASING,
                     from: px(fromWidth),
                 }),

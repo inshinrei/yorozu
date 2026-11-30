@@ -13,7 +13,7 @@ type AnimCall = {
 
 let calls: AnimCall[]
 let widths: WeakMap<HTMLElement, number>
-let computed: WeakMap<HTMLElement, { opacity?: string; width?: string }>
+let computed: WeakMap<HTMLElement, { opacity?: string }>
 let hold: boolean
 let originalAnimate: typeof HTMLElement.prototype.animate
 
@@ -23,9 +23,10 @@ function setWidth(el: HTMLElement, width: number): void {
         configurable: true,
         get: () => widths.get(el) ?? 0,
     })
+    el.getBoundingClientRect = () => ({ width: widths.get(el) ?? 0 }) as DOMRect
 }
 
-function setComputed(el: HTMLElement, values: { opacity?: string; width?: string }): void {
+function setComputed(el: HTMLElement, values: { opacity?: string }): void {
     computed.set(el, { ...computed.get(el), ...values })
 }
 
@@ -33,7 +34,12 @@ function callsFor(el: HTMLElement, prop: string): AnimCall[] {
     return calls.filter((call) => call.el === el && prop in (call.frames[0] ?? {}))
 }
 
-function mount(extra?: { level?: () => "low" | "med" | "high"; width?: boolean; active?: "chats" | "archive" }): {
+function mount(extra?: {
+    level?: () => "low" | "med" | "high"
+    width?: boolean
+    widthDelayMs?: number
+    active?: "chats" | "archive"
+}): {
     cell: HTMLElement
     chats: HTMLElement
     archive: HTMLElement
@@ -55,6 +61,7 @@ function mount(extra?: { level?: () => "low" | "med" | "high"; width?: boolean; 
         active: extra?.active ?? "chats",
         level: extra?.level,
         width: extra?.width,
+        widthDelayMs: extra?.widthDelayMs,
     })
     return { cell, chats, archive, titles }
 }
@@ -80,8 +87,7 @@ describe("createCrossfade", () => {
             let el = node as HTMLElement
             let over = computed.get(el)
             let opacity = over?.opacity ?? (el.style.opacity === "" ? "1" : el.style.opacity)
-            let width = over?.width ?? (el.style.width === "" ? `${el.offsetWidth}px` : el.style.width)
-            return { opacity, width } as CSSStyleDeclaration
+            return { opacity } as CSSStyleDeclaration
         })
     })
 
@@ -152,7 +158,7 @@ describe("createCrossfade", () => {
         expect(incoming[0]!.opts).toMatchObject({ duration: 180, delay: 40, easing: MOTION_EASE })
         expect(width).toHaveLength(1)
         expect(width[0]!.frames).toEqual([{ width: "48px" }, { width: "72px" }])
-        expect(width[0]!.opts).toMatchObject({ duration: 220, easing: MOTION_SPRING_EASE })
+        expect(width[0]!.opts).toMatchObject({ duration: 220, easing: MOTION_SPRING_EASE, delay: 0 })
 
         expect(await playback.done).toBe(true)
         expect(cell.style.width).toBe("")
@@ -182,6 +188,38 @@ describe("createCrossfade", () => {
         expect(await done.done).toBe(true)
     })
 
+    it("high widthDelayMs delays only the width spring", () => {
+        let { cell, chats, archive, titles } = mount({ widthDelayMs: 40 })
+        titles.show("archive")
+        expect(callsFor(chats, "opacity")[0]!.opts).toMatchObject({ duration: 100, delay: 0 })
+        expect(callsFor(archive, "opacity")[0]!.opts).toMatchObject({ duration: 180, delay: 40 })
+        let width = callsFor(cell, "width")
+        expect(width).toHaveLength(1)
+        expect(width[0]!.frames).toEqual([{ width: "48px" }, { width: "72px" }])
+        expect(width[0]!.opts).toMatchObject({ duration: 220, easing: MOTION_SPRING_EASE, delay: 40 })
+    })
+
+    it("med ignores widthDelayMs and snaps the width", () => {
+        let { cell, chats, archive, titles } = mount({ level: () => "med", widthDelayMs: 40 })
+        cell.style.width = "48px"
+        titles.show("archive")
+        expect(callsFor(cell, "width")).toHaveLength(0)
+        expect(cell.style.width).toBe("")
+        expect(callsFor(chats, "opacity")[0]!.opts).toMatchObject({ duration: 120, delay: 0, easing: "linear" })
+        expect(callsFor(archive, "opacity")[0]!.opts).toMatchObject({ duration: 120, delay: 0, easing: "linear" })
+    })
+
+    it("low ignores widthDelayMs and swaps instantly", async () => {
+        let { cell, chats, archive, titles } = mount({ level: () => "low", widthDelayMs: 40 })
+        cell.style.width = "48px"
+        let done = titles.show("archive")
+        expect(calls).toHaveLength(0)
+        expect(archive.style.opacity).toBe("1")
+        expect(chats.style.opacity).toBe("0")
+        expect(cell.style.width).toBe("")
+        expect(await done.done).toBe(true)
+    })
+
     it("omitted level follows setLevelSource on each show", () => {
         let { cell, chats, archive, titles } = mount()
         setLevelSource(() => "low")
@@ -202,7 +240,7 @@ describe("createCrossfade", () => {
         let toArchive = titles.show("archive")
         setComputed(chats, { opacity: "0.4" })
         setComputed(archive, { opacity: "0.55" })
-        setComputed(cell, { width: "52px" })
+        setWidth(cell, 52)
         let back = titles.show("chats")
         expect(await toArchive.done).toBe(false)
 
@@ -214,6 +252,19 @@ describe("createCrossfade", () => {
         expect(archiveFade.frames).toEqual([{ opacity: "0.55" }, { opacity: "0" }])
         expect(width.frames).toEqual([{ width: "52px" }, { width: "48px" }])
         expect(back).not.toBe(toArchive)
+    })
+
+    it("show during widthDelayMs starts from the cell's border width, not the inline target", () => {
+        hold = true
+        let { cell, titles } = mount({ widthDelayMs: 40 })
+        titles.show("archive")
+        expect(cell.style.width).toBe("72px")
+        titles.show("chats")
+        let width = callsFor(cell, "width")
+        expect(width).toHaveLength(1)
+        expect(width[0]!.frames).toEqual([{ width: "48px" }, { width: "72px" }])
+        expect(width[0]!.opts.delay).toBe(40)
+        expect(cell.style.width).toBe("")
     })
 
     it("show(current) while that show is running returns the same playback", () => {
@@ -228,12 +279,19 @@ describe("createCrossfade", () => {
 
     it("tweens the cell to the incoming item's max-content width", () => {
         let { cell, archive, titles } = mount()
-        Object.defineProperty(archive, "offsetWidth", {
-            configurable: true,
-            get: () => (archive.style.width === "max-content" ? 90 : 10),
-        })
+        archive.getBoundingClientRect = () => ({ width: archive.style.width === "max-content" ? 90 : 10 }) as DOMRect
         titles.show("archive")
         expect(callsFor(cell, "width")[0]!.frames).toEqual([{ width: "48px" }, { width: "90px" }])
+    })
+
+    it("springs between fractional border widths, not rounded offsetWidth", () => {
+        let { cell, archive, titles } = mount()
+        setWidth(cell, 56.98)
+        setWidth(archive, 72.28)
+        Object.defineProperty(cell, "offsetWidth", { configurable: true, get: () => 57 })
+        Object.defineProperty(archive, "offsetWidth", { configurable: true, get: () => 72 })
+        titles.show("archive")
+        expect(callsFor(cell, "width")[0]!.frames).toEqual([{ width: "56.98px" }, { width: "72.28px" }])
     })
 
     it("width false keeps the opacity crossfade and skips the width tween", () => {
