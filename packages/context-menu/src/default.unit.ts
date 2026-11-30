@@ -75,7 +75,8 @@ describe("default compact menu styles", () => {
                 m[1].includes('[role="menuitem"]:focus-visible') &&
                 m[1].includes('[role="menuitemcheckbox"]:focus-visible') &&
                 m[2].includes("background: var(--yorozu-menu-item-focus);") &&
-                m[2].includes("color: var(--yorozu-menu-item-focus-color);"),
+                m[2].includes("color: var(--yorozu-menu-item-focus-color);") &&
+                m[2].includes("outline: var(--yorozu-menu-item-focus-outline, none);"),
         )
         expect(focusRule).toBeDefined()
         expect(css).not.toMatch(/:focus(?!-visible)/)

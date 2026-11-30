@@ -32,6 +32,7 @@ let tokenNames = [
     "--yorozu-confirm-danger-color",
     "--yorozu-confirm-danger-focus-bg",
     "--yorozu-confirm-danger-focus-color",
+    "--yorozu-confirm-danger-focus-outline",
     "--yorozu-confirm-danger-radius",
     "--yorozu-confirm-danger-padding",
     "--yorozu-confirm-danger-size",
@@ -49,8 +50,11 @@ describe("default iOS liquid-glass confirm styles", () => {
         expect(css).toContain("--yorozu-confirm-blur: 20px")
         expect(css).toContain("--yorozu-confirm-saturate: 180%")
         expect(css).toContain("--yorozu-confirm-danger-bg: #ff3b30")
-        expect(css).toContain("--yorozu-confirm-danger-focus-bg: var(--yorozu-confirm-danger-bg)")
+        expect(css).toContain(
+            "--yorozu-confirm-danger-focus-bg: color-mix(in srgb, var(--yorozu-confirm-danger-bg) 80%, black)",
+        )
         expect(css).toContain("--yorozu-confirm-danger-focus-color: var(--yorozu-confirm-danger-color)")
+        expect(css).toContain("--yorozu-confirm-danger-focus-outline: none")
         expect(css).toContain("--yorozu-confirm-bg: rgba(255, 255, 255, 0.72)")
         expect(css).toContain("prefers-color-scheme: dark")
     })
@@ -81,8 +85,9 @@ describe("default iOS liquid-glass confirm styles", () => {
         let focus = css.match(/\[data-yorozu-confirm-danger\]:focus-visible\s*\{[^}]*\}/)?.[0] ?? ""
         expect(focus).toContain("background: var(--yorozu-confirm-danger-focus-bg, var(--yorozu-confirm-danger-bg))")
         expect(focus).toContain("color: var(--yorozu-confirm-danger-focus-color, var(--yorozu-confirm-danger-color))")
+        expect(focus).toContain("outline: var(--yorozu-confirm-danger-focus-outline, none)")
         expect(focus).not.toContain("transition")
-        expect(focus).not.toContain("outline")
+        expect(focus).not.toContain("outline: auto")
         expect(focus).not.toContain("animation")
 
         let reduced =
@@ -91,6 +96,7 @@ describe("default iOS liquid-glass confirm styles", () => {
                 .find((block) => block.includes("[data-yorozu-confirm-danger]:focus-visible")) ?? ""
         expect(reduced).toContain("background: var(--yorozu-confirm-danger-focus-bg, var(--yorozu-confirm-danger-bg))")
         expect(reduced).toContain("color: var(--yorozu-confirm-danger-focus-color, var(--yorozu-confirm-danger-color))")
+        expect(reduced).toContain("outline: var(--yorozu-confirm-danger-focus-outline, none)")
         expect(reduced).toContain("transition: none")
         expect(reduced).not.toContain("@keyframes")
 

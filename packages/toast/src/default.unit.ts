@@ -34,6 +34,7 @@ let tokenNames = [
     "--yorozu-toast-action-decoration",
     "--yorozu-toast-action-focus-bg",
     "--yorozu-toast-action-focus-color",
+    "--yorozu-toast-action-focus-outline",
     "--yorozu-toast-progress-size",
     "--yorozu-toast-progress",
     "--yorozu-toast-stack-offset",
@@ -54,8 +55,10 @@ describe("default iOS liquid-glass toast styles", () => {
         expect(css).toContain("--yorozu-toast-close-ms: 200ms")
         expect(css).toContain("--yorozu-toast-close-ease: cubic-bezier(0.25, 0.1, 0.25, 1)")
         expect(css).toContain("--yorozu-toast-action-decoration: underline")
-        expect(css).toContain("--yorozu-toast-action-focus-bg: transparent")
+        expect(css).toContain("--yorozu-toast-action-focus-bg: rgba(0, 0, 0, 0.08)")
         expect(css).toContain("--yorozu-toast-action-focus-color: initial")
+        expect(css).toContain("--yorozu-toast-action-focus-outline: none")
+        expect(css).toContain("--yorozu-toast-action-focus-bg: rgba(255, 255, 255, 0.12)")
         expect(css).toContain("--yorozu-toast-progress-size: 2px")
         expect(css).toContain("--yorozu-toast-progress: currentColor")
         expect(css).toContain("--yorozu-toast-stack-offset: 8px")
@@ -114,8 +117,9 @@ describe("default iOS liquid-glass toast styles", () => {
                 /\[data-yorozu-toast-action\]:focus-visible,\s*\[data-yorozu-toast-close\]:focus-visible\s*\{[^}]*\}/,
             )?.[0] ?? ""
         expect(focus).toContain("background: var(--yorozu-toast-action-focus-bg, transparent)")
+        expect(focus).toContain("outline: var(--yorozu-toast-action-focus-outline, none)")
         expect(focus).not.toContain("transition")
-        expect(focus).not.toContain("outline")
+        expect(focus).not.toContain("outline: auto")
         expect(focus).not.toContain("animation")
         expect(css).toContain("color: var(--yorozu-toast-action-focus-color, inherit)")
         expect(css).toContain(
@@ -128,6 +132,7 @@ describe("default iOS liquid-glass toast styles", () => {
                 .find((block) => block.includes("[data-yorozu-toast-action]:focus-visible")) ?? ""
         expect(reduced).toContain("[data-yorozu-toast-close]:focus-visible")
         expect(reduced).toContain("background: var(--yorozu-toast-action-focus-bg, transparent)")
+        expect(reduced).toContain("outline: var(--yorozu-toast-action-focus-outline, none)")
         expect(reduced).toContain("color: var(--yorozu-toast-action-focus-color, inherit)")
         expect(reduced).toContain("color: var(--yorozu-toast-action-focus-color, var(--yorozu-toast-close-color))")
         expect(reduced).toContain("transition: none")

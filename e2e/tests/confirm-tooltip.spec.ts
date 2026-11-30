@@ -27,6 +27,40 @@ test("C2 danger click hides", async ({ page }) => {
     await waitGone(page.locator("[data-yorozu-confirm]"))
 })
 
+test("danger keyboard focus outline is none in both motion modes", async ({ page }) => {
+    await openConfirm(page)
+    await page.keyboard.press("Tab")
+    let danger = page.locator("[data-yorozu-confirm-danger]")
+    await expect(danger).toBeFocused()
+    let read = (): Promise<{ style: string; width: string }> =>
+        danger.evaluate((el) => {
+            let style = getComputedStyle(el)
+            return { style: style.outlineStyle, width: style.outlineWidth }
+        })
+    await page.emulateMedia({ reducedMotion: "no-preference" })
+    let full = await read()
+    expect(full.style).toBe("none")
+    expect(full.width).toBe("0px")
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    let reduced = await read()
+    expect(reduced.style).toBe("none")
+    expect(reduced.width).toBe("0px")
+})
+
+test("forced colors outlines the focused danger button", async ({ page }) => {
+    await page.emulateMedia({ forcedColors: "active" })
+    await openConfirm(page)
+    await page.keyboard.press("Tab")
+    let danger = page.locator("[data-yorozu-confirm-danger]")
+    await expect(danger).toBeFocused()
+    let outline = await danger.evaluate((el) => {
+        let style = getComputedStyle(el)
+        return { style: style.outlineStyle, width: style.outlineWidth }
+    })
+    expect(outline.style).not.toBe("none")
+    expect(outline.width).not.toBe("0px")
+})
+
 test("C3 Tab to danger + Enter hides", async ({ page }) => {
     await openConfirm(page)
     await page.keyboard.press("Tab")

@@ -22,6 +22,47 @@ import {
 } from "../helpers/media"
 import { waitGone, waitMs } from "../helpers/wait"
 
+test("filmstrip thumb focus outline is none in both motion modes", async ({ page }) => {
+    await openFromThumb(page, "img-0")
+    let thumb = page.locator('[data-yorozu-media-thumb][data-index="1"]')
+    let read = async (): Promise<{ style: string; width: string }> => {
+        for (let i = 0; i < 12; i++) {
+            if (await thumb.evaluate((el) => el === document.activeElement)) break
+            await page.keyboard.press("Tab")
+        }
+        await expect(thumb).toBeFocused()
+        return thumb.evaluate((el) => {
+            let style = getComputedStyle(el)
+            return { style: style.outlineStyle, width: style.outlineWidth }
+        })
+    }
+    await page.emulateMedia({ reducedMotion: "no-preference" })
+    let full = await read()
+    expect(full.style).toBe("none")
+    expect(full.width).toBe("0px")
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    let reduced = await read()
+    expect(reduced.style).toBe("none")
+    expect(reduced.width).toBe("0px")
+})
+
+test("forced colors outlines the focused filmstrip thumb", async ({ page }) => {
+    await page.emulateMedia({ forcedColors: "active" })
+    await openFromThumb(page, "img-0")
+    let thumb = page.locator('[data-yorozu-media-thumb][data-index="1"]')
+    for (let i = 0; i < 12; i++) {
+        if (await thumb.evaluate((el) => el === document.activeElement)) break
+        await page.keyboard.press("Tab")
+    }
+    await expect(thumb).toBeFocused()
+    let outline = await thumb.evaluate((el) => {
+        let style = getComputedStyle(el)
+        return { style: style.outlineStyle, width: style.outlineWidth }
+    })
+    expect(outline.style).not.toBe("none")
+    expect(outline.width).not.toBe("0px")
+})
+
 test("V1 open from a thumb shows dialog phase open and active stage", async ({ page }) => {
     await openFromThumb(page, "img-0")
     await expect(viewer(page)).toHaveAttribute("role", "dialog")

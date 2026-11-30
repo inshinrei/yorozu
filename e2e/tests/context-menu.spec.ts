@@ -205,6 +205,26 @@ test("a disabled destructive item stays transparent with destructive tokens set"
     await expect(disabled).toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
 })
 
+test("keyboard focus outline is none in both motion modes", async ({ page }) => {
+    await openMenu(page)
+    await page.keyboard.press("ArrowDown")
+    let stay = page.locator("#item-stay")
+    await expect(stay).toBeFocused()
+    let read = (): Promise<{ style: string; width: string }> =>
+        stay.evaluate((el) => {
+            let style = getComputedStyle(el)
+            return { style: style.outlineStyle, width: style.outlineWidth }
+        })
+    await page.emulateMedia({ reducedMotion: "no-preference" })
+    let full = await read()
+    expect(full.style).toBe("none")
+    expect(full.width).toBe("0px")
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    let reduced = await read()
+    expect(reduced.style).toBe("none")
+    expect(reduced.width).toBe("0px")
+})
+
 test("forced colors outlines the keyboard-focused item", async ({ page }) => {
     await page.emulateMedia({ forcedColors: "active" })
     await openMenu(page)
