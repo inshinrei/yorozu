@@ -13,6 +13,7 @@ describe("mapChangedFilesToE2eProjects", () => {
         expect(mapChangedFilesToE2eProjects(["packages/context-menu/src/session.ts"])).toEqual([
             "confirm-tooltip",
             "context-menu",
+            "island",
         ])
         expect(mapChangedFilesToE2eProjects(["packages/virtual-list/src/list.ts"])).toEqual([
             "media-viewer",
@@ -22,6 +23,9 @@ describe("mapChangedFilesToE2eProjects", () => {
         expect(mapChangedFilesToE2eProjects(["packages/media-viewer/src/attach.ts"])).toEqual(["media-viewer"])
         expect(mapChangedFilesToE2eProjects(["packages/island/src/session.ts"])).toEqual(["island"])
         expect(mapChangedFilesToE2eProjects(["packages/animations/src/overscroll-bounce/session.ts"])).toEqual([
+            "confirm-tooltip",
+            "context-menu",
+            "island",
             "media-viewer",
             "virtual-list",
         ])
