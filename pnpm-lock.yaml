@@ -288,9 +288,6 @@ importers:
       '@yorozu/animations':
         specifier: workspace:^
         version: link:../animations
-      '@yorozu/context-menu':
-        specifier: workspace:^
-        version: link:../context-menu
 
   packages/utils: {}
 

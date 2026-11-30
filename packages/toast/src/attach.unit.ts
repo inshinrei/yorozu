@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { MENU_POPOVER_CLOSE_MS, MENU_POPOVER_OPEN_MS, MENU_POPOVER_SCALE } from "@yorozu/context-menu"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { attachToastRoot } from "./attach"
 import {
@@ -24,6 +23,13 @@ describe("attachToastRoot", () => {
     let root: HTMLElement
     let stop: (() => void) | undefined
     let animate: ReturnType<typeof vi.fn>
+
+    function stubOsReducedMotion(reduced: boolean): void {
+        vi.stubGlobal("matchMedia", (query: string) => ({
+            matches: reduced && query === "(prefers-reduced-motion: reduce)",
+            media: query,
+        }))
+    }
 
     function tweenFor(prop: string): { frames: Frame[]; opts: KeyframeAnimationOptions } | undefined {
         let call = animate.mock.calls.find((entry) => {
@@ -157,10 +163,10 @@ describe("attachToastRoot", () => {
         expect(root.getAttribute("data-placement")).toBe("top-center")
     })
 
-    it("plays menu popover open on show and close on dismiss", async () => {
-        expect(TOAST_ENTER_MS).toBe(MENU_POPOVER_OPEN_MS)
-        expect(TOAST_EXIT_MS).toBe(MENU_POPOVER_CLOSE_MS)
-        expect(TOAST_SCALE).toBe(MENU_POPOVER_SCALE)
+    it("plays scale and fade on show and close on dismiss", async () => {
+        expect(TOAST_ENTER_MS).toBe(150)
+        expect(TOAST_EXIT_MS).toBe(200)
+        expect(TOAST_SCALE).toBe(0.85)
         session.show("Hello")
         let item = root.querySelector("[data-yorozu-toast]") as HTMLElement
         expect(animate).toHaveBeenCalled()
@@ -247,6 +253,49 @@ describe("attachToastRoot", () => {
         expect(tweenFor("opacity")!.frames).toEqual([{ opacity: "0" }, { opacity: "1" }])
         expect(tweenFor("opacity")!.opts).toMatchObject({ duration: 150 })
         expect(tweenFor("transform")).toBeUndefined()
+    })
+
+    it("prefersReducedMotion false uses full motion when the OS prefers reduced motion", () => {
+        stubOsReducedMotion(true)
+        try {
+            stop!()
+            stop = attachToastRoot(session, root, { prefersReducedMotion: () => false })
+            animate.mockClear()
+            session.show("x")
+            expect(tweenFor("transform")!.frames).toEqual([{ transform: "scale(0.85)" }, { transform: "scale(1)" }])
+            expect(tweenFor("opacity")!.frames).toEqual([{ opacity: "0" }, { opacity: "1" }])
+            expect(tweenFor("opacity")!.opts).toMatchObject({ duration: TOAST_ENTER_MS })
+        } finally {
+            vi.unstubAllGlobals()
+        }
+    })
+
+    it("level wins when prefersReducedMotion is also set", () => {
+        stop!()
+        stop = attachToastRoot(session, root, {
+            level: () => "med",
+            prefersReducedMotion: () => false,
+        })
+        animate.mockClear()
+        session.show("x")
+        expect(tweenFor("opacity")!.frames).toEqual([{ opacity: "0" }, { opacity: "1" }])
+        expect(tweenFor("opacity")!.opts).toMatchObject({ duration: 150 })
+        expect(tweenFor("transform")).toBeUndefined()
+    })
+
+    it("omitted motion options follow OS reduced motion", () => {
+        stubOsReducedMotion(true)
+        try {
+            stop!()
+            stop = attachToastRoot(session, root)
+            animate.mockClear()
+            session.show("x")
+            expect(tweenFor("opacity")!.frames).toEqual([{ opacity: "0" }, { opacity: "1" }])
+            expect(tweenFor("opacity")!.opts).toMatchObject({ duration: 150 })
+            expect(tweenFor("transform")).toBeUndefined()
+        } finally {
+            vi.unstubAllGlobals()
+        }
     })
 
     it("level low is instant", () => {

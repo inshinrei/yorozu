@@ -2,9 +2,8 @@ import {
     createFade,
     createPopover,
     createStackLayer,
-    defaultAnimationLevel,
+    defaultLevel,
     FADE_MS,
-    prefersReducedMotion,
     STACK_LAYER_MS,
     type AnimationLevel,
     type Fade,
@@ -65,8 +64,9 @@ function stackAxis(placement: ToastPlacement): StackAxis {
 
 function currentLevel(opts: AttachToastRootOpts | undefined): AnimationLevel {
     if (opts?.level) return opts.level()
-    if (opts?.prefersReducedMotion?.()) return "med"
-    return defaultAnimationLevel(prefersReducedMotion())
+    let reduced = opts?.prefersReducedMotion
+    if (reduced) return reduced() ? "med" : "high"
+    return defaultLevel()
 }
 
 function motionMs(opts: AttachToastRootOpts | undefined, fallback: number): number {
