@@ -567,8 +567,8 @@ function zoomStatesNearlyEqual(a: MediaZoomState, b: MediaZoomState, epsilon: nu
 
 - `createMediaViewer` options are all optional. `prefersReducedMotion` omitted means `reducedMotion()` is false. `swipeParallax` defaults on (`!== false`). `open` index defaults to 0. `ghost` on open is on when an `origin` is set, unless `ghost: false`. Filmstrip defaults on when there are at least two items. Item sizes default to `DEFAULT_FILMSTRIP_ITEM_SIZE_PX` (44) and current 44 until `filmstrip` is an object. `decodeBudget` fills missing fields from `DEFAULT_DECODE_BUDGET_ACTIVE` (1), `DEFAULT_DECODE_BUDGET_PEEK` (2), `DEFAULT_DECODE_BUDGET_THUMB` (4).
 - `MEDIA_OPEN_MS` 150, `MEDIA_CLOSE_MS` 100, `MEDIA_CHROME_MS` 150, `MEDIA_CHROME_CLOSE_MS` 100, `MEDIA_SWITCH_MS` 320.
-- `swipeSettleDurationMs(kind, reduced)` returns `MOTION_NAV_MS` (350) for `"nav"` and `MOTION_SETTLE_MS` (250) for `"bounce"`. The `reduced` argument does not change the result.
-- `attachMediaViewer(viewer, opts)` paints into `opts.root`. It uses `viewer.reducedMotion()` for ghost, zoom, and pane kind.
+- `swipeSettleDurationMs(kind, reduced)` returns 0 when `reduced` is true. Otherwise it returns `MOTION_NAV_MS` (350) for `"nav"` and `MOTION_SETTLE_MS` (250) for `"bounce"`.
+- `attachMediaViewer(viewer, opts)` paints into `opts.root`. It uses `viewer.reducedMotion()` for ghost, zoom, pane kind, and swipe settle.
 
 ## Reduced motion
 
@@ -580,14 +580,12 @@ When `reducedMotion()` is true:
 - `attachMediaViewer` skips the open ghost.
 - A gif stage uses `poster`, then `src`, instead of animating the gif.
 - Zoom `animateTo` writes the target state immediately and skips inertia.
-
-Swipe settle durations stay 350ms / 250ms either way.
+- A committed nav or bounce settles in 0ms (`swipeSettleDurationMs` returns 0).
 
 ## Rules
 
 - Do give every item a stable `id`. `goTo` / neighbors key off index and id.
 - Do call `destroy()` on the viewer and the function returned by `attachMediaViewer`.
-- Don't rely on `swipeSettleDurationMs`'s `reduced` flag to shorten the slide.
 
 ## Examples
 

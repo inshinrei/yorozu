@@ -45,11 +45,11 @@ let island = createIsland({
 })
 ```
 
-⌘K or Ctrl+K opens. When `event.key` is an ASCII letter, only that letter matches. A Dvorak or AZERTY key that produces a different letter does not open the island. When `event.key` is not an ASCII letter, the shortcut also matches `event.code` (`KeyK`). The physical K key still opens the island on a non-Latin layout. Esc clears a non-empty input then closes. Esc is ignored while an IME is composing. A pointerdown outside the island and trigger closes. Back pops the history entry. Focus returns to the trigger.
+⌘K or Ctrl+K opens. When `event.key` is an ASCII letter, only that letter matches. A Dvorak or AZERTY key that produces a different letter does not open the island. When `event.key` is not an ASCII letter, the shortcut also matches `event.code` (`KeyK`). The physical K key still opens the island on a non-Latin layout. Esc clears a non-empty input then closes. Esc is ignored while an IME is composing. A pointerdown outside the island and trigger closes. Back pops the history entry. Opening again after Back, including a pointer on the shell while the island is still closing, pushes a new history entry. `destroy()` releases that entry. Focus returns to the trigger.
 
 If the root has no `role`, `createIsland` sets `role="dialog"` and `aria-modal="true"`. It does not overwrite a role you set. If the trigger has no `aria-controls` and the root has an id, it sets `aria-controls` to that id.
 
-`label` sets `aria-label`. `labelledBy` sets `aria-labelledby` to that id and removes `aria-label`. If the root already has `aria-labelledby`, the session leaves `aria-label` alone. Omit `label` when the host already named the dialog.
+`label` sets `aria-label` when the root has no `aria-labelledby`. `labelledBy` sets `aria-labelledby` and removes `aria-label`. Omit both when the host already named the dialog.
 
 `close("select")` skips focus restore so you can move focus into the opened result.
 
@@ -69,7 +69,7 @@ Once `"docked"`, it stays docked until you close it. Pass `prevMode: "docked"` o
 
 `reopen()` grows the island again while it is closing, or after it has closed. A close that is still running reverses from the current motion. `level: "low"` snaps. A new `createActionIsland` on the same element destroys the previous session first. The old session does not restore focus or call `onClose`. The new session keeps the previous `invoker` when the focused element is inside the island, and Back closes the new island.
 
-`label` sets `aria-label`. `labelledBy` sets `aria-labelledby` to that id and does not set `aria-label`. If the element already has `aria-labelledby`, the session leaves `aria-label` alone. Omit `label` when the host already named the dialog.
+`label` sets `aria-label` when the element has no `aria-labelledby`. `labelledBy` sets `aria-labelledby` and removes `aria-label`. Omit both when the host already named the dialog.
 
 If `isDirty()` is true, Esc and outside click call `onDiscardPrompt` and stay open. Pass `{ force: true }` to close anyway. The catcher swallows the outside click so the element below is not activated.
 

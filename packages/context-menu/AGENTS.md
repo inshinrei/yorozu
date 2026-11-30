@@ -250,7 +250,7 @@ type ViewportBox = {
 ## Defaults
 
 - `createMenuSession` requires `onClose`. `insideSelector` defaults to `"[data-yorozu-menu]"`. `listenEsc` is on unless `false`. `swallowOutsideClick` is on unless `false`. `nested: true` skips the history layer. Otherwise `bindHistoryLayer` runs with `historyState` (optional). Open duration `MENU_POPOVER_OPEN_MS` (150), close `MENU_POPOVER_CLOSE_MS` (200), unless `getDurationMs` returns `0` or a number `> 0`.
-- `createMenuPopover`: `scale` defaults to `MENU_POPOVER_SCALE` (0.85). `level` defaults to `() => defaultAnimationLevel(prefersReducedMotion())`. Open easing `MENU_POPOVER_OPEN_EASING`, close easing `MENU_POPOVER_CLOSE_EASING`.
+- `createMenuPopover`: `scale` defaults to `MENU_POPOVER_SCALE` (0.85). `level` defaults to `defaultLevel` from `@yorozu/animations`. Open easing `MENU_POPOVER_OPEN_EASING`, close easing `MENU_POPOVER_CLOSE_EASING`.
 - `createSubmenuAim`: `slackPx` `MENU_SUBMENU_AIM_SLACK_PX`, `graceMs` `MENU_SUBMENU_AIM_GRACE_MS`.
 - `bindLongPress`: `ms` defaults to `MENU_LONG_PRESS_MS`. Pointer types default to mouse, pen, and touch.
 - `placeAboveAnchor` gap defaults to `COMPOSER_MENU_GAP_PX`. `placeFixedMenu` margin defaults to `MENU_VIEW_MARGIN_PX`.

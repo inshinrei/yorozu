@@ -178,7 +178,7 @@ size.play(240, 200)
 
 ## Layout grow
 
-FLIP-invert one chrome node’s block size (composer, shelf). Auto `ResizeObserver` unless `observe: false`. `play(toPx)` inverts from the last snapshot (or the initial size) then tweens. Inner clock is `createLayoutSizeTween` (`easeOutCubic`, `LAYOUT_GROW_MS`). `med` / `low`: pass `isEnabled: () => canAnimateFull(level)` so the observer snaps.
+FLIP-invert one chrome node’s block size (composer, shelf). Auto `ResizeObserver` unless `observe: false`. `play(toPx)` inverts from the last snapshot (or the initial size) then tweens. Inner clock is `createLayoutSizeTween` (`easeOutCubic`, `LAYOUT_GROW_MS`). Omitting `isEnabled` tweens only while `defaultLevel()` is `"high"`. `"med"` and `"low"` snap the play and the observer. Pass `isEnabled` to replace that check, including `() => canAnimateFull(level)` when a stored level should win.
 
 ```ts
 import { canAnimateFull, createLayoutGrow, createHeavyAnimationLock } from "@yorozu/animations"
@@ -199,7 +199,7 @@ Do not attach this to a scrolling column of rows — use list shift.
 
 ## List shift
 
-Variable-height FLIP for transcript rows. Geometry is `getBoundingClientRect` relative to `root`. Idle `root` scroll rebases stored tops without playing; `snapshot()` holds them until `play()` so stick-to-bottom still inverts. Insert/delete: `snapshot()` before mutate, `register` / `destroy` the row, then `play()`. Edit/reaction size changes can auto-play via row `ResizeObserver`. Duration 0 / `isEnabled` false: rebase only.
+Variable-height FLIP for transcript rows. Geometry is `getBoundingClientRect` relative to `root`. Idle `root` scroll rebases stored tops without playing; `snapshot()` holds them until `play()` so stick-to-bottom still inverts. Insert/delete: `snapshot()` before mutate, `register` / `destroy` the row, then `play()`. Edit/reaction size changes can auto-play via row `ResizeObserver`. Omitting `isEnabled` follows `defaultLevel` the same way as layout grow: `"high"` FLIPs, `"med"` and `"low"` rebase. Duration 0 or `isEnabled` false also rebases. A passed `isEnabled` replaces the default.
 
 ```ts
 import { canAnimateFull, createListShift } from "@yorozu/animations"
@@ -248,7 +248,7 @@ canAnimate(level) // false only for low
 canAnimateFull(level) // true only for high — layout grow, list shift, send morph, presence pop
 ```
 
-`pickAnimationLevelFromRatio` / `stepAnimationLevel` / `cycleAnimationLevel` drive a three-stop slider. `watchReducedMotion` is the raw OS subscription. `prefersReducedMotion()` stays an honest media-query probe. When you omit `level`, the primitive uses `defaultLevel`, which follows the OS reduce-motion setting. That changes playback only for reduced-motion users who did not pass `level`.
+`pickAnimationLevelFromRatio` / `stepAnimationLevel` / `cycleAnimationLevel` drive a three-stop slider. `watchReducedMotion` is the raw OS subscription. `prefersReducedMotion()` stays an honest media-query probe. When you omit `level`, the primitive uses `defaultLevel`, which follows the OS reduce-motion setting. That changes playback only for reduced-motion users who did not pass `level`. `createListReorder`, `createLayoutGrow`, `createListShift`, `createOffsetDrag`, and `createOverscrollBounce` have no `level` argument. Omitting their motion option follows `defaultLevel` the same way: `"high"` runs the full motion, `"med"` and `"low"` snap, and a passed callback replaces that default.
 
 ## View slide
 
@@ -318,7 +318,7 @@ indicator.measure()
 
 ## List reorder
 
-Index-based FLIP for fixed-height lists. Geometry is `delta = -orderDiff * itemHeight` — no `getBoundingClientRect`.
+Index-based FLIP for fixed-height lists. Geometry is `delta = -orderDiff * itemHeight` — no `getBoundingClientRect`. Omitting `isReduced` is true when `defaultLevel()` is not `"high"`, which drops the order baseline. `"med"` and `"low"` both skip the FLIP. Pass `isReduced` to replace that.
 
 ```ts
 import { createListReorder } from "@yorozu/animations"
@@ -327,7 +327,6 @@ const reorder = createListReorder<Item>({
     getItemHeight: () => 48,
     getKey: (item) => item.id,
     isEnabled: () => true,
-    isReduced: () => prefersReducedMotion(),
     isSuppressed: () => isDragging,
     // Optional: FLIP a key from a host-supplied overlay translateY (skips classify).
     getFromTranslateY: (key) => overlayByKey.get(key),
@@ -387,7 +386,10 @@ Respect user preference and host suppressors:
 - **`canAnimate(level)`** — false only for `low`.
 - **`canAnimateFull(level)`** — true only for `high`. Layout grow, list shift, send morph, and presence pop snap at `med` and `low`.
 - **View slide `mode: "none"`** — skips animation; active key still updates and mount policy still applies.
-- **List reorder `isReduced`** — clears the order baseline (no FLIP).
+- **List reorder `isReduced`** — clears the order baseline (no FLIP). Omitted, this is true when `defaultLevel()` is not `"high"`.
+- **Layout grow and list shift `isEnabled`** — omitted, true only while `defaultLevel()` is `"high"`. `"med"` and `"low"` snap or rebase.
+- **Offset drag** — omitted `prefersReducedMotion` settles in 0ms when `defaultLevel()` is not `"high"`. A passed callback replaces that.
+- **Overscroll bounce** — omitted `getDurationMs` is 0 unless `defaultLevel()` is `"high"` (`OVERSCROLL_SPRING_MAX_MS`, 500). A passed callback replaces that. A cap of 0 paints rest immediately.
 - **List reorder `isSuppressed`** — updates the baseline without animating (useful during drag).
 - **Sliding indicator `enabled`** — when false, snaps transform without WAAPI.
 
