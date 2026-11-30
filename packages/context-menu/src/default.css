@@ -35,14 +35,18 @@
 }
 
 [data-yorozu-menu] [role="menuitem"]:hover,
-[data-yorozu-menu] [role="menuitem"]:focus,
-[data-yorozu-menu] [role="menuitem"]:focus-visible,
-[data-yorozu-menu] [role="menuitemcheckbox"]:hover,
-[data-yorozu-menu] [role="menuitemcheckbox"]:focus,
-[data-yorozu-menu] [role="menuitemcheckbox"]:focus-visible {
+[data-yorozu-menu] [role="menuitemcheckbox"]:hover {
     outline: none;
     box-shadow: none;
     background: var(--yorozu-menu-item-hover);
+}
+
+[data-yorozu-menu] [role="menuitem"]:focus-visible,
+[data-yorozu-menu] [role="menuitemcheckbox"]:focus-visible {
+    outline: none;
+    box-shadow: none;
+    background: var(--yorozu-menu-item-focus);
+    color: var(--yorozu-menu-item-focus-color);
 }
 
 [data-yorozu-menu] [role="menuitem"]:active:not(.disabled):not([aria-disabled="true"]),
@@ -59,23 +63,21 @@
 }
 
 [data-yorozu-menu] [role="menuitem"].disabled:hover,
-[data-yorozu-menu] [role="menuitem"].disabled:focus,
 [data-yorozu-menu] [role="menuitem"].disabled:focus-visible,
 [data-yorozu-menu] [role="menuitem"][aria-disabled="true"]:hover,
-[data-yorozu-menu] [role="menuitem"][aria-disabled="true"]:focus,
 [data-yorozu-menu] [role="menuitem"][aria-disabled="true"]:focus-visible,
 [data-yorozu-menu] [role="menuitemcheckbox"].disabled:hover,
-[data-yorozu-menu] [role="menuitemcheckbox"].disabled:focus,
 [data-yorozu-menu] [role="menuitemcheckbox"].disabled:focus-visible,
 [data-yorozu-menu] [role="menuitemcheckbox"][aria-disabled="true"]:hover,
-[data-yorozu-menu] [role="menuitemcheckbox"][aria-disabled="true"]:focus,
 [data-yorozu-menu] [role="menuitemcheckbox"][aria-disabled="true"]:focus-visible {
     background: transparent;
 }
 
 [data-yorozu-menu] .destructive,
 [data-yorozu-menu] [role="menuitem"].destructive,
-[data-yorozu-menu] [role="menuitemcheckbox"].destructive {
+[data-yorozu-menu] [role="menuitemcheckbox"].destructive,
+[data-yorozu-menu] [role="menuitem"].destructive:focus-visible,
+[data-yorozu-menu] [role="menuitemcheckbox"].destructive:focus-visible {
     color: var(--yorozu-menu-destructive);
 }
 
@@ -84,4 +86,18 @@
     margin: var(--yorozu-menu-divider-margin);
     background: var(--yorozu-menu-divider);
     border: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-yorozu-menu] [role="menuitem"]:active:not(.disabled):not([aria-disabled="true"]),
+    [data-yorozu-menu] [role="menuitemcheckbox"]:active:not(.disabled):not([aria-disabled="true"]) {
+        transform: scale(1);
+    }
+}
+
+@media (forced-colors: active) {
+    [data-yorozu-menu] [role="menuitem"]:focus-visible,
+    [data-yorozu-menu] [role="menuitemcheckbox"]:focus-visible {
+        outline: 2px solid CanvasText;
+    }
 }
