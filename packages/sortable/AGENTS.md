@@ -171,6 +171,7 @@ type SortableBothAxisOptions<T> = {
     onDragEnd?: (reason: "pointerup" | "cancel") => void
     reducedMotion?: () => boolean
     feel?: Partial<SortableFeel>
+    handleSelector?: string
     announce?: SortableAnnounce
 }
 
@@ -216,6 +217,7 @@ type SortableSessionOptions<T> = {
     onAutoScroll?: (delta: number, viewport: HTMLElement) => void
     reducedMotion?: () => boolean
     feel?: Partial<SortableFeel>
+    handleSelector?: string
     announce?: SortableAnnounce
 }
 
@@ -230,6 +232,7 @@ type ViewportRect = { top: number; bottom: number }
 
 - `createSortableSession` requires `axis`, `getItems`, and `getKey`. `activation` defaults to `POINTER_ACTIVATION` (`delayMs` 0, `moveThresholdPx` 10, `delayFailPx` 4). `HOLD_ACTIVATION` is the 200ms hold preset. `autoScrollZonePx` defaults to `AUTO_SCROLL_ZONE_PX`, `autoScrollMaxPxPerFrame` to `AUTO_SCROLL_MAX_PX_PER_FRAME`. `canDragKey` defaults to allowing every key. `feel` overlays `SORTABLE_FEEL` (`liftScale` 1.05, `siblingMs` 250, `siblingEase` `cubic-bezier(0.42, 0, 0.58, 1)`).
 - `createSortableBothAxis` uses the same activation, feel, and `reducedMotion` rules, without a single `axis`.
+- Space or Enter starts a keyboard grab when the focused node is the registered row. `handleSelector` also allows a matching descendant. Other descendants, including buttons and links, do not grab, and a keydown that is already `defaultPrevented` does not grab.
 - `findScrollParent(el, axis = "y")` walks parents for `overflow` `auto` | `scroll` | `overlay` that actually overflow.
 
 ## Reduced motion

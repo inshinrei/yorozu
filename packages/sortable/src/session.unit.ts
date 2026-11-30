@@ -131,6 +131,7 @@ function setup(opts?: {
     onAutoScroll?: (delta: number, viewport: HTMLElement) => void
     reducedMotion?: () => boolean
     feel?: Partial<SortableFeel>
+    handleSelector?: string
     announce?:
         | false
         | {
@@ -156,6 +157,7 @@ function setup(opts?: {
         onAutoScroll: opts?.onAutoScroll,
         reducedMotion: opts?.reducedMotion,
         feel: opts?.feel,
+        handleSelector: opts?.handleSelector,
         announce: opts?.announce,
     })
     sessions.push(session)
@@ -679,6 +681,45 @@ describe("createSortableSession", () => {
         press(input, "Escape")
         expect(onDragEnd).toHaveBeenCalledWith("cancel")
         expect(session.isActive).toBe(false)
+    })
+
+    it("Enter on a button inside a row does not grab", () => {
+        let { session } = setup({ items: ["a", "b", "c", "d"] })
+        let nodes = mountFocusable(session, ["a", "b", "c", "d"])
+        let button = document.createElement("button")
+        button.type = "button"
+        nodes.get("a")!.append(button)
+        let ev = press(button, "Enter")
+        expect(session.draggingKey).toBeNull()
+        expect(ev.defaultPrevented).toBe(false)
+    })
+
+    it("Enter that is already prevented does not grab the row", () => {
+        let { session } = setup({ items: ["a", "b", "c", "d"] })
+        let nodes = mountFocusable(session, ["a", "b", "c", "d"])
+        let row = nodes.get("a")!
+        row.addEventListener("keydown", (event) => {
+            event.preventDefault()
+        })
+        let ev = press(row, "Enter")
+        expect(session.draggingKey).toBeNull()
+        expect(ev.defaultPrevented).toBe(true)
+    })
+
+    it("Enter on a matching handle grabs, and a different control does not", () => {
+        let { session } = setup({ items: ["a", "b", "c", "d"], handleSelector: "[data-handle]" })
+        let nodes = mountFocusable(session, ["a", "b", "c", "d"])
+        let handle = document.createElement("button")
+        handle.type = "button"
+        handle.setAttribute("data-handle", "")
+        let other = document.createElement("button")
+        other.type = "button"
+        nodes.get("a")!.append(handle, other)
+        let skipped = press(other, "Enter")
+        expect(session.draggingKey).toBeNull()
+        expect(skipped.defaultPrevented).toBe(false)
+        press(handle, "Enter")
+        expect(session.draggingKey).toBe("a")
     })
 
     it("canDragKey false refuses Space grab", () => {

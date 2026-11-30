@@ -34,6 +34,7 @@ export type SortableSessionOptions<T> = {
     onAutoScroll?: (delta: number, viewport: HTMLElement) => void
     reducedMotion?: () => boolean
     feel?: Partial<SortableFeel>
+    handleSelector?: string
     announce?: SortableAnnounce
 }
 
@@ -494,6 +495,7 @@ export function createSortableSession<T>(options: SortableSessionOptions<T>): So
         drop: dropKeyboard,
         cancel,
         srcAndInsert,
+        handleSelector: options.handleSelector,
         announce: options.announce,
     })
 
