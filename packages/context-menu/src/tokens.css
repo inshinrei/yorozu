@@ -18,6 +18,8 @@
     --yorozu-menu-item-gap: 0.5rem;
     --yorozu-menu-item-min-block: 2rem;
     --yorozu-menu-item-hover: #000000b2;
+    --yorozu-menu-item-focus: var(--yorozu-menu-item-hover);
+    --yorozu-menu-item-focus-color: var(--yorozu-menu-color);
     --yorozu-menu-item-active-scale: 0.98;
     --yorozu-menu-icon-size: 1.25rem;
     --yorozu-menu-icon-color: #707579;

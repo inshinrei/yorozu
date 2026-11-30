@@ -58,6 +58,98 @@ test("ArrowDown skips disabled items", async ({ page }) => {
     await expect(page.locator("#item-close")).toBeFocused()
 })
 
+test("keyboard focus paints the hover fill and keeps the menu text color by default", async ({ page }) => {
+    await openMenu(page)
+    let close = page.locator("#item-close")
+    let stay = page.locator("#item-stay")
+    await close.hover()
+    await expect(close).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
+    let hoverBg = await close.evaluate((el) => getComputedStyle(el).backgroundColor)
+    await page.mouse.move(0, 0)
+    let restColor = await close.evaluate((el) => getComputedStyle(el).color)
+    await page.keyboard.press("ArrowDown")
+    await expect(stay).toBeFocused()
+    await expect(stay).toHaveCSS("background-color", hoverBg)
+    await expect(stay).toHaveCSS("color", restColor)
+})
+
+test("focus tokens paint keyboard focus apart from hover", async ({ page }) => {
+    await openMenu(page)
+    let menu = page.locator("[data-yorozu-menu]").first()
+    await menu.evaluate((el) => {
+        el.style.setProperty("--yorozu-menu-item-hover", "rgb(1, 2, 3)")
+        el.style.setProperty("--yorozu-menu-item-focus", "rgb(10, 20, 30)")
+        el.style.setProperty("--yorozu-menu-item-focus-color", "rgb(240, 241, 242)")
+    })
+    let close = page.locator("#item-close")
+    let stay = page.locator("#item-stay")
+    await close.hover()
+    await expect(close).not.toBeFocused()
+    await expect(close).toHaveCSS("background-color", "rgb(1, 2, 3)")
+    await page.mouse.move(0, 0)
+    await page.keyboard.press("ArrowDown")
+    await expect(stay).toBeFocused()
+    await expect(stay).toHaveCSS("background-color", "rgb(10, 20, 30)")
+    await expect(stay).toHaveCSS("color", "rgb(240, 241, 242)")
+    await stay.hover()
+    await expect(stay).toBeFocused()
+    await expect(stay).toHaveCSS("background-color", "rgb(10, 20, 30)")
+})
+
+test("reduced motion drops the item press scale", async ({ page }) => {
+    const press = async (): Promise<{ active: boolean; transform: string }> => {
+        let stay = page.locator("#item-stay")
+        await stay.hover()
+        await page.mouse.down()
+        let pressed = await stay.evaluate((el) => ({
+            active: el.matches(":active"),
+            transform: getComputedStyle(el).transform,
+        }))
+        await page.mouse.up()
+        return pressed
+    }
+    await page.emulateMedia({ reducedMotion: "no-preference" })
+    await openMenu(page)
+    let full = await press()
+    expect(full.active).toBe(true)
+    expect(full.transform).not.toBe("none")
+    expect(full.transform).not.toBe("matrix(1, 0, 0, 1, 0, 0)")
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await openMenu(page)
+    let reduced = await press()
+    expect(reduced.active).toBe(true)
+    expect(["none", "matrix(1, 0, 0, 1, 0, 0)"]).toContain(reduced.transform)
+})
+
+test("destructive text keeps its color on keyboard focus", async ({ page }) => {
+    await openMenu(page)
+    let menu = page.locator("[data-yorozu-menu]").first()
+    let stay = page.locator("#item-stay")
+    await stay.evaluate((el) => {
+        el.classList.add("destructive")
+    })
+    await menu.evaluate((el) => {
+        el.style.setProperty("--yorozu-menu-item-focus-color", "rgb(255, 255, 255)")
+    })
+    await page.keyboard.press("ArrowDown")
+    await expect(stay).toBeFocused()
+    await expect(stay).toHaveCSS("color", "rgb(229, 57, 53)")
+})
+
+test("forced colors outlines the keyboard-focused item", async ({ page }) => {
+    await page.emulateMedia({ forcedColors: "active" })
+    await openMenu(page)
+    await page.keyboard.press("ArrowDown")
+    let stay = page.locator("#item-stay")
+    await expect(stay).toBeFocused()
+    let outline = await stay.evaluate((el) => {
+        let style = getComputedStyle(el)
+        return { style: style.outlineStyle, width: style.outlineWidth }
+    })
+    expect(outline.style).not.toBe("none")
+    expect(outline.width).not.toBe("0px")
+})
+
 test("Escape does not close when listenEsc is false", async ({ page }) => {
     await page.goto("/context-menu.html?esc=0")
     await page.locator("#menu-target").click({ button: "right" })

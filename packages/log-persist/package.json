@@ -1,6 +1,6 @@
 {
     "name": "@yorozu/log-persist",
-    "version": "1.1.50",
+    "version": "1.1.51",
     "type": "module",
     "sideEffects": false,
     "author": "inshinrei",

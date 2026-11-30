@@ -259,6 +259,8 @@ type ViewportBox = {
 
 `createMenuPopover`'s default level follows the OS query. `reduce` selects `"med"`: opacity animates, transform duration is 0. `"low"` sets both durations to 0. `createMenuSession` forwards `opts.level` into that popover, so omitting `level` uses the OS default.
 
+Under `prefers-reduced-motion: reduce` the item press transform is `scale(1)`. `--yorozu-menu-item-active-scale` stays 0.98.
+
 ## Rules
 
 - Do put `data-yorozu-menu` on the menu root, or pass `insideSelector`. Outside-pointer closing uses that selector.
