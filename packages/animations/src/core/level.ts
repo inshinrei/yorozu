@@ -21,15 +21,22 @@ export function defaultAnimationLevel(prefersReduced: boolean): AnimationLevel {
 }
 
 let levelSource: (() => AnimationLevel | null) | null = null
+let readingLevelSource = false
 
 export function setLevelSource(source: (() => AnimationLevel | null) | null): void {
     levelSource = source
 }
 
 export const defaultLevel: () => AnimationLevel = () => {
-    let picked = levelSource?.()
-    if (isAnimationLevel(picked)) return picked
-    return defaultAnimationLevel(prefersReducedMotion())
+    if (readingLevelSource) return defaultAnimationLevel(prefersReducedMotion())
+    readingLevelSource = true
+    try {
+        let picked = levelSource?.()
+        if (isAnimationLevel(picked)) return picked
+        return defaultAnimationLevel(prefersReducedMotion())
+    } finally {
+        readingLevelSource = false
+    }
 }
 
 export function cycleAnimationLevel(level: AnimationLevel): AnimationLevel {
