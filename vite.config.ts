@@ -6,6 +6,7 @@ export default defineConfig(async () => {
     let buildPlugins = await yorozuBuild({
         root: import.meta.dirname,
         insertTypesEntry: true,
+        copyPackageFiles: ["README.md", "AGENTS.md"],
     })
     return {
         plugins: [

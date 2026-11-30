@@ -7,11 +7,18 @@ Blob TTL / bytes / count engine. Persistence is an injected `@yorozu/db` `Collec
 ```ts
 import { openMemoryDb } from "@yorozu/db" // tests; prod: host driver.open
 import type { Logger } from "@yorozu/log"
-import { BytesLruMap, createResourceCache, dropDelete, dropStripBlob, resourceSchema } from "@yorozu/resource-cache"
+import {
+    BytesLruMap,
+    createResourceCache,
+    dropDelete,
+    dropStripBlob,
+    resourceSchema,
+    type ResourceRow,
+} from "@yorozu/resource-cache"
 
 let db = await openMemoryDb(resourceSchema("media", ["blobs", "thumbs"]))
 let log: Logger | undefined
-let blob: Blob
+let blob = new Blob()
 let caps = {
     maxBytes: 1024 ** 3,
     maxAgeMs: 7 * 24 * 60 * 60 * 1000,
@@ -20,7 +27,7 @@ let caps = {
 
 let strip = dropStripBlob()
 let blobs = createResourceCache({
-    collection: db.collection("blobs"),
+    collection: db.collection<ResourceRow>("blobs"),
     drop: {
         apply(col, plan) {
             if (plan.reason === "bytes") return strip.apply(col, plan)
@@ -30,7 +37,7 @@ let blobs = createResourceCache({
     caps,
     evictMetaEveryNPuts: 50,
     log, // optional; silent default
-    l1: new BytesLruMap({
+    l1: new BytesLruMap<string, ResourceRow>({
         maxBytes: 64 * 1024 * 1024,
         maxEntries: 512,
         sizeOf: (r) => r.bytes,
@@ -50,7 +57,7 @@ await blobs.setCaps({ ...caps, maxBytes: 512 * 1024 ** 2 })
 await blobs.evict("full")
 
 let thumbs = createResourceCache({
-    collection: db.collection("thumbs"),
+    collection: db.collection<ResourceRow>("thumbs"),
     drop: dropDelete,
     caps: { maxBytes: 512 * 1024 * 1024, maxAgeMs: 7 * 24 * 60 * 60 * 1000 },
 })

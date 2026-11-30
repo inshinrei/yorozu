@@ -1,0 +1,1233 @@
+# @yorozu/animations
+
+Compositor motion primitives. No framework.
+
+Import the root entry unless a section names another export path. Signatures are the published TypeScript surface. A `=` default on a parameter is the default. Defaults applied in the function body are under Defaults.
+
+## Exports
+
+## `.`
+
+```text
+type AnchoredExpand = {
+    open(): Playback
+    close(): Playback
+    retarget(): void
+    readonly phase: AnchoredExpandPhase
+    destroy(): void
+}
+
+type AnchoredExpandConfig = {
+    shell: HTMLElement
+    panel?: HTMLElement
+    backdrop?: HTMLElement
+    content?: () => HTMLElement[]
+    panelContent?: () => HTMLElement[]
+    getTargetWidth: () => number
+    restPx?: number
+    restScale?: number
+    origin?: string
+    radiusPx?: number
+    panelRadiusPx?: number
+    timing?: Partial<AnchoredExpandTiming>
+    springs?: { open?: SpringEasing; panel?: SpringEasing; close?: SpringEasing }
+    level?: () => AnimationLevel
+    lock?: HeavyAnimationLock
+}
+
+type AnchoredExpandPhase = "closed" | "opening" | "open" | "closing"
+
+type AnchoredExpandTiming = {
+    open: {
+        shapeMs: number
+        panelDelayMs: number
+        panelMs: number
+        dimMs: number
+        contentDelayMs: number
+        contentMs: number
+        staggerMs: number
+        staggerMax: number
+    }
+    close: { contentMs: number; shapeDelayMs: number; shapeMs: number; panelMs: number; dimMs: number }
+    reducedMs: number
+}
+
+function animateFrom(el: HTMLElement, prop: string, to: string, options: PropertyTweenOptions): Playback
+
+const ANIMATION_LEVELS: readonly AnimationLevel[] = ["low", "med", "high"]
+
+type AnimationLevel = "low" | "med" | "high"
+
+type AttachHandle = {
+    update: (next: Key) => void
+    destroy: () => void
+}
+
+function boundTranslate(
+    translateX: number,
+    translateY: number,
+    scale: number,
+    layoutW: number,
+    layoutH: number,
+    viewportW: number,
+    viewportH: number,
+): Translate
+
+function buildDigitSlots(text: string, prevText: string | undefined, shouldAnimate: boolean): DigitSlot[]
+
+function buildOrderDiff(prev: Map<Key, number>, curr: Map<Key, number>): OrderDiffByKey
+
+function canAnimate(level: AnimationLevel): boolean
+
+function canAnimateFull(level: AnimationLevel): boolean
+
+type CancelGroup = {
+    take(slot: string, playback: Playback): void
+    cancel(slot: string): void
+    cancelAll(): void
+    get(slot: string): Playback | undefined
+}
+
+function centerFitInViewport(fit: Size, viewport: Size, insets: Insets): Rect
+
+function clampScale(scale: number, min: number, max: number): number
+
+function classifyReorderAnim(orderDiffByKey: OrderDiffByKey, key: Key): ReorderAnimKind
+
+type CloseFlightOpts = {
+    fromStage: Rect
+    thumb: Rect
+    objectFit: ObjectFit
+}
+
+function computeCloseFlight(opts: CloseFlightOpts): Flight | null
+
+function computeFlight(from: Rect, to: Rect): Flight | null
+
+function computeOpenFlight(opts: OpenFlightOpts): Flight | null
+
+type CoverMotion = "scale" | "fade"
+
+function createAnchoredExpand(config: AnchoredExpandConfig): AnchoredExpand
+
+function createCancelGroup(): CancelGroup
+
+function createDock(config: DockConfig): Dock
+
+function createFade(el: HTMLElement, options?: FadeOptions): Fade
+
+function createHeavyAnimationLock(opts?: {
+    onLock?: (level: HeavyLockLevel) => void
+    onUnlock?: () => void
+    timeoutMs?: number
+}): HeavyAnimationLock
+
+function createLayoutGrow(opts: {
+    el: HTMLElement
+    axis?: LayoutGrowAxis
+    observe?: boolean
+    isEnabled?: () => boolean
+    lock?: HeavyAnimationLock
+    durationMs?: number
+    onDelta?: (deltaPx: number) => void
+}): LayoutGrow
+
+function createLayoutSizeTween(opts: {
+    readPx: () => number
+    writePx: (px: number) => void
+    applyRest: () => void
+    lock?: HeavyAnimationLock
+}): LayoutSizeTween
+
+function createListReorder<T>(options: {
+    getItemHeight: () => number
+    getKey: (item: T, index: number) => Key
+    isEnabled?: () => boolean
+    isReduced?: () => boolean
+    isSuppressed?: () => boolean
+    durationMs?: number
+    easing?: string
+    getFromTranslateY?: (key: Key) => number | undefined
+}): ListReorder<T>
+
+function createListShift(opts: {
+    root: HTMLElement
+    observe?: boolean
+    isEnabled?: () => boolean
+    lock?: HeavyAnimationLock
+    durationMs?: number
+    easing?: string
+}): ListShift
+
+function createMotionPreference(options?: { stored?: AnimationLevel | null }): MotionPreference
+
+function createOffsetDrag(config: OffsetDragConfig): OffsetDrag
+
+function createOverscrollBounce(
+    scroller: HTMLElement,
+    content: HTMLElement,
+    options?: OverscrollBounceOptions,
+): OverscrollBounce
+
+function createPinchZoom(config: PinchZoomConfig): PinchZoom
+
+function createPopover(config?: PopoverConfig): Popover
+
+function createPropertyTrack(el: HTMLElement): PropertyTrack
+
+function createSharedElement(): SharedElementController
+
+function createSlidingIndicator(options: SlidingIndicatorOptions): SlidingIndicator
+
+function createSpoiler(el: HTMLElement, options: SpoilerOptions): Spoiler
+
+function createStackLayer(config?: StackLayerConfig): StackLayer
+
+function createSwipeReveal(el: HTMLElement, options: SwipeRevealOptions): SwipeReveal
+
+function createViewSlide(config: ViewSlideConfig): ViewSlide
+
+function cycleAnimationLevel(level: AnimationLevel): AnimationLevel
+
+function decodeWaveform(encoded5bit: Uint8Array): number[]
+
+const DEFAULT_ANIMATION_LEVEL: AnimationLevel = "high"
+
+const DEFAULT_HEAVY_LOCK_TIMEOUT_MS: number = 1000
+
+function defaultAnimationLevel(prefersReduced: boolean): AnimationLevel
+
+const defaultLevel: () => AnimationLevel = () => defaultAnimationLevel(prefersReducedMotion())
+
+const DIGIT_FLIP_EASING: string = MOTION_EASE
+
+const DIGIT_FLIP_MS: number = MOTION_UI_MS
+
+type DigitSlot = { kind: "static"; char: string } | { kind: "flip"; char: string; prevChar: string }
+
+type Dock = {
+    readonly mounted: boolean
+    readonly leaving: boolean
+    readonly animating: boolean
+    setOpen: (open: boolean) => Playback
+    attach: (panel: HTMLElement) => DockHandle
+    attachBackdrop: (el: HTMLElement) => DockHandle
+    destroy: () => void
+}
+
+const DOCK_EASING: string = MOTION_EASE
+
+const DOCK_FADE_OFFSET: string = "1.5rem"
+
+const DOCK_MS: number = MOTION_NAV_MS
+
+type DockConfig = {
+    getMode: () => DockMode
+    edge?: DockEdge
+    durationMs?: number
+    easing?: string
+    onChange?: () => void
+}
+
+type DockEdge = "right" | "left" | "top" | "bottom"
+
+type DockHandle = {
+    destroy: () => void
+}
+
+type DockMode = "none" | "fade" | "slide"
+
+type DockPanelState = { transform: string; opacity: string }
+
+function dockTransforms(mode: Exclude<DockMode, "none">, edge: DockEdge): DockTransforms
+
+type DockTransforms = { closed: DockPanelState; open: DockPanelState }
+
+const DRAG_LOCK_PX: number = 10
+
+const DRAG_LOCK_RATIO: number = 1.5
+
+type DragAxis = "none" | "horizontal" | "vertical"
+
+function dualRaf(): Promise<void>
+
+function easeOutCubic(t: number): number
+
+function elasticOverscrollAt(x0: number, v0: number, elapsedSec: number): number
+
+type Fade = {
+    setVisible: (visible: boolean) => Playback
+    destroy: () => void
+}
+
+const FADE_EASING: string = MOTION_EASE
+
+const FADE_MS: number = MOTION_UI_MS
+
+type FadeOptions = {
+    durationMs?: number
+    easing?: string
+    level?: () => AnimationLevel
+}
+
+function fitContain(natural: Size, box: Size): Size | null
+
+function fitWaveform(data: readonly number[], fitCount: number): number[]
+
+type Flight = {
+    to: Rect
+    fromTranslateX: number
+    fromTranslateY: number
+    fromScaleX: number
+    fromScaleY: number
+}
+
+function flushDomSchedule(): void
+
+function formatCounterText(value: number): string
+
+type HeavyAnimationLock = {
+    acquire(reason: string, opts?: { level?: HeavyLockLevel; durationMs?: number }): () => void
+    isHeld(): boolean
+    level(): HeavyLockLevel | null
+    subscribe(listener: () => void): () => void
+}
+
+type HeavyLockLevel = "any" | "blocking"
+
+const INDICATOR_EASING: string = MOTION_EASE
+
+const INDICATOR_MS: number = MOTION_NAV_MS
+
+type Insets = {
+    top: number
+    right: number
+    bottom: number
+    left: number
+}
+
+function invertOverscrollVisual(
+    visual: number,
+    map: OverscrollMap,
+    dim: number,
+    coeff: number = OVERSCROLL_COEFF,
+    stiffness: number = OVERSCROLL_APPKIT_STIFFNESS,
+): number
+
+function isAnimationLevel(value: unknown): value is AnimationLevel
+
+function isRectFullyVisibleIn(rect: Rect, clip: Rect, epsilon = 1): boolean
+
+function isRectInViewport(rect: Rect, viewport: Size, minVisiblePx = 8): boolean
+
+type Key = string | number
+
+const LAYOUT_GROW_EPSILON_PX: number = 1
+
+const LAYOUT_GROW_MS: number = MOTION_SETTLE_MS
+
+type LayoutGrow = {
+    snapshot: () => number
+    play: (toPx: number, durationMs?: number) => Playback
+    snap: () => void
+    destroy: () => void
+}
+
+type LayoutGrowAxis = "block" | "inline"
+
+type LayoutSizeTween = {
+    play(toPx: number, durationMs: number): Playback
+    snap(): void
+}
+
+function lerp(from: number, to: number, t: number): number
+
+const LIST_REORDER_EASING: string = MOTION_EASE_OUT
+
+const LIST_REORDER_EPSILON_PX: number = 1
+
+const LIST_REORDER_MS: number = MOTION_SETTLE_MS
+
+const LIST_SHIFT_EASING: string = MOTION_SPRING_EASE
+
+const LIST_SHIFT_EPSILON_PX: number = 1
+
+const LIST_SHIFT_MS: number = MOTION_SETTLE_MS
+
+type ListReorder<T> = {
+    register: (el: HTMLElement, key: Key) => AttachHandle
+    sync: (items: readonly T[], options?: ListReorderSyncOptions) => void
+    cancel: () => void
+    destroy: () => void
+}
+
+type ListReorderSyncOptions = {
+    fromTranslateY?: ReadonlyMap<Key, number>
+}
+
+type ListShift = {
+    register: (el: HTMLElement, key: Key) => AttachHandle
+    snapshot: () => void
+    play: (options?: { durationMs?: number }) => void
+    cancel: () => void
+    destroy: () => void
+}
+
+const MAX_SIMULTANEOUS_DIGIT_FLIPS: number = 10
+
+function maxTranslate(
+    scale: number,
+    layoutW: number,
+    layoutH: number,
+    viewportW: number,
+    viewportH: number,
+): Translate
+
+const MOTION_EASE: string = "cubic-bezier(0.25, 0.1, 0.25, 1)"
+
+const MOTION_EASE_IN: string = "ease-in"
+
+const MOTION_EASE_OUT: string = "ease-out"
+
+const MOTION_HERO_EASE: string = "cubic-bezier(0.38, 0.70, 0.125, 1)"
+
+const MOTION_MODAL_MS: number = 500
+
+const MOTION_NAV_MS: number = 350
+
+const MOTION_SETTLE_MS: number = 250
+
+const MOTION_SPRING_EASE: string = "cubic-bezier(0.2, 0.8, 0.2, 1)"
+
+const MOTION_UI_MS: number = 200
+
+type MotionPreference = {
+    get(): AnimationLevel
+    set(level: AnimationLevel | null): void
+    readonly stored: AnimationLevel | null
+    subscribe(listener: (level: AnimationLevel) => void): () => void
+    destroy(): void
+}
+
+function nextScaleFromWheel(
+    scale: number,
+    deltaY: number,
+    minScale: number = PINCH_MIN_SCALE,
+    maxScale: number = PINCH_MAX_SCALE,
+): number
+
+type ObjectFit = "cover" | "contain"
+
+type OffsetDrag = {
+    offsetX: () => number
+    offsetY: () => number
+    axis: () => DragAxis
+    gesturing: () => boolean
+    settling: () => boolean
+    onPointerDown: (e: PointerEvent) => boolean
+    onPointerMove: (e: PointerEvent) => void
+    onPointerUp: (e: PointerEvent) => void
+    onPointerCancel: (e: PointerEvent) => void
+    onWheel: (e: WheelEvent) => boolean
+    trapWheel: (e: WheelEvent) => boolean
+    setOffset: (x: number, y: number) => void
+    settleTo: (x: number, y: number, durationMs?: number) => void
+    consumeWheelSession: () => void
+    reset: () => void
+    destroy: () => void
+}
+
+type OffsetDragConfig = {
+    getEnabled: () => boolean
+    prefersReducedMotion?: () => boolean
+    lockPx?: number
+    lockRatio?: number
+    wheelQuietPx?: number
+    wheelReleaseMs?: number
+    wheelCooldownMs?: number
+    mapOffset?: (raw: { x: number; y: number; axis: DragAxis }) => { x: number; y: number }
+    onChange?: () => void
+    onRelease?: (snap: OffsetDragRelease) => void
+}
+
+type OffsetDragRelease = {
+    axis: DragAxis
+    offsetX: number
+    offsetY: number
+    lastDeltaX: number
+    lastDeltaY: number
+    from: "pointer" | "wheel" | "cancel"
+}
+
+function offViewportLandingRect(from: Rect, thumb: Rect, viewportHeight: number): Rect
+
+function onAnimationFrame(fn: (t: number) => void): () => void
+
+type OpenFlightOpts = {
+    thumb: Rect
+    naturalWidth?: number
+    naturalHeight?: number
+    objectFit: ObjectFit
+    viewport: Size
+    insets?: Insets
+    /** Prefer live destination rect when already laid out. */
+    to?: Rect | null
+}
+
+type OrderDiffByKey = Map<Key, number>
+
+const OVERSCROLL_APPKIT_STIFFNESS: number = 20
+
+const OVERSCROLL_COEFF: number = 0.55
+
+const OVERSCROLL_SPRING_AMPLITUDE: number = 0.31
+
+const OVERSCROLL_SPRING_DONE_PX: number = 0.5
+
+const OVERSCROLL_SPRING_MAX_MS: number = 500
+
+const OVERSCROLL_SPRING_MIN_MS: number = 24
+
+const OVERSCROLL_SPRING_PERIOD: number = 1.6
+
+const OVERSCROLL_SPRING_RATE: number = 12.5
+
+const OVERSCROLL_SPRING_V_MAX: number = 2000
+
+const OVERSCROLL_VELOCITY_ZERO_MS: number = 100
+
+type OverscrollBounce = {
+    destroy: () => void
+}
+
+type OverscrollBounceOptions = {
+    coeff?: number
+    getDurationMs?: () => number
+}
+
+type OverscrollMap = "ios" | "appkit"
+
+function overscrollVisual(
+    raw: number,
+    map: OverscrollMap,
+    dim: number,
+    coeff: number = OVERSCROLL_COEFF,
+    stiffness: number = OVERSCROLL_APPKIT_STIFFNESS,
+): number
+
+type PanelRole = "entering" | "leaving" | "active" | "idle"
+
+function parseAnimationLevel(raw: unknown): AnimationLevel | null
+
+function pickAnimationLevelFromRatio(t: number): AnimationLevel
+
+const PINCH_MAX_SCALE: number = 20
+
+const PINCH_MIN_SCALE: number = 1
+
+const PINCH_WHEEL_FACTOR: number = 0.01
+
+type PinchZoom = {
+    setState: (next: ZoomState) => ZoomState
+    reset: () => ZoomState
+    destroy: () => void
+}
+
+type PinchZoomConfig = {
+    getEl: () => HTMLElement | null
+    getLayout: () => Size
+    getViewport: () => Size
+}
+
+type Playback = {
+    readonly done: Promise<boolean>
+    cancel: () => void
+}
+
+function playDigitFlip(el: HTMLElement, options?: { durationMs?: number; easing?: string }): Playback
+
+function playPresencePop(el: HTMLElement, options?: PresencePopOptions): Playback
+
+function playRipple(host: HTMLElement, options: RippleOptions): Playback
+
+function playScrollTween(el: HTMLElement, options: ScrollTweenOptions): Playback
+
+function playSendFlight(options: SendFlightOptions): Playback | null
+
+function playSharedElement(opts: SharedElementPlayOptions): Playback | null
+
+function playStagger(
+    els: readonly HTMLElement[],
+    keyframes: Keyframe[],
+    options: {
+        durationMs: number
+        easing?: string
+        stepMs?: number
+        max?: number
+        startMs?: number
+        level?: () => AnimationLevel
+    },
+): Playback
+
+type Point = { offsetX: number; offsetY: number }
+
+type Popover = {
+    playOpen: (el: HTMLElement, options?: PopoverPlayOptions) => Playback
+    playClose: (el: HTMLElement, options?: PopoverPlayOptions) => Playback
+}
+
+const POPOVER_EASING: string = MOTION_EASE_OUT
+
+const POPOVER_MS: number = MOTION_UI_MS
+
+const POPOVER_ORIGIN: string = "center top"
+
+const POPOVER_SCALE: number = 0.92
+
+type PopoverConfig = {
+    scale?: number
+    origin?: string
+    durationMs?: number
+    easing?: string
+    level?: () => AnimationLevel
+}
+
+type PopoverPlayOptions = {
+    origin?: string
+    durationMs?: number
+    easing?: string
+    scale?: number
+}
+
+function prefersReducedMotion(): boolean
+
+const PRESENCE_POP_EASING: string = MOTION_EASE
+
+const PRESENCE_POP_MS: number = MOTION_UI_MS
+
+type PresencePopOptions = {
+    durationMs?: number
+    easing?: string
+    direction?: "in" | "out"
+}
+
+function projectDragOffset(axis: DragAxis, offsetX: number, offsetY: number): { x: number; y: number }
+
+type PropertyTrack = {
+    to(prop: string, value: string, options: PropertyTweenOptions): Playback
+    cancel(prop?: string): void
+    isAnimating(prop?: string): boolean
+    destroy(): void
+}
+
+type PropertyTweenOptions = {
+    durationMs: number
+    easing?: string
+    delayMs?: number
+    from?: string
+}
+
+function queueMeasure(fn: () => void): void
+
+function queueMeasureAfterMutate(fn: () => void | (() => void)): void
+
+function queueMutate(fn: () => void): void
+
+type Rect = {
+    top: number
+    left: number
+    width: number
+    height: number
+}
+
+type ReorderAnimKind = "move" | "opacity" | "none"
+
+function resetZoom(): ZoomState
+
+function resolveDragAxis(
+    current: DragAxis,
+    offsetX: number,
+    offsetY: number,
+    lockPx: number = DRAG_LOCK_PX,
+    lockRatio: number = DRAG_LOCK_RATIO,
+): DragAxis
+
+function resolveNaturalSize(
+    naturalWidth: number | undefined,
+    naturalHeight: number | undefined,
+    thumb: Rect,
+): Size
+
+function resolveViewSlideMode(level: AnimationLevel, kind: ViewSlideKind): ViewSlideMode
+
+const RIPPLE_COLOR: string = "currentColor"
+
+const RIPPLE_EASING: string = MOTION_EASE_OUT
+
+const RIPPLE_MS: number = MOTION_UI_MS
+
+const RIPPLE_SIZE_PX: number = 48
+
+type RippleOptions = {
+    x: number
+    y: number
+    color?: string
+    durationMs?: number
+    easing?: string
+}
+
+function rubberBandAppKit(overscroll: number, stiffness: number = OVERSCROLL_APPKIT_STIFFNESS): number
+
+function rubberBandOverscroll(overscroll: number, dim: number, coeff: number = OVERSCROLL_COEFF): number
+
+function rubberSwipeOffset(delta: number, max: number): number
+
+function scheduleDigitFlip(condition: boolean, lock?: { isHeld(): boolean }): boolean
+
+const SCROLL_TWEEN_MS: number = MOTION_SETTLE_MS
+
+type ScrollTweenOptions = {
+    left?: number
+    top?: number
+    durationMs?: number
+}
+
+const SEND_FLIGHT_EASING: string = MOTION_EASE
+
+const SEND_FLIGHT_MS: number = MOTION_NAV_MS
+
+type SendFlightOptions = {
+    host: HTMLElement
+    from: Rect
+    to: Rect
+    node?: HTMLElement
+    imageUrl?: string | null
+    durationMs?: number
+    easing?: string
+}
+
+const SHARED_ELEMENT_EASING: string = MOTION_EASE
+
+const SHARED_ELEMENT_END_MS: number = 16
+
+const SHARED_ELEMENT_MS: number = MOTION_NAV_MS
+
+type SharedElementController = {
+    play: (opts: SharedElementPlayOptions) => Playback | null
+    playOpen: (opts: {
+        host: HTMLElement
+        seed: SharedElementSeed
+        viewport?: Size
+        insets?: Insets
+        to?: Rect | null
+        durationMs?: number
+        easing?: string
+        hideTarget?: HTMLElement | null
+        onLand?: () => void | Promise<void>
+    }) => Playback | null
+    playClose: (opts: {
+        host: HTMLElement
+        fromStage: Rect
+        target: SharedElementSeed | null
+        imageUrl?: string | null
+        image?: CanvasImageSource | null
+        fadeOut?: boolean
+        durationMs?: number
+        easing?: string
+        viewport?: Size
+        hideTarget?: HTMLElement | null
+        onLand?: () => void | Promise<void>
+    }) => Playback | null
+    cancel: () => void
+    cloneCount: () => number
+}
+
+type SharedElementPlayOptions = {
+    host: HTMLElement
+    from: Rect
+    to: Rect
+    imageUrl?: string | null
+    image?: CanvasImageSource | null
+    objectFit?: ObjectFit
+    durationMs?: number
+    easing?: string
+    fadeOut?: boolean
+    roundedStart?: boolean
+    roundedEnd?: boolean
+    hideTarget?: HTMLElement | null
+    onLand?: () => void | Promise<void>
+}
+
+type SharedElementSeed = {
+    rect: Rect
+    imageUrl?: string | null
+    image?: CanvasImageSource | null
+    objectFit?: ObjectFit
+    naturalWidth?: number
+    naturalHeight?: number
+}
+
+function shouldCommitSwipe(offset: number, threshold: number): boolean
+
+function shouldPresencePop(prev: number | undefined, next: number): boolean
+
+type Size = {
+    width: number
+    height: number
+}
+
+type SlideDirection = "forward" | "back"
+
+function slideDirectionByIndex(from: Key, to: Key, items: readonly { id: Key }[]): SlideDirection | null
+
+type SlidePanelState = { transform: string; opacity: string; clipPath?: string }
+
+type SlideTransforms = {
+    fromStart: SlidePanelState
+    fromEnd: SlidePanelState
+    toStart: SlidePanelState
+    toEnd: SlidePanelState
+}
+
+type SlidingIndicator = {
+    measure: () => void
+    destroy: () => void
+}
+
+type SlidingIndicatorOptions = {
+    getTrack: () => HTMLElement | null
+    getIndicator: () => HTMLElement | null
+    getActive: () => HTMLElement | null
+    enabled?: () => boolean
+    durationMs?: number
+    easing?: string
+}
+
+type Spoiler = {
+    reveal: () => Playback
+    reset: () => Playback
+    destroy: () => void
+}
+
+const SPOILER_EASING: string = MOTION_EASE_OUT
+
+const SPOILER_MS: number = MOTION_SETTLE_MS
+
+type SpoilerOptions = {
+    revealed: () => boolean
+    durationMs?: number
+    easing?: string
+}
+
+const SPRING_BOUNCY: SpringEasing = springEasing({ duration: 0.5, bounce: 0.3 })
+
+const SPRING_SMOOTH: SpringEasing = springEasing({ duration: 0.5, bounce: 0 })
+
+const SPRING_SNAPPY: SpringEasing = springEasing({ duration: 0.5, bounce: 0.15 })
+
+function springEasing(
+    params: SpringParams,
+    options?: { samples?: number; fallback?: string; durationMs?: number },
+): SpringEasing
+
+type SpringEasing = {
+    easing: string
+    durationMs: number
+}
+
+type SpringParams = { response: number; dampingFraction: number } | { duration: number; bounce: number }
+
+const STACK_LAYER_EASING: string = MOTION_EASE
+
+const STACK_LAYER_MAX_BEHIND: number = 3
+
+const STACK_LAYER_MS: number = MOTION_UI_MS
+
+const STACK_LAYER_OFFSET_PX: number = 8
+
+const STACK_LAYER_OPACITY_STEP: number = 0.2
+
+const STACK_LAYER_SCALE_STEP: number = 0.05
+
+type StackAxis = "up" | "down"
+
+type StackLayer = {
+    set: (el: HTMLElement, depth: number, options?: StackLayerSetOptions) => Playback
+    forget: (el: HTMLElement) => void
+    destroy: () => void
+}
+
+type StackLayerConfig = {
+    durationMs?: number
+    easing?: string
+    scaleStep?: number
+    opacityStep?: number
+    offsetPx?: number
+    maxBehind?: number
+}
+
+function stackLayerFrame(depth: number, options?: StackLayerFrameOptions): StackLayerFrame
+
+type StackLayerFrame = {
+    transform: string
+    opacity: string
+}
+
+type StackLayerFrameOptions = {
+    scaleStep?: number
+    opacityStep?: number
+    offsetPx?: number
+    maxBehind?: number
+    axis?: StackAxis
+}
+
+type StackLayerSetOptions = {
+    axis?: StackAxis
+    durationMs?: number
+    easing?: string
+}
+
+function staggerDelays(count: number, options?: { stepMs?: number; max?: number; startMs?: number }): number[]
+
+function stepAnimationLevel(level: AnimationLevel, delta: number): AnimationLevel
+
+const SWIPE_MAX: number = 80
+
+const SWIPE_THRESHOLD: number = 56
+
+const SWIPE_TWEEN_MS: number = MOTION_SETTLE_MS
+
+type SwipeReveal = {
+    destroy: () => void
+}
+
+type SwipeRevealOptions = {
+    axis?: "x"
+    threshold?: number
+    max?: number
+    durationMs?: number
+    onCommit: () => void
+}
+
+type Translate = { translateX: number; translateY: number }
+
+function tween(options: TweenOptions): Playback
+
+type TweenOptions = {
+    from: number
+    to: number
+    durationMs: number
+    easing?: (t: number) => number
+    onUpdate: (value: number) => void
+}
+
+function uncoverByAspect(aspectWidth: number, aspectHeight: number, thumb: Rect): Rect
+
+const VIEW_SLIDE_COVER_EASING: string = MOTION_SPRING_EASE
+
+const VIEW_SLIDE_COVER_MS: number = MOTION_NAV_MS
+
+const VIEW_SLIDE_EASING: string = MOTION_EASE
+
+const VIEW_SLIDE_FADE_OFFSET: string = "1.5rem"
+
+const VIEW_SLIDE_MS: number = MOTION_NAV_MS
+
+const VIEW_SLIDE_REVEAL_EASING: string = MOTION_EASE_IN
+
+const VIEW_SLIDE_REVEAL_MS: number = MOTION_NAV_MS
+
+const VIEW_SLIDE_SETTLE_SLACK_MS: number = 80
+
+const VIEW_SLIDE_ZOOM_EASING: string = MOTION_SPRING_EASE
+
+const VIEW_SLIDE_ZOOM_MS: number = MOTION_NAV_MS
+
+type ViewSlide = {
+    readonly mountedKeys: readonly Key[]
+    readonly animating: boolean
+    readonly leavingKey: Key | undefined
+    setActive: (key: Key | undefined) => void
+    attach: (el: HTMLElement, key: Key) => AttachHandle
+    isMounted: (key: Key) => boolean
+    isVisible: (key: Key) => boolean
+    role: (key: Key) => PanelRole
+    cancel: () => void
+    destroy: () => void
+}
+
+type ViewSlideConfig = {
+    getMode: () => ViewSlideMode
+    getDirection: (from: Key, to: Key) => SlideDirection | null
+    transforms?: (dir: SlideDirection, mode: Exclude<ViewSlideMode, "none">) => SlideTransforms
+    coverMotion?: CoverMotion
+    durationMs?: (mode: Exclude<ViewSlideMode, "none">) => number
+    easing?: (mode: Exclude<ViewSlideMode, "none">) => string
+    mountPolicy?: ViewSlideMountPolicy
+    settleSlackMs?: number
+    onChange?: () => void
+}
+
+function viewSlideDurationMs(mode: Exclude<ViewSlideMode, "none">): number
+
+function viewSlideEasing(mode: Exclude<ViewSlideMode, "none">): string
+
+type ViewSlideKind = "stack" | "layer"
+
+type ViewSlideMode = "push" | "crossfade" | "cover" | "peek" | "lift" | "zoom" | "reveal" | "none"
+
+type ViewSlideMountPolicy = "keep-visited" | "active-plus-leaving"
+
+function viewSlideTransforms(
+    direction: SlideDirection,
+    mode: Exclude<ViewSlideMode, "none">,
+    coverMotion?: CoverMotion,
+): SlideTransforms
+
+function watchReducedMotion(listener: (reduced: boolean) => void): () => void
+
+const WHEEL_COOLDOWN_MS: number = 420
+
+const WHEEL_MOMENTUM_ACCEL_MAX: number = 0.97
+
+const WHEEL_MOMENTUM_ACCEL_MIN: number = 0.55
+
+const WHEEL_MOMENTUM_DT_MS: number = 40
+
+const WHEEL_MOMENTUM_PEAK_PX: number = 18
+
+const WHEEL_MOMENTUM_WINDOW: number = 4
+
+const WHEEL_QUIET_PX: number = 10
+
+const WHEEL_RELEASE_MS: number = 140
+
+function zoomAtOrigin(
+    state: ZoomState,
+    nextScale: number,
+    origin: Point | null | undefined,
+    layoutW: number,
+    layoutH: number,
+    viewportW: number,
+    viewportH: number,
+    minScale: number = PINCH_MIN_SCALE,
+    maxScale: number = PINCH_MAX_SCALE,
+): ZoomState
+
+type ZoomState = Translate & { scale: number }
+
+function zoomTransform(state: ZoomState): string
+
+```
+
+
+## Defaults
+
+- `prefersReducedMotion()` is false when `window` or `matchMedia` is missing. Otherwise it is `matchMedia("(prefers-reduced-motion: reduce)").matches`.
+- `DEFAULT_ANIMATION_LEVEL` is `"high"`. `defaultAnimationLevel(true)` is `"med"`. `defaultLevel()` is `defaultAnimationLevel(prefersReducedMotion())`.
+- `canAnimate` is false only for `"low"`. `canAnimateFull` is true only for `"high"`.
+- `createMotionPreference({ stored })`: `stored` defaults to `null`. `get()` returns `stored` when set, otherwise `defaultLevel()`. A stored level ignores later media-query changes. `watchReducedMotion` is a no-op without `matchMedia` or `addEventListener`.
+- `createFade`: `durationMs` defaults to `FADE_MS` (`MOTION_UI_MS`, 200), `easing` to `FADE_EASING` (`MOTION_EASE`). `level` defaults to `defaultLevel`. `"low"` sets the opacity duration to 0. `"med"` and `"high"` both use `durationMs`.
+- `createPopover`: `scale` `POPOVER_SCALE` (0.92), `origin` `POPOVER_ORIGIN` (`"center top"`), `durationMs` `POPOVER_MS` (200), `easing` `POPOVER_EASING` (`MOTION_EASE_OUT`). `level` defaults to `defaultLevel`. `"low"`: opacity and transform durations are 0. `"med"`: transform duration is 0, opacity uses the run duration. `"high"`: both use the run duration.
+- `staggerDelays`: `stepMs` 28, `max` 6, `startMs` 0.
+- `playStagger`: `level` defaults to `defaultLevel`. `easing` defaults to `MOTION_EASE`. `"low"` writes the last keyframe and resolves. `"med"` uses opacity 0→1 frames and zero delays. `"high"` uses the given keyframes and `staggerDelays`. Elements with `offsetParent === null` are skipped.
+- `createAnchoredExpand`: `level` defaults to `defaultLevel`. `"low"` writes open/close geometry and opacity and settles. `"med"` writes geometry immediately and fades opacity over `timing.reducedMs` (default 150) with easing `"linear"`. `"high"` runs the shape/panel/content timing. `retarget` uses `SPRING_SMOOTH`.
+- `resolveViewSlideMode(level, kind)`: `"low"` → `"none"`, `"med"` → `"crossfade"`, `"high"` → `"cover"` when `kind` is `"layer"`, otherwise `"push"`. It does not read the media query; pass `defaultLevel()` if you want that.
+- `createListReorder`: `durationMs` `LIST_REORDER_MS` (250), `easing` `LIST_REORDER_EASING`. `isEnabled` defaults to true. `isReduced` defaults to `() => false` (does not read the media query). `isSuppressed` defaults to false. While `isReduced()` or not enabled, sync drops the baseline and does not animate.
+- `createOffsetDrag`: `prefersReducedMotion` is optional and is not defaulted to `prefersReducedMotion()`. When the callback returns true, `settleTo` without an explicit duration uses 0 instead of `MOTION_SETTLE_MS` (250). `lockPx` / `lockRatio` / wheel timings default to the exported `DRAG_*` and `WHEEL_*` constants.
+- `tween` requires `from`, `to`, `durationMs`, and `onUpdate`. `easing` defaults to `easeOutCubic`. `durationMs <= 0` writes `to` and resolves.
+- `createCancelGroup()` starts empty. `animateFrom` / `createPropertyTrack` take the element you pass; they do not read reduced motion.
+- Spring presets: `SPRING_SMOOTH` bounce 0, `SPRING_SNAPPY` bounce 0.15, `SPRING_BOUNCY` bounce 0.3, each `duration` 0.5. `springEasing` `samples` defaults to 40. Omitted `durationMs` is the simulated settle time. If `linear()` easing is unsupported, `easing` falls back to `options.fallback` or `MOTION_EASE`.
+
+Exports other than the ones named in this section and in Reduced motion do not read `prefers-reduced-motion`.
+
+## Reduced motion
+
+`prefers-reduced-motion: reduce` changes `defaultLevel()` from `"high"` to `"med"`. It does not select `"low"`.
+
+| caller | `"med"` (the OS reduced default) | `"low"` |
+| --- | --- | --- |
+| `createFade` | full opacity duration | duration 0 |
+| `createPopover` | opacity animates, transform duration 0 | both durations 0 |
+| `playStagger` | opacity frames, no stagger delay | snaps to the last keyframe |
+| `createAnchoredExpand` | geometry snaps, opacity fades 150ms linear | geometry and opacity snap |
+| `resolveViewSlideMode` | `"crossfade"` | `"none"` |
+| `createOffsetDrag` | only if `prefersReducedMotion()` callback is true: settle duration 0 | same callback, not the level |
+
+`createListReorder` ignores the media query until you pass `isReduced`.
+
+## Rules
+
+- Do pass `level: defaultLevel` (or `createMotionPreference`) into primitives that take `level` when the screen should follow the OS setting.
+- Do cancel a `Playback` you are replacing. `done` resolves `false` when cancelled, `true` when it finishes.
+- Don't treat `"med"` as "no motion". Opacity and crossfades still run.
+- Don't assume every primitive reads `prefersReducedMotion()`. Most timing helpers (`playRipple`, `playDigitFlip`, `createDock`, `createSpoiler`, `createSwipeReveal`, `createStackLayer`, `playScrollTween`, `playSendFlight`, `createPinchZoom`, `createOverscrollBounce`) use their duration constants unless you pass a shorter `durationMs`.
+
+## Examples
+
+### fade
+
+```ts
+import { createFade } from "@yorozu/animations"
+
+let el = document.createElement("div")
+let fade = createFade(el)
+fade.setVisible(true)
+```
+
+### popover
+
+```ts
+import { createPopover } from "@yorozu/animations"
+
+let pop = createPopover()
+let el = document.createElement("div")
+pop.playOpen(el)
+```
+
+### stagger
+
+```ts
+import { playStagger } from "@yorozu/animations"
+
+playStagger([document.createElement("div")], [{ opacity: "0" }, { opacity: "1" }], { durationMs: 200 })
+```
+
+### anchored expand
+
+```ts
+import { createAnchoredExpand } from "@yorozu/animations"
+
+let shell = document.createElement("div")
+let expand = createAnchoredExpand({
+    shell,
+    getTargetWidth: () => 320,
+})
+expand.open()
+```
+
+### view slide
+
+```ts
+import { createViewSlide, resolveViewSlideMode, defaultLevel } from "@yorozu/animations"
+
+let slide = createViewSlide({
+    getMode: () => resolveViewSlideMode(defaultLevel(), "stack"),
+    getDirection: () => "forward",
+})
+void slide
+```
+
+### list reorder
+
+```ts
+import { createListReorder } from "@yorozu/animations"
+
+let reorder = createListReorder({
+    getItemHeight: () => 32,
+    getKey: (item: { id: string }) => item.id,
+    isReduced: () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+})
+reorder.sync([{ id: "a" }])
+```
+
+### offset drag
+
+```ts
+import { createOffsetDrag, prefersReducedMotion } from "@yorozu/animations"
+
+let drag = createOffsetDrag({
+    getEnabled: () => true,
+    prefersReducedMotion,
+})
+void drag.offsetX
+```
+
+### tween
+
+```ts
+import { tween } from "@yorozu/animations"
+
+tween({ from: 0, to: 1, durationMs: 200, onUpdate: (value) => void value })
+```
+
+### property track
+
+```ts
+import { createPropertyTrack } from "@yorozu/animations"
+
+let track = createPropertyTrack(document.createElement("div"))
+track.to("opacity", "1", { durationMs: 200, from: "0" })
+```
+
+### shared element
+
+```ts
+import { playSharedElement } from "@yorozu/animations"
+
+playSharedElement({
+    host: document.body,
+    from: { top: 0, left: 0, width: 40, height: 40 },
+    to: { top: 10, left: 10, width: 200, height: 200 },
+})
+```
+
+### other controllers
+
+```ts
+import {
+    createCancelGroup,
+    createDock,
+    createHeavyAnimationLock,
+    createLayoutGrow,
+    createLayoutSizeTween,
+    createListShift,
+    createMotionPreference,
+    createOverscrollBounce,
+    createPinchZoom,
+    createSlidingIndicator,
+    createSpoiler,
+    createStackLayer,
+    createSwipeReveal,
+    playDigitFlip,
+    playPresencePop,
+    playRipple,
+    playScrollTween,
+    playSendFlight,
+} from "@yorozu/animations"
+
+createCancelGroup()
+createMotionPreference()
+createHeavyAnimationLock()
+createStackLayer()
+createDock({ getMode: () => "slide" })
+createLayoutGrow({ el: document.createElement("div") })
+createLayoutSizeTween({
+    readPx: () => 0,
+    writePx: () => {},
+    applyRest: () => {},
+})
+createListShift({ root: document.createElement("div") })
+createSpoiler(document.createElement("div"), { revealed: () => false })
+createSwipeReveal(document.createElement("div"), { onCommit: () => {} })
+createSlidingIndicator({
+    getTrack: () => null,
+    getIndicator: () => null,
+    getActive: () => null,
+})
+createPinchZoom({
+    getEl: () => null,
+    getLayout: () => ({ width: 1, height: 1 }),
+    getViewport: () => ({ width: 1, height: 1 }),
+})
+createOverscrollBounce(document.createElement("div"), document.createElement("div"))
+playDigitFlip(document.createElement("div"))
+playPresencePop(document.createElement("div"))
+playRipple(document.createElement("div"), { x: 0, y: 0 })
+playScrollTween(document.createElement("div"), { top: 0 })
+playSendFlight({
+    host: document.body,
+    from: { top: 0, left: 0, width: 8, height: 8 },
+    to: { top: 20, left: 20, width: 8, height: 8 },
+})
+```

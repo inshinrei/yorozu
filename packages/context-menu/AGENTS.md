@@ -1,0 +1,303 @@
+# @yorozu/context-menu
+
+Pointer-menu placement, keyboard, and session.
+
+CSS: `import "@yorozu/context-menu/default.css"` (it imports `./tokens.css`). `@yorozu/context-menu/tokens.css` is the variables only.
+
+Import the root entry unless a section names another export path. Signatures are the published TypeScript surface. A `=` default on a parameter is the default. Defaults applied in the function body are under Defaults.
+
+## Exports
+
+## `.`
+
+```text
+type AboveAnchorPlacement = {
+    bottom: number
+    left: number | undefined
+    right: number | undefined
+    origin: "bottom left" | "bottom right"
+}
+
+function activateMenuItem(
+    item: HTMLElement,
+    onActivate?: (item: HTMLElement, checked: boolean) => void,
+): "close" | "stay"
+
+type AnchorBox = {
+    top: number
+    left: number
+    right: number
+}
+
+function bindHistoryLayer(opts: { onBack: () => void; state?: Record<string, unknown> }): HistoryLayer
+
+function bindLongPress(node: HTMLElement, opts?: BindLongPressOpts): LongPressBinding
+
+type BindLongPressOpts = {
+    enabled?: boolean
+    durationMs?: number
+    slopPx?: number
+    pointerTypes?: LongPressPointerType[]
+    onPressStart?: () => void
+    onPressCancel?: () => void
+}
+
+const COMPOSER_MENU_GAP_PX: number = 8
+
+function createMenuPopover(opts?: MenuPopoverOpts): Popover
+
+function createMenuSession(opts: MenuSessionOpts): MenuSession
+
+function createSubmenuAim(opts?: { slackPx?: number; graceMs?: number }): SubmenuAim
+
+function createSubmenuHover(opts: {
+    getRect: () => { right: number; top: number } | undefined
+    isOpen: () => boolean
+    setOpen: (next: SubmenuAnchor | null) => void
+    aim?: SubmenuAim
+}): SubmenuHover
+
+function createSubmenuOpenRegistry(): SubmenuOpenRegistry
+
+function handleMenuKey(e: KeyboardEvent, root: HTMLElement, opts?: HandleMenuKeyOpts): boolean
+
+type HandleMenuKeyOpts = {
+    wrap?: boolean
+    typeahead?: boolean
+    onOpenSubmenu?: (item: HTMLElement) => void
+    onCloseSubmenu?: () => void
+    onActivate?: (item: HTMLElement, checked: boolean) => void
+}
+
+type HistoryLayer = {
+    release: () => void
+}
+
+function isMenuHistoryState(state: unknown, marker?: Record<string, unknown>): boolean
+
+type LongPressBinding = {
+    update: (o?: { enabled?: boolean }) => void
+    destroy: () => void
+}
+
+type LongPressPointerType = "touch" | "pen" | "mouse"
+
+const MENU_FOCUSABLE_SELECTOR: string =
+    '[role="menuitem"]:not(.disabled):not([aria-disabled="true"]), [role="menuitemcheckbox"]:not(.disabled):not([aria-disabled="true"]), [role="menuitemradio"]:not(.disabled):not([aria-disabled="true"])'
+
+const MENU_HISTORY_STATE: { yorozuMenu: 1 } = { yorozuMenu: 1 }
+
+const MENU_LONG_PRESS_MS: number = 200
+
+const MENU_LONG_PRESS_SWALLOW_MS: number = 400
+
+const MENU_MAX_HEIGHT_BOTTOM_MARGIN_PX: number = 12
+
+const MENU_POINTER_NUDGE_PX: number = 3
+
+const MENU_POPOVER_CLOSE_EASING: string = "ease-in"
+
+const MENU_POPOVER_CLOSE_MS: number = 200
+
+const MENU_POPOVER_OPEN_EASING: string = "cubic-bezier(0.2, 0, 0.2, 1)"
+
+const MENU_POPOVER_OPEN_MS: number = 150
+
+const MENU_POPOVER_SCALE: number = 0.85
+
+const MENU_SUBMENU_AIM_GRACE_MS: number = 300
+
+const MENU_SUBMENU_AIM_SLACK_PX: number = 4
+
+const MENU_SUBMENU_DELAY_MS: number = 150
+
+const MENU_SUBMENU_OFFSET_PX: number = -6
+
+const MENU_VIEW_MARGIN_PX: number = 16
+
+type MenuAlign = "start" | "end"
+
+type MenuCloseReason = "escape" | "outside" | "select" | "api" | "history"
+
+type MenuPopoverOpts = {
+    scale?: number
+    level?: () => AnimationLevel
+}
+
+type MenuPositionX = "left" | "right"
+
+type MenuPositionY = "top" | "bottom"
+
+type MenuSession = {
+    attach: (el: HTMLElement) => void
+    placePointer: (anchor: { x: number; y: number }, opts?: PlacePointerOpts) => void
+    placeAbove: (placed: AboveAnchorPlacement) => void
+    close: (reason?: MenuCloseReason) => void
+    destroy: () => void
+}
+
+type MenuSessionOpts = {
+    onClose: (reason: MenuCloseReason) => void
+    getDurationMs?: (kind: "open" | "close") => number
+    nested?: boolean
+    listenEsc?: boolean
+    insideSelector?: string
+    historyState?: Record<string, unknown>
+    invoker?: HTMLElement | null
+    swallowOutsideClick?: boolean
+    scale?: number
+    level?: () => AnimationLevel
+}
+
+function moveMenuFocus(root: HTMLElement, direction: 1 | -1): void
+
+function placeAboveAnchor(
+    anchor: AnchorBox,
+    align: MenuAlign,
+    viewport?: ViewportBox,
+    gapPx?: number,
+): AboveAnchorPlacement
+
+function placeFixedMenu(input: PlaceFixedMenuInput): PlaceFixedMenuResult
+
+type PlaceFixedMenuInput = {
+    anchorX: number
+    anchorY: number
+    menuWidth: number
+    menuHeight: number
+    viewportWidth: number
+    viewportHeight: number
+    margin?: number
+    extraMinWidth?: number
+    extraTopSpace?: number
+    extraPaddingX?: number
+    withMaxHeight?: boolean
+}
+
+type PlaceFixedMenuResult = {
+    left: number
+    top: number
+    positionX: MenuPositionX
+    positionY: MenuPositionY
+    originX: number
+    originY: number
+    origin: string
+    maxHeight: number | undefined
+}
+
+type PlacePointerOpts = {
+    extraMinWidth?: number
+    extraTopSpace?: number
+    extraPaddingX?: number
+    withMaxHeight?: boolean
+    margin?: number
+    applyMaxHeightStyle?: boolean
+}
+
+function placeSubmenu(input: PlaceSubmenuInput): PlaceSubmenuResult
+
+type PlaceSubmenuInput = {
+    item: DOMRect
+    parent: DOMRect
+    width: number
+    height: number
+    viewportWidth: number
+    viewportHeight: number
+    margin?: number
+    offset?: number
+}
+
+type PlaceSubmenuResult = {
+    left: number
+    top: number
+    side: "right" | "left"
+    origin: string
+}
+
+type SubmenuAim = {
+    track: (x: number, y: number) => void
+    shouldDefer: () => boolean
+    setSubmenuRect: (r: DOMRect | null) => void
+    setSide: (side: "right" | "left") => void
+    destroy: () => void
+}
+
+type SubmenuAnchor = { x: number; y: number }
+
+type SubmenuHover = {
+    open: () => void
+    openFromClick: () => void
+    close: () => void
+    scheduleOpen: () => void
+    scheduleClose: () => void
+    cancelClose: () => void
+    clear: () => void
+}
+
+type SubmenuOpenRegistry = {
+    registerOpen: (closeFn: () => void) => void
+    unregister: (closeFn: () => void) => void
+}
+
+type ViewportBox = {
+    width: number
+    height: number
+}
+
+```
+
+
+## Defaults
+
+- `createMenuSession` requires `onClose`. `insideSelector` defaults to `"[data-yorozu-menu]"`. `listenEsc` is on unless `false`. `swallowOutsideClick` is on unless `false`. `nested: true` skips the history layer. Otherwise `bindHistoryLayer` runs with `historyState` (optional). Open duration `MENU_POPOVER_OPEN_MS` (150), close `MENU_POPOVER_CLOSE_MS` (200), unless `getDurationMs` returns `0` or a number `> 0`.
+- `createMenuPopover`: `scale` defaults to `MENU_POPOVER_SCALE` (0.85). `level` defaults to `() => defaultAnimationLevel(prefersReducedMotion())`. Open easing `MENU_POPOVER_OPEN_EASING`, close easing `MENU_POPOVER_CLOSE_EASING`.
+- `createSubmenuAim`: `slackPx` `MENU_SUBMENU_AIM_SLACK_PX`, `graceMs` `MENU_SUBMENU_AIM_GRACE_MS`.
+- `bindLongPress`: `ms` defaults to `MENU_LONG_PRESS_MS`. Pointer types default to mouse, pen, and touch.
+- `placeAboveAnchor` gap defaults to `COMPOSER_MENU_GAP_PX`. `placeFixedMenu` margin defaults to `MENU_VIEW_MARGIN_PX`.
+
+## Reduced motion
+
+`createMenuPopover`'s default level follows the OS query. `reduce` selects `"med"`: opacity animates, transform duration is 0. `"low"` sets both durations to 0. `createMenuSession` forwards `opts.level` into that popover, so omitting `level` uses the OS default.
+
+## Rules
+
+- Do put `data-yorozu-menu` on the menu root, or pass `insideSelector`. Outside-pointer closing uses that selector.
+- Do call `destroy()` on the session.
+- Don't stack a non-nested menu without letting the session own history. Pass `nested: true` for a submenu that shares the parent history entry.
+
+## Examples
+
+### session
+
+```ts
+import { createMenuSession } from "@yorozu/context-menu"
+
+let menu = document.createElement("div")
+let session = createMenuSession({ onClose: () => {} })
+session.attach(menu)
+session.placePointer({ x: 10, y: 10 })
+```
+
+### placement
+
+```ts
+import { placeFixedMenu } from "@yorozu/context-menu"
+
+placeFixedMenu({
+    anchorX: 10,
+    anchorY: 12,
+    menuWidth: 180,
+    menuHeight: 120,
+    viewportWidth: 800,
+    viewportHeight: 600,
+})
+```
+
+### popover
+
+```ts
+import { createMenuPopover } from "@yorozu/context-menu"
+
+let pop = createMenuPopover()
+pop.playOpen(document.createElement("div"))
+```
