@@ -37,6 +37,7 @@ export type CrossfadeOptions<T extends Readonly<Record<string, HTMLElement>>> = 
     width?: boolean
     durationMs?: number
     widthMs?: number
+    widthDelayMs?: number | ((from: keyof T & string, to: keyof T & string) => number)
     staggerMs?: number
     reducedMs?: number
     level?: () => AnimationLevel
@@ -73,19 +74,11 @@ function readOpacity(el: HTMLElement): number {
 
 function readPx(el: HTMLElement): number {
     let raw = getComputedStyle(el).width
-    let value = Number.parseFloat(raw)
-    if (Number.isFinite(value)) return value
-    return el.offsetWidth
-}
-
-function naturalInline(el: HTMLElement): number {
-    let previous = el.style.width
-    el.style.width = "max-content"
-    try {
-        return el.offsetWidth
-    } finally {
-        el.style.width = previous
+    if (raw !== "auto") {
+        let value = Number.parseFloat(raw)
+        if (Number.isFinite(value)) return value
     }
+    return el.getBoundingClientRect().width
 }
 
 function fadePlan(
@@ -118,6 +111,11 @@ export function createCrossfade<T extends Readonly<Record<string, HTMLElement>>>
     let widthEnabled = opts.width ?? true
     let inMs = opts.durationMs ?? CROSSFADE_IN_MS
     let widthMs = opts.widthMs ?? CROSSFADE_WIDTH_MS
+    let widthDelayOf = (from: ItemKey, to: ItemKey): number => {
+        let specified = opts.widthDelayMs
+        if (typeof specified === "function") return specified(from, to)
+        return specified ?? 0
+    }
     let staggerMs = opts.staggerMs ?? CROSSFADE_STAGGER_MS
     let reducedMs = opts.reducedMs ?? CROSSFADE_REDUCED_MS
     let getLevel = opts.level ?? defaultLevel
@@ -207,20 +205,34 @@ export function createCrossfade<T extends Readonly<Record<string, HTMLElement>>>
         let level = getLevel()
         let fromOpacity = new Map<ItemKey, number>()
         for (let [itemKey, el] of entries) fromOpacity.set(itemKey, readOpacity(el))
-        let fromWidth = readPx(cell)
-        let targetWidth = fromWidth
-        let tweenWidth = false
-        if (widthEnabled && canAnimateFull(level)) {
-            let target = opts.items[key]
-            if (target) targetWidth = naturalInline(target)
-            tweenWidth = Math.abs(targetWidth - fromWidth) > WIDTH_EPSILON_PX
-        }
+        let widthDelay = widthEnabled ? widthDelayOf(activeKey, key) : 0
 
         gen += 1
         let my = gen
         if (run) {
             run.resolve(false)
             run = null
+        }
+        let measureWidth = widthEnabled && canAnimateFull(level) && Boolean(opts.items[key])
+        if (measureWidth) trackOf(cell).cancel("width")
+        let fromWidth = readPx(cell)
+        let targetWidth = fromWidth
+        let tweenWidth = false
+        if (measureWidth) {
+            let savedWidth = cell.style.width
+            let savedShrink = cell.style.flexShrink
+            cell.style.flexShrink = "0"
+            place(key)
+            cell.style.width = "max-content"
+            try {
+                targetWidth = readPx(cell)
+            } finally {
+                if (savedWidth === "") cell.style.removeProperty("width")
+                else cell.style.width = savedWidth
+                if (savedShrink === "") cell.style.removeProperty("flex-shrink")
+                else cell.style.flexShrink = savedShrink
+            }
+            tweenWidth = Math.abs(targetWidth - fromWidth) > WIDTH_EPSILON_PX
         }
         cancelTracks()
         clearMotionHints()
@@ -270,6 +282,7 @@ export function createCrossfade<T extends Readonly<Record<string, HTMLElement>>>
             pending.push(
                 trackOf(cell).to("width", px(targetWidth), {
                     durationMs: widthMs,
+                    delayMs: widthDelay,
                     easing: CROSSFADE_WIDTH_EASING,
                     from: px(fromWidth),
                 }),

@@ -11,11 +11,43 @@ type AnimCall = {
     cancel: ReturnType<typeof vi.fn>
 }
 
+type Box = { pad: number; border: number; sizing: "content-box" | "border-box" }
+
 let calls: AnimCall[]
 let widths: WeakMap<HTMLElement, number>
+let boxes: WeakMap<HTMLElement, Box>
 let computed: WeakMap<HTMLElement, { opacity?: string; width?: string }>
 let hold: boolean
+let widthLive: WeakSet<HTMLElement>
+let shrinkWhileMeasuring: string[]
 let originalAnimate: typeof HTMLElement.prototype.animate
+
+function outerOf(el: HTMLElement): number | null {
+    let content = widths.get(el)
+    if (content == null) return null
+    let box = boxes.get(el)
+    if (!box) return content
+    return content + box.pad + box.border
+}
+
+function cellUsed(cell: HTMLElement): number | null {
+    let inner: number | null = null
+    for (let child of cell.children) {
+        let el = child as HTMLElement
+        if (el.style.position === "absolute") continue
+        inner = outerOf(el)
+        break
+    }
+    if (inner == null) return null
+    let box = boxes.get(cell)
+    if (!box || box.sizing === "content-box") return inner
+    return inner + box.pad + box.border
+}
+
+function setBox(el: HTMLElement, box: Box): void {
+    boxes.set(el, box)
+    el.style.boxSizing = box.sizing
+}
 
 function setWidth(el: HTMLElement, width: number): void {
     widths.set(el, width)
@@ -23,6 +55,7 @@ function setWidth(el: HTMLElement, width: number): void {
         configurable: true,
         get: () => widths.get(el) ?? 0,
     })
+    el.getBoundingClientRect = () => ({ width: widths.get(el) ?? 0 }) as DOMRect
 }
 
 function setComputed(el: HTMLElement, values: { opacity?: string; width?: string }): void {
@@ -33,7 +66,12 @@ function callsFor(el: HTMLElement, prop: string): AnimCall[] {
     return calls.filter((call) => call.el === el && prop in (call.frames[0] ?? {}))
 }
 
-function mount(extra?: { level?: () => "low" | "med" | "high"; width?: boolean; active?: "chats" | "archive" }): {
+function mount(extra?: {
+    level?: () => "low" | "med" | "high"
+    width?: boolean
+    widthDelayMs?: number | ((from: "chats" | "archive", to: "chats" | "archive") => number)
+    active?: "chats" | "archive"
+}): {
     cell: HTMLElement
     chats: HTMLElement
     archive: HTMLElement
@@ -55,6 +93,7 @@ function mount(extra?: { level?: () => "low" | "med" | "high"; width?: boolean; 
         active: extra?.active ?? "chats",
         level: extra?.level,
         width: extra?.width,
+        widthDelayMs: extra?.widthDelayMs,
     })
     return { cell, chats, archive, titles }
 }
@@ -63,24 +102,44 @@ describe("createCrossfade", () => {
     beforeEach(() => {
         calls = []
         widths = new WeakMap()
+        boxes = new WeakMap()
         computed = new WeakMap()
         hold = false
+        widthLive = new WeakSet()
+        shrinkWhileMeasuring = []
         originalAnimate = HTMLElement.prototype.animate
         HTMLElement.prototype.animate = function (
             this: HTMLElement,
-            frames: Keyframe[],
-            opts?: KeyframeAnimationOptions,
+            frames: Keyframe[] | PropertyIndexedKeyframes | null,
+            opts?: number | KeyframeAnimationOptions,
         ): Animation {
-            let cancel = vi.fn()
-            calls.push({ el: this, frames, opts: opts ?? {}, cancel })
+            let list = Array.isArray(frames) ? frames : []
+            let hasWidth = list.some((frame) => frame != null && "width" in frame)
+            if (hasWidth) widthLive.add(this)
+            let cancel = vi.fn(() => {
+                widthLive.delete(this)
+            })
+            let commitStyles = vi.fn(() => {
+                widthLive.delete(this)
+            })
+            calls.push({ el: this, frames: list, opts: typeof opts === "number" ? { duration: opts } : (opts ?? {}), cancel })
             let finished = hold ? new Promise<void>(() => undefined) : Promise.resolve()
-            return { finished, cancel, commitStyles: vi.fn() } as unknown as Animation
+            return { finished, cancel, commitStyles } as unknown as Animation
         }
         vi.spyOn(window, "getComputedStyle").mockImplementation((node: Element) => {
             let el = node as HTMLElement
             let over = computed.get(el)
             let opacity = over?.opacity ?? (el.style.opacity === "" ? "1" : el.style.opacity)
-            let width = over?.width ?? (el.style.width === "" ? `${el.offsetWidth}px` : el.style.width)
+            if (widthLive.has(el) && over?.width) return { opacity, width: over.width } as CSSStyleDeclaration
+            let width = ""
+            if (el.style.width === "max-content" || (el.style.width === "" && boxes.has(el))) {
+                let used = cellUsed(el)
+                if (used != null) {
+                    width = `${used}px`
+                    shrinkWhileMeasuring.push(el.style.flexShrink)
+                }
+            }
+            if (width === "") width = over?.width ?? ""
             return { opacity, width } as CSSStyleDeclaration
         })
     })
@@ -152,7 +211,7 @@ describe("createCrossfade", () => {
         expect(incoming[0]!.opts).toMatchObject({ duration: 180, delay: 40, easing: MOTION_EASE })
         expect(width).toHaveLength(1)
         expect(width[0]!.frames).toEqual([{ width: "48px" }, { width: "72px" }])
-        expect(width[0]!.opts).toMatchObject({ duration: 220, easing: MOTION_SPRING_EASE })
+        expect(width[0]!.opts).toMatchObject({ duration: 220, easing: MOTION_SPRING_EASE, delay: 0 })
 
         expect(await playback.done).toBe(true)
         expect(cell.style.width).toBe("")
@@ -182,6 +241,61 @@ describe("createCrossfade", () => {
         expect(await done.done).toBe(true)
     })
 
+    it("high widthDelayMs delays only the width spring", () => {
+        let { cell, chats, archive, titles } = mount({ widthDelayMs: 40 })
+        titles.show("archive")
+        expect(callsFor(chats, "opacity")[0]!.opts).toMatchObject({ duration: 100, delay: 0 })
+        expect(callsFor(archive, "opacity")[0]!.opts).toMatchObject({ duration: 180, delay: 40 })
+        let width = callsFor(cell, "width")
+        expect(width).toHaveLength(1)
+        expect(width[0]!.frames).toEqual([{ width: "48px" }, { width: "72px" }])
+        expect(width[0]!.opts).toMatchObject({ duration: 220, easing: MOTION_SPRING_EASE, delay: 40 })
+    })
+
+    it("widthDelayMs function uses a different delay per direction", () => {
+        let seen: ["chats" | "archive", "chats" | "archive"][] = []
+        let { cell, titles } = mount({
+            widthDelayMs: (from, to) => {
+                seen.push([from, to])
+                return from === "archive" && to === "chats" ? 40 : 0
+            },
+        })
+        titles.show("archive")
+        expect(seen).toEqual([["chats", "archive"]])
+        expect(callsFor(cell, "width")[0]!.opts.delay).toBe(0)
+        setComputed(cell, { width: "72px" })
+        titles.show("chats")
+        expect(seen).toEqual([
+            ["chats", "archive"],
+            ["archive", "chats"],
+        ])
+        let width = callsFor(cell, "width")
+        expect(width).toHaveLength(2)
+        expect(width[1]!.frames).toEqual([{ width: "72px" }, { width: "48px" }])
+        expect(width[1]!.opts.delay).toBe(40)
+    })
+
+    it("med ignores widthDelayMs and snaps the width", () => {
+        let { cell, chats, archive, titles } = mount({ level: () => "med", widthDelayMs: 40 })
+        cell.style.width = "48px"
+        titles.show("archive")
+        expect(callsFor(cell, "width")).toHaveLength(0)
+        expect(cell.style.width).toBe("")
+        expect(callsFor(chats, "opacity")[0]!.opts).toMatchObject({ duration: 120, delay: 0, easing: "linear" })
+        expect(callsFor(archive, "opacity")[0]!.opts).toMatchObject({ duration: 120, delay: 0, easing: "linear" })
+    })
+
+    it("low ignores widthDelayMs and swaps instantly", async () => {
+        let { cell, chats, archive, titles } = mount({ level: () => "low", widthDelayMs: 40 })
+        cell.style.width = "48px"
+        let done = titles.show("archive")
+        expect(calls).toHaveLength(0)
+        expect(archive.style.opacity).toBe("1")
+        expect(chats.style.opacity).toBe("0")
+        expect(cell.style.width).toBe("")
+        expect(await done.done).toBe(true)
+    })
+
     it("omitted level follows setLevelSource on each show", () => {
         let { cell, chats, archive, titles } = mount()
         setLevelSource(() => "low")
@@ -196,13 +310,35 @@ describe("createCrossfade", () => {
         expect(callsFor(cell, "width")).toHaveLength(0)
     })
 
+    it("interrupt mid-tween starts from the current width instead of snapping", async () => {
+        hold = true
+        let { cell, chats, titles } = mount()
+        let toArchive = titles.show("archive")
+        setComputed(cell, { width: "57.89px" })
+        setWidth(chats, 46.92)
+        let back = titles.show("chats")
+        expect(await toArchive.done).toBe(false)
+        expect(back).not.toBe(toArchive)
+        let width = callsFor(cell, "width")
+        expect(width).toHaveLength(2)
+        expect(width[1]!.frames).toEqual([{ width: "57.89px" }, { width: "46.92px" }])
+    })
+
+    it("flex-shrink is 0 only while the target is measured", () => {
+        let { cell, titles } = mount()
+        cell.style.flexShrink = "1"
+        titles.show("archive")
+        expect(shrinkWhileMeasuring).toContain("0")
+        expect(cell.style.flexShrink).toBe("1")
+    })
+
     it("show during a transition continues from the current opacity and width", async () => {
         hold = true
         let { cell, chats, archive, titles } = mount()
         let toArchive = titles.show("archive")
         setComputed(chats, { opacity: "0.4" })
         setComputed(archive, { opacity: "0.55" })
-        setComputed(cell, { width: "52px" })
+        setWidth(cell, 52)
         let back = titles.show("chats")
         expect(await toArchive.done).toBe(false)
 
@@ -216,6 +352,19 @@ describe("createCrossfade", () => {
         expect(back).not.toBe(toArchive)
     })
 
+    it("show during widthDelayMs starts from the cell's border width, not the inline target", () => {
+        hold = true
+        let { cell, titles } = mount({ widthDelayMs: 40 })
+        titles.show("archive")
+        expect(cell.style.width).toBe("72px")
+        titles.show("chats")
+        let width = callsFor(cell, "width")
+        expect(width).toHaveLength(1)
+        expect(width[0]!.frames).toEqual([{ width: "48px" }, { width: "72px" }])
+        expect(width[0]!.opts.delay).toBe(40)
+        expect(cell.style.width).toBe("")
+    })
+
     it("show(current) while that show is running returns the same playback", () => {
         hold = true
         let { titles } = mount()
@@ -226,14 +375,74 @@ describe("createCrossfade", () => {
         expect(calls).toHaveLength(count)
     })
 
-    it("tweens the cell to the incoming item's max-content width", () => {
+    it("targets the cell width with the incoming item in flow", () => {
         let { cell, archive, titles } = mount()
-        Object.defineProperty(archive, "offsetWidth", {
-            configurable: true,
-            get: () => (archive.style.width === "max-content" ? 90 : 10),
-        })
+        setWidth(archive, 90)
+        setComputed(archive, { width: "10px" })
+        archive.getBoundingClientRect = () => ({ width: 10 }) as DOMRect
         titles.show("archive")
         expect(callsFor(cell, "width")[0]!.frames).toEqual([{ width: "48px" }, { width: "90px" }])
+        expect(cell.style.width).not.toBe("max-content")
+    })
+
+    it("border-box cell keeps its padding and border in the tween", () => {
+        let { cell, chats, archive, titles } = mount()
+        setWidth(chats, 40)
+        setWidth(archive, 48)
+        setBox(cell, { pad: 8, border: 4, sizing: "border-box" })
+        titles.show("archive")
+        expect(callsFor(cell, "width")[0]!.frames).toEqual([{ width: "52px" }, { width: "60px" }])
+    })
+
+    it("content-box item padding is part of the cell width", () => {
+        let { cell, chats, archive, titles } = mount()
+        setWidth(chats, 40)
+        setWidth(archive, 64)
+        setBox(cell, { pad: 0, border: 0, sizing: "content-box" })
+        setBox(chats, { pad: 8, border: 0, sizing: "content-box" })
+        setBox(archive, { pad: 8, border: 0, sizing: "content-box" })
+        titles.show("archive")
+        expect(callsFor(cell, "width")[0]!.frames).toEqual([{ width: "48px" }, { width: "72px" }])
+    })
+
+    it("border-box cell and padded items use the cell's own used width", () => {
+        let { cell, chats, archive, titles } = mount()
+        setWidth(chats, 40)
+        setWidth(archive, 52)
+        setBox(cell, { pad: 8, border: 4, sizing: "border-box" })
+        setBox(chats, { pad: 8, border: 0, sizing: "border-box" })
+        setBox(archive, { pad: 8, border: 0, sizing: "border-box" })
+        titles.show("archive")
+        expect(callsFor(cell, "width")[0]!.frames).toEqual([{ width: "60px" }, { width: "72px" }])
+    })
+
+    it("measures the cell used width, not a border box shrunk by an ancestor scale", () => {
+        let { cell, archive, titles } = mount()
+        setWidth(archive, 57)
+        setComputed(cell, { width: "44px" })
+        cell.getBoundingClientRect = () => ({ width: cell.style.width === "max-content" ? 28.6 : 21.8 }) as DOMRect
+        titles.show("archive")
+        expect(callsFor(cell, "width")[0]!.frames).toEqual([{ width: "44px" }, { width: "57px" }])
+    })
+
+    it("falls back to the border box when computed width is auto", () => {
+        let { cell, archive, titles } = mount()
+        setComputed(cell, { width: "auto" })
+        setComputed(archive, { width: "auto" })
+        setWidth(cell, 56.98)
+        setWidth(archive, 72.28)
+        titles.show("archive")
+        expect(callsFor(cell, "width")[0]!.frames).toEqual([{ width: "56.98px" }, { width: "72.28px" }])
+    })
+
+    it("springs between fractional border widths, not rounded offsetWidth", () => {
+        let { cell, archive, titles } = mount()
+        setWidth(cell, 56.98)
+        setWidth(archive, 72.28)
+        Object.defineProperty(cell, "offsetWidth", { configurable: true, get: () => 57 })
+        Object.defineProperty(archive, "offsetWidth", { configurable: true, get: () => 72 })
+        titles.show("archive")
+        expect(callsFor(cell, "width")[0]!.frames).toEqual([{ width: "56.98px" }, { width: "72.28px" }])
     })
 
     it("width false keeps the opacity crossfade and skips the width tween", () => {

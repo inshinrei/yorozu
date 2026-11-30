@@ -111,6 +111,7 @@ const titles = createCrossfade({
     cell,
     items: { chats, archive },
     active: "chats",
+    widthDelayMs: (from, to) => (from === "archive" && to === "chats" ? 40 : 0),
 })
 
 titles.show("archive")
@@ -120,15 +121,21 @@ The cell becomes an `inline-grid` with `position: relative` and `overflow: hidde
 
 `show` reads `level` each call. Omit `level` to use `defaultLevel` / `setLevelSource`.
 
-| Level  | What runs                                                                                                                                                       |
-| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `high` | Outgoing opacity 100ms `MOTION_EASE`. Incoming opacity 180ms `MOTION_EASE`, delayed 40ms when it starts from opacity at or below 0.01. Cell width 220ms `MOTION_SPRING_EASE` when the width changes by more than 1px, then the inline width is removed. |
-| `med`  | Opacity crossfade 120ms `linear`. Width snaps.                                                                                                                  |
-| `low`  | Instant swap.                                                                                                                                                   |
+| Level  | What runs                                                                                                                                                                                                                                                |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `high` | Outgoing opacity 100ms `MOTION_EASE`. Incoming opacity 180ms `MOTION_EASE`, delayed 40ms when it starts from opacity at or below 0.01. Cell width 220ms `MOTION_SPRING_EASE` after `widthDelayMs` (default 0), when the width changes by more than 1px, then the inline width is removed. |
+| `med`  | Opacity crossfade 120ms `linear`. Width snaps.                                                                                                                                                                                                           |
+| `low`  | Instant swap.                                                                                                                                                                                                                                            |
+
+`widthDelayMs` is a number or a function of the previous key and the next key, resolved on each `show`. `show` takes no per-call options. `med` still snaps the width and `low` is still instant, so the delay does nothing there.
 
 `durationMs` changes the incoming fade at `high`. The outgoing fade stays 100ms. `show` of the active key starts no new run. While a run is in flight it returns that playback. When the key is already showing and nothing is running, `done` is `true`. A key that is not in `items` also resolves `true` and leaves the active item. A `show` during a transition resolves the previous playback `false` and starts from the current opacity and width. The 40ms incoming delay applies only when that item's opacity is at or below 0.01. `destroy` cancels the run (`done` is `false`), destroys the property tracks, and removes the styles and attributes the primitive added on the cell and on every item, including opacity. Hidden items are not left at opacity `0`. A later `show` resolves `false`.
 
-The width target is the incoming item's `offsetWidth` while its inline width is `max-content`. After a finished `"high"` run the inline width is cleared, and the active item is back in flow, so a later font load reflows the cell. For a single-line title, set `white-space: nowrap` on the items. Pass `width: false` to fade opacity and leave the cell's inline size alone. `med` and `low` also clear an inline width instead of tweening it.
+The from width is `parseFloat(getComputedStyle(cell).width)`. A running width animation is committed and cancelled before that read. The target puts the incoming item in flow, sets the cell to `width: max-content` and `flex-shrink: 0`, and reads that same property, so the number is the cell's own used width, including its padding, border, and `box-sizing`. The previous inline width and `flex-shrink` are restored before the tween. A scaled ancestor does not change it. When the computed width is `auto` or not a number, the measure uses `getBoundingClientRect().width`. After a finished `"high"` run the inline width is cleared, and the active item is back in flow, so a later font load reflows the cell. For a single-line title, set `white-space: nowrap` on the items. Pass `width: false` to fade opacity and leave the cell's inline size alone. `med` and `low` also clear an inline width instead of tweening it.
+
+If the cell has `max-inline-size`, an item ellipsis needs `max-inline-size: 100%`, `overflow: hidden`, and `text-overflow: ellipsis` on the item. Without `max-inline-size: 100%` the text hard-clips.
+
+A cell stretched by a fixed grid track animates to its content width and then snaps back to the track. A shrinkable flex cell dips on the first frame. Do not stretch the cell. Set `flex-shrink: 0` on a flex cell.
 
 ## Property track
 
