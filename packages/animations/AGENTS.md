@@ -112,6 +112,8 @@ function createAnchoredExpand(config: AnchoredExpandConfig): AnchoredExpand
 
 function createCancelGroup(): CancelGroup
 
+function createCrossfade<T extends Readonly<Record<string, HTMLElement>>>(opts: CrossfadeOptions<T>): Crossfade<T>
+
 function createDock(config: DockConfig): Dock
 
 function createFade(el: HTMLElement, options?: FadeOptions): Fade
@@ -186,6 +188,37 @@ function createStackLayer(config?: StackLayerConfig): StackLayer
 function createSwipeReveal(el: HTMLElement, options: SwipeRevealOptions): SwipeReveal
 
 function createViewSlide(config: ViewSlideConfig): ViewSlide
+
+type Crossfade<T extends Readonly<Record<string, HTMLElement>>> = {
+    show: (key: keyof T & string) => Playback
+    destroy: () => void
+}
+
+const CROSSFADE_EASING: string = MOTION_EASE
+
+const CROSSFADE_IN_MS: number = 180
+
+const CROSSFADE_OUT_MS: number = 100
+
+const CROSSFADE_REDUCED_MS: number = 120
+
+const CROSSFADE_STAGGER_MS: number = 40
+
+const CROSSFADE_WIDTH_EASING: string = MOTION_SPRING_EASE
+
+const CROSSFADE_WIDTH_MS: number = 220
+
+type CrossfadeOptions<T extends Readonly<Record<string, HTMLElement>>> = {
+    cell: HTMLElement
+    items: T
+    active: keyof T & string
+    width?: boolean
+    durationMs?: number
+    widthMs?: number
+    staggerMs?: number
+    reducedMs?: number
+    level?: () => AnimationLevel
+}
 
 function cycleAnimationLevel(level: AnimationLevel): AnimationLevel
 
@@ -1031,6 +1064,7 @@ function zoomTransform(state: ZoomState): string
 - `canAnimate` is false only for `"low"`. `canAnimateFull` is true only for `"high"`.
 - `createMotionPreference({ stored })`: `stored` defaults to `null`. `get()` returns `stored` when set, otherwise `defaultLevel()`. Wire an app switch with `setLevelSource(() => motion.get())` or `setLevelSource(() => motion.stored)`. A stored level ignores later media-query changes. `watchReducedMotion` is a no-op without `matchMedia` or `addEventListener`.
 - `createFade`: `durationMs` defaults to `FADE_MS` (`MOTION_UI_MS`, 200), `easing` to `FADE_EASING` (`MOTION_EASE`). `level` defaults to `defaultLevel`. A number is used on every `setVisible`. A function is called on every `setVisible` with the current level and `"in"` or `"out"`. `"low"` forces duration 0. `"med"` fades opacity for the resolved duration and ignores `offset`. `"high"` fades opacity and, when `offset` is set, translates from that point to `0px 0px` on `"in"` and back on `"out"`, with the same duration and easing. `offset.x` and `offset.y` are physical pixels. Positive x is right. Positive y is down. They are not mirrored for RTL. The run writes CSS `translate` and removes that write when the playback finishes and on `destroy`. It does not write `transform`.
+- `createCrossfade`: `active` is painted with no transition. `width` defaults to true, `durationMs` to `CROSSFADE_IN_MS` (180), `widthMs` to `CROSSFADE_WIDTH_MS` (220), `staggerMs` to `CROSSFADE_STAGGER_MS` (40), `reducedMs` to `CROSSFADE_REDUCED_MS` (120). `level` defaults to `defaultLevel` and is read on each `show`. `"high"` fades the outgoing item out in `CROSSFADE_OUT_MS` (100) with `CROSSFADE_EASING`, fades the incoming item in over `durationMs` after `staggerMs`, and tweens the cell's inline size to the incoming item's max-content width over `widthMs` with `CROSSFADE_WIDTH_EASING`. The inline width is cleared when that run finishes. `"med"` crossfades opacity over `reducedMs` with `"linear"` and clears the inline width. `"low"` writes the end pose and clears the inline width. `show` of the active key returns the in-flight playback, or a resolved playback when nothing is running.
 - `createPopover`: `scale` `POPOVER_SCALE` (0.92), `origin` `POPOVER_ORIGIN` (`"center top"`), `durationMs` `POPOVER_MS` (200), `easing` `POPOVER_EASING` (`MOTION_EASE_OUT`). `level` defaults to `defaultLevel`. `"low"`: opacity and transform durations are 0. `"med"`: transform duration is 0, opacity uses the run duration. `"high"`: both use the run duration.
 - `staggerDelays`: `stepMs` 28, `max` 6, `startMs` 0.
 - `playStagger`: `level` defaults to `defaultLevel`. `easing` defaults to `MOTION_EASE`. `"low"` writes the last keyframe and resolves. `"med"` uses opacity 0→1 frames and zero delays. `"high"` uses the given keyframes and `staggerDelays`. Elements with `offsetParent === null` are skipped.
@@ -1054,6 +1088,7 @@ With no source, `prefers-reduced-motion: reduce` changes `defaultLevel()` from `
 | caller | `"med"` (the OS reduced default) | `"low"` |
 | --- | --- | --- |
 | `createFade` | resolved opacity duration, no offset | duration 0 |
+| `createCrossfade` | opacity crossfade `reducedMs` (120) linear, width snaps | instant swap |
 | `createPopover` | opacity animates, transform duration 0 | both durations 0 |
 | `playStagger` | opacity frames, no stagger delay | snaps to the last keyframe |
 | `createAnchoredExpand` | geometry snaps, opacity fades 150ms linear | geometry and opacity snap |
@@ -1064,7 +1099,7 @@ With no source, `prefers-reduced-motion: reduce` changes `defaultLevel()` from `
 | `createOffsetDrag` | settle duration 0 | settle duration 0 |
 | `createOverscrollBounce` | settle duration 0 | settle duration 0 |
 
-Those five follow `defaultLevel` when their motion option is omitted. A passed `isReduced`, `isEnabled`, `prefersReducedMotion`, or `getDurationMs` replaces that default. A source `"low"` reaches them through `defaultLevel` and counts as not `"high"`, the same as `"med"`. With no source, `defaultLevel` is `"med"` or `"high"`.
+Those five follow `defaultLevel` when their motion option is omitted. A passed `isReduced`, `isEnabled`, `prefersReducedMotion`, or `getDurationMs` replaces that default. A source `"low"` reaches them through `defaultLevel` and counts as not `"high"`, the same as `"med"`. With no source, `defaultLevel` is `"med"` or `"high"`. `createCrossfade` reads `level` on each `show`. Omitting `level` uses `defaultLevel`.
 
 ## Rules
 
@@ -1084,6 +1119,26 @@ import { createFade } from "@yorozu/animations"
 let el = document.createElement("div")
 let fade = createFade(el)
 fade.setVisible(true)
+```
+
+### crossfade
+
+```ts
+import { createCrossfade } from "@yorozu/animations"
+
+let cell = document.createElement("div")
+let chats = document.createElement("span")
+let archive = document.createElement("span")
+chats.textContent = "Chats"
+archive.textContent = "Archive"
+cell.append(chats, archive)
+
+let titles = createCrossfade({
+    cell,
+    items: { chats, archive },
+    active: "chats",
+})
+titles.show("archive")
 ```
 
 ### popover

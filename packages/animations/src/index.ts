@@ -122,6 +122,17 @@ export {
 
 export type { Fade, FadeOptions } from "./fade/fade"
 export { FADE_MS, FADE_EASING, createFade } from "./fade/fade"
+export type { Crossfade, CrossfadeOptions } from "./crossfade/crossfade"
+export {
+    CROSSFADE_EASING,
+    CROSSFADE_IN_MS,
+    CROSSFADE_OUT_MS,
+    CROSSFADE_REDUCED_MS,
+    CROSSFADE_STAGGER_MS,
+    CROSSFADE_WIDTH_EASING,
+    CROSSFADE_WIDTH_MS,
+    createCrossfade,
+} from "./crossfade/crossfade"
 
 export type {
     StackAxis,

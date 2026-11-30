@@ -92,6 +92,43 @@ fade.setVisible(true)
 
 The slide writes the CSS `translate` property. That write is removed when the playback finishes and on `destroy`. `transform` is left as the caller set it.
 
+## Crossfade
+
+Swap the visible child of one cell. `active` is the first paint, and that paint is instant. A deep link passes `active: "archive"`.
+
+```ts
+import { createCrossfade } from "@yorozu/animations"
+
+const cell = document.querySelector(".title") as HTMLElement
+const chats = document.createElement("span")
+chats.textContent = "Chats"
+const archive = document.createElement("span")
+archive.textContent = "Archive"
+cell.append(chats, archive)
+
+const titles = createCrossfade({
+    cell,
+    items: { chats, archive },
+    active: "chats",
+})
+
+titles.show("archive")
+```
+
+The cell becomes an `inline-grid` with `position: relative` and `overflow: hidden`. Each item gets `grid-area: 1 / 1`. The active item stays in flow. The others are `position: absolute`, `aria-hidden="true"`, and `inert`.
+
+`show` reads `level` each call. Omit `level` to use `defaultLevel` / `setLevelSource`.
+
+| Level  | What runs                                                                                                                                                       |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `high` | Outgoing opacity 100ms `MOTION_EASE`. Incoming opacity 180ms `MOTION_EASE` after 40ms. Cell width 220ms `MOTION_SPRING_EASE`, then the inline width is removed. |
+| `med`  | Opacity crossfade 120ms `linear`. Width snaps.                                                                                                                  |
+| `low`  | Instant swap.                                                                                                                                                   |
+
+`show` of the active key does nothing. A `show` during a transition starts from the current opacity and width. `destroy` cancels the run, removes the styles and attributes the primitive added, and leaves the active item visible.
+
+The width target is the incoming item's `offsetWidth` while its inline width is `max-content`. After a finished `"high"` run the inline width is cleared, and the active item is back in flow, so a later font load reflows the cell. For a single-line title, set `white-space: nowrap` on the items. Pass `width: false` to fade opacity and leave the cell's inline size alone.
+
 ## Property track
 
 Tween one CSS camelCase property (`width`, `opacity`, `transform`, `clipPath`) from the current computed value. The inline style holds the rest value, so a later `to` on the same property starts from the live visual.
@@ -400,6 +437,7 @@ Classifier helpers `buildOrderDiff` and `classifyReorderAnim` are public if the 
 | List shift        | `createListShift`                           | Variable-height translateY FLIP                                                                                |
 | Dock              | `createDock`                                | Edge open/close + backdrop fade                                                                                |
 | Fade              | `createFade`                                | Opacity show/hide. Optional physical px offset at high.                                                       |
+| Crossfade         | `createCrossfade`                           | Stacked children in one cell. Opacity crossfade, optional inline-size spring, `aria-hidden` on the rest.       |
 | Property track    | `animateFrom` / `createPropertyTrack`       | Per-prop tween from computed; inline rest; retarget                                                            |
 | Springs           | `springEasing` / `SPRING_*`                 | Damped spring sampled into CSS `linear()`; no JS per frame                                                     |
 | Popover           | `createPopover`                             | Scale + fade from an origin                                                                                    |
@@ -422,6 +460,7 @@ Respect user preference and host suppressors:
 - **`prefersReducedMotion()`** — reads `(prefers-reduced-motion: reduce)`. Use it only to **seed** `defaultAnimationLevel` when no source level is set. Stored `low` / `med` / `high` owns playback after that.
 - **`canAnimate(level)`** — false only for `low`.
 - **`canAnimateFull(level)`** — true only for `high`. Layout grow, list shift, send morph, and presence pop snap at `med` and `low`.
+- **`createCrossfade`** — omitted `level` is `defaultLevel()`, read on each `show`. `"med"` crossfades opacity over `reducedMs` (120) with `linear` and snaps the width. `"low"` swaps immediately. `"high"` runs the fade and the inline-size spring.
 - **View slide `mode: "none"`** — skips animation; active key still updates and mount policy still applies.
 - **List reorder `isReduced`** — clears the order baseline (no FLIP). Omitted, this is true when `defaultLevel()` is not `"high"`.
 - **Layout grow and list shift `isEnabled`** — omitted, true only while `defaultLevel()` is `"high"`. `"med"` and `"low"` snap or rebase.
