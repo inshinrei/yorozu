@@ -75,3 +75,22 @@
     opacity: var(--yorozu-confirm-disabled-opacity);
     cursor: default;
 }
+
+[data-yorozu-confirm-danger]:focus-visible {
+    background: var(--yorozu-confirm-danger-focus-bg, var(--yorozu-confirm-danger-bg));
+    color: var(--yorozu-confirm-danger-focus-color, var(--yorozu-confirm-danger-color));
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-yorozu-confirm-danger]:focus-visible {
+        background: var(--yorozu-confirm-danger-focus-bg, var(--yorozu-confirm-danger-bg));
+        color: var(--yorozu-confirm-danger-focus-color, var(--yorozu-confirm-danger-color));
+        transition: none;
+    }
+}
+
+@media (forced-colors: active) {
+    [data-yorozu-confirm-danger]:focus-visible {
+        outline: 2px solid CanvasText;
+    }
+}

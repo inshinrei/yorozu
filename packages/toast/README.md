@@ -4,6 +4,20 @@ Framework-agnostic toast session. You own the DOM. `attachToastRoot` paints a `c
 
 Import `@yorozu/toast/tokens.css`. Import `@yorozu/toast/default.css` when you want the layout rules.
 
+## Action and close buttons
+
+Undo, Retry, and close keep the browser focus ring. The focus fill is a static background in both motion settings. Forced colors add a `CanvasText` outline.
+
+```css
+[data-yorozu-toast] {
+    --yorozu-toast-action-decoration: none;
+    --yorozu-toast-action-focus-bg: rgba(0, 0, 0, 0.08);
+    --yorozu-toast-action-focus-color: inherit;
+}
+```
+
+`--yorozu-toast-action-decoration` defaults to `underline`. `--yorozu-toast-action-focus-bg` defaults to `transparent`. `--yorozu-toast-action-focus-color` defaults to `initial`, so the action keeps `inherit` and the close button keeps `--yorozu-toast-close-color`.
+
 ## Motion
 
 `attachToastRoot` takes `level` and `prefersReducedMotion`.

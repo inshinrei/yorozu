@@ -30,6 +30,8 @@ let tokenNames = [
     "--yorozu-confirm-actions-margin",
     "--yorozu-confirm-danger-bg",
     "--yorozu-confirm-danger-color",
+    "--yorozu-confirm-danger-focus-bg",
+    "--yorozu-confirm-danger-focus-color",
     "--yorozu-confirm-danger-radius",
     "--yorozu-confirm-danger-padding",
     "--yorozu-confirm-danger-size",
@@ -47,6 +49,8 @@ describe("default iOS liquid-glass confirm styles", () => {
         expect(css).toContain("--yorozu-confirm-blur: 20px")
         expect(css).toContain("--yorozu-confirm-saturate: 180%")
         expect(css).toContain("--yorozu-confirm-danger-bg: #ff3b30")
+        expect(css).toContain("--yorozu-confirm-danger-focus-bg: var(--yorozu-confirm-danger-bg)")
+        expect(css).toContain("--yorozu-confirm-danger-focus-color: var(--yorozu-confirm-danger-color)")
         expect(css).toContain("--yorozu-confirm-bg: rgba(255, 255, 255, 0.72)")
         expect(css).toContain("prefers-color-scheme: dark")
     })
@@ -70,6 +74,32 @@ describe("default iOS liquid-glass confirm styles", () => {
         expect(css).toContain("[data-yorozu-confirm-desc]")
         expect(css).toContain("[data-yorozu-confirm-actions]")
         expect(css).toContain("[data-yorozu-confirm-danger]:disabled")
+    })
+
+    it("danger focus fill is a token and static in both motion modes", () => {
+        let css = readFileSync(join(here, "default.css"), "utf8")
+        let focus = css.match(/\[data-yorozu-confirm-danger\]:focus-visible\s*\{[^}]*\}/)?.[0] ?? ""
+        expect(focus).toContain("background: var(--yorozu-confirm-danger-focus-bg, var(--yorozu-confirm-danger-bg))")
+        expect(focus).toContain("color: var(--yorozu-confirm-danger-focus-color, var(--yorozu-confirm-danger-color))")
+        expect(focus).not.toContain("transition")
+        expect(focus).not.toContain("outline")
+        expect(focus).not.toContain("animation")
+
+        let reduced =
+            [...css.matchAll(/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\n\}/g)]
+                .map((match) => match[0])
+                .find((block) => block.includes("[data-yorozu-confirm-danger]:focus-visible")) ?? ""
+        expect(reduced).toContain("background: var(--yorozu-confirm-danger-focus-bg, var(--yorozu-confirm-danger-bg))")
+        expect(reduced).toContain("color: var(--yorozu-confirm-danger-focus-color, var(--yorozu-confirm-danger-color))")
+        expect(reduced).toContain("transition: none")
+        expect(reduced).not.toContain("@keyframes")
+
+        let forced =
+            [...css.matchAll(/@media \(forced-colors: active\) \{[\s\S]*?\n\}/g)]
+                .map((match) => match[0])
+                .find((block) => block.includes("[data-yorozu-confirm-danger]:focus-visible")) ?? ""
+        expect(forced).toContain("outline: 2px solid CanvasText")
+        expect(forced).not.toContain("outline: none")
     })
 
     it("package.json exports tokens.css and default.css", () => {
