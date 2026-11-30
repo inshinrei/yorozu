@@ -11,11 +11,41 @@ type AnimCall = {
     cancel: ReturnType<typeof vi.fn>
 }
 
+type Box = { pad: number; border: number; sizing: "content-box" | "border-box" }
+
 let calls: AnimCall[]
 let widths: WeakMap<HTMLElement, number>
+let boxes: WeakMap<HTMLElement, Box>
 let computed: WeakMap<HTMLElement, { opacity?: string; width?: string }>
 let hold: boolean
 let originalAnimate: typeof HTMLElement.prototype.animate
+
+function outerOf(el: HTMLElement): number | null {
+    let content = widths.get(el)
+    if (content == null) return null
+    let box = boxes.get(el)
+    if (!box) return content
+    return content + box.pad + box.border
+}
+
+function cellUsed(cell: HTMLElement): number | null {
+    let inner: number | null = null
+    for (let child of cell.children) {
+        let el = child as HTMLElement
+        if (el.style.position === "absolute") continue
+        inner = outerOf(el)
+        break
+    }
+    if (inner == null) return null
+    let box = boxes.get(cell)
+    if (!box || box.sizing === "content-box") return inner
+    return inner + box.pad + box.border
+}
+
+function setBox(el: HTMLElement, box: Box): void {
+    boxes.set(el, box)
+    el.style.boxSizing = box.sizing
+}
 
 function setWidth(el: HTMLElement, width: number): void {
     widths.set(el, width)
@@ -70,6 +100,7 @@ describe("createCrossfade", () => {
     beforeEach(() => {
         calls = []
         widths = new WeakMap()
+        boxes = new WeakMap()
         computed = new WeakMap()
         hold = false
         originalAnimate = HTMLElement.prototype.animate
@@ -87,7 +118,13 @@ describe("createCrossfade", () => {
             let el = node as HTMLElement
             let over = computed.get(el)
             let opacity = over?.opacity ?? (el.style.opacity === "" ? "1" : el.style.opacity)
-            return { opacity, width: over?.width ?? "" } as CSSStyleDeclaration
+            let width = ""
+            if (el.style.width === "max-content" || (el.style.width === "" && boxes.has(el))) {
+                let used = cellUsed(el)
+                if (used != null) width = `${used}px`
+            }
+            if (width === "") width = over?.width ?? ""
+            return { opacity, width } as CSSStyleDeclaration
         })
     })
 
@@ -300,19 +337,52 @@ describe("createCrossfade", () => {
         expect(calls).toHaveLength(count)
     })
 
-    it("tweens the cell to the incoming item's max-content width", () => {
+    it("targets the cell width with the incoming item in flow", () => {
         let { cell, archive, titles } = mount()
-        archive.getBoundingClientRect = () => ({ width: archive.style.width === "max-content" ? 90 : 10 }) as DOMRect
+        setWidth(archive, 90)
+        setComputed(archive, { width: "10px" })
+        archive.getBoundingClientRect = () => ({ width: 10 }) as DOMRect
         titles.show("archive")
         expect(callsFor(cell, "width")[0]!.frames).toEqual([{ width: "48px" }, { width: "90px" }])
+        expect(cell.style.width).not.toBe("max-content")
     })
 
-    it("measures used width, not a border box shrunk by an ancestor scale", () => {
+    it("border-box cell keeps its padding and border in the tween", () => {
+        let { cell, chats, archive, titles } = mount()
+        setWidth(chats, 40)
+        setWidth(archive, 48)
+        setBox(cell, { pad: 8, border: 4, sizing: "border-box" })
+        titles.show("archive")
+        expect(callsFor(cell, "width")[0]!.frames).toEqual([{ width: "52px" }, { width: "60px" }])
+    })
+
+    it("content-box item padding is part of the cell width", () => {
+        let { cell, chats, archive, titles } = mount()
+        setWidth(chats, 40)
+        setWidth(archive, 64)
+        setBox(cell, { pad: 0, border: 0, sizing: "content-box" })
+        setBox(chats, { pad: 8, border: 0, sizing: "content-box" })
+        setBox(archive, { pad: 8, border: 0, sizing: "content-box" })
+        titles.show("archive")
+        expect(callsFor(cell, "width")[0]!.frames).toEqual([{ width: "48px" }, { width: "72px" }])
+    })
+
+    it("border-box cell and padded items use the cell's own used width", () => {
+        let { cell, chats, archive, titles } = mount()
+        setWidth(chats, 40)
+        setWidth(archive, 52)
+        setBox(cell, { pad: 8, border: 4, sizing: "border-box" })
+        setBox(chats, { pad: 8, border: 0, sizing: "border-box" })
+        setBox(archive, { pad: 8, border: 0, sizing: "border-box" })
+        titles.show("archive")
+        expect(callsFor(cell, "width")[0]!.frames).toEqual([{ width: "60px" }, { width: "72px" }])
+    })
+
+    it("measures the cell used width, not a border box shrunk by an ancestor scale", () => {
         let { cell, archive, titles } = mount()
+        setWidth(archive, 57)
         setComputed(cell, { width: "44px" })
-        setComputed(archive, { width: "57px" })
-        cell.getBoundingClientRect = () => ({ width: 21.8 }) as DOMRect
-        archive.getBoundingClientRect = () => ({ width: 28.6 }) as DOMRect
+        cell.getBoundingClientRect = () => ({ width: cell.style.width === "max-content" ? 28.6 : 21.8 }) as DOMRect
         titles.show("archive")
         expect(callsFor(cell, "width")[0]!.frames).toEqual([{ width: "44px" }, { width: "57px" }])
     })

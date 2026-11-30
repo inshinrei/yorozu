@@ -81,16 +81,6 @@ function readPx(el: HTMLElement): number {
     return el.getBoundingClientRect().width
 }
 
-function naturalInline(el: HTMLElement): number {
-    let previous = el.style.width
-    el.style.width = "max-content"
-    try {
-        return readPx(el)
-    } finally {
-        el.style.width = previous
-    }
-}
-
 function fadePlan(
     level: AnimationLevel,
     incoming: boolean,
@@ -218,9 +208,16 @@ export function createCrossfade<T extends Readonly<Record<string, HTMLElement>>>
         let fromWidth = readPx(cell)
         let targetWidth = fromWidth
         let tweenWidth = false
-        if (widthEnabled && canAnimateFull(level)) {
-            let target = opts.items[key]
-            if (target) targetWidth = naturalInline(target)
+        if (widthEnabled && canAnimateFull(level) && opts.items[key]) {
+            let savedWidth = cell.style.width
+            place(key)
+            cell.style.width = "max-content"
+            try {
+                targetWidth = readPx(cell)
+            } finally {
+                if (savedWidth === "") cell.style.removeProperty("width")
+                else cell.style.width = savedWidth
+            }
             tweenWidth = Math.abs(targetWidth - fromWidth) > WIDTH_EPSILON_PX
         }
         let widthDelay = widthEnabled ? widthDelayOf(activeKey, key) : 0
