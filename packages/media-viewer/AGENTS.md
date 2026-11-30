@@ -569,7 +569,7 @@ function zoomStatesNearlyEqual(a: MediaZoomState, b: MediaZoomState, epsilon: nu
 - `MEDIA_OPEN_MS` 150, `MEDIA_CLOSE_MS` 100, `MEDIA_CHROME_MS` 150, `MEDIA_CHROME_CLOSE_MS` 100, `MEDIA_SWITCH_MS` 320.
 - `swipeSettleDurationMs(kind, reduced)` returns 0 when `reduced` is true. Otherwise it returns `MOTION_NAV_MS` (350) for `"nav"` and `MOTION_SETTLE_MS` (250) for `"bounce"`.
 - `attachMediaViewer(viewer, opts)` paints into `opts.root`. It uses `viewer.reducedMotion()` for ghost, zoom, pane kind, and swipe settle.
-- `:focus-visible` on `[data-yorozu-media-thumb]` paints `--yorozu-media-thumb-focus` (default `rgba(255, 255, 255, 0.35)`) and sets outline to `--yorozu-media-thumb-focus-outline` (default `none`). The wash does not transition. `forced-colors: active` draws `outline: 2px solid CanvasText`.
+- `:focus-visible` on `[data-yorozu-media-thumb]` paints `--yorozu-media-thumb-focus` (default `rgba(255, 255, 255, 0.35)`). `--yorozu-media-thumb-focus-outline` defaults to `none` in `tokens.css`. The `:focus-visible` rule reads that token with no second fallback. Set it to opt into a ring. Default styles draw no focus outline. Focus shows as that fill. The wash does not transition. `forced-colors: active` keeps `outline: 2px solid CanvasText`.
 
 ## Reduced motion
 
