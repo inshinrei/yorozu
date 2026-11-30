@@ -69,3 +69,14 @@ Virtualize mixed default uses those pitches: the current cell from aspect at `th
 Host either virtualizes the package strip **or** keeps `filmstrip: false` and virtualizes its own strip — not both.
 
 `filmstripThumbSrc` defaults to `poster ?? src`.
+
+A keyboard-focused thumb paints `--yorozu-media-thumb-focus` over the image and sets outline to `--yorozu-media-thumb-focus-outline`. The wash does not transition. Under `forced-colors: active` the thumb draws a 2px `CanvasText` outline.
+
+```css
+[data-yorozu-media-viewer] {
+    --yorozu-media-thumb-focus: rgba(0, 0, 0, 0.35);
+    --yorozu-media-thumb-focus-outline: 2px solid CanvasText;
+}
+```
+
+`--yorozu-media-thumb-focus` defaults to `rgba(255, 255, 255, 0.35)`. `--yorozu-media-thumb-focus-outline` defaults to `none`.

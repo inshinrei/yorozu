@@ -156,7 +156,8 @@
 
 [data-yorozu-toast-action]:focus-visible,
 [data-yorozu-toast-close]:focus-visible {
-    background: var(--yorozu-toast-action-focus-bg, transparent);
+    background: var(--yorozu-toast-action-focus-bg, rgba(0, 0, 0, 0.08));
+    outline: var(--yorozu-toast-action-focus-outline, none);
 }
 
 [data-yorozu-toast-action]:focus-visible {
@@ -208,7 +209,8 @@
 @media (prefers-reduced-motion: reduce) {
     [data-yorozu-toast-action]:focus-visible,
     [data-yorozu-toast-close]:focus-visible {
-        background: var(--yorozu-toast-action-focus-bg, transparent);
+        background: var(--yorozu-toast-action-focus-bg, rgba(0, 0, 0, 0.08));
+        outline: var(--yorozu-toast-action-focus-outline, none);
         transition: none;
     }
 

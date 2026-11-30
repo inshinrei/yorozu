@@ -77,14 +77,16 @@
 }
 
 [data-yorozu-confirm-danger]:focus-visible {
-    background: var(--yorozu-confirm-danger-focus-bg, var(--yorozu-confirm-danger-bg));
+    background: var(--yorozu-confirm-danger-focus-bg, color-mix(in srgb, var(--yorozu-confirm-danger-bg) 80%, black));
     color: var(--yorozu-confirm-danger-focus-color, var(--yorozu-confirm-danger-color));
+    outline: var(--yorozu-confirm-danger-focus-outline, none);
 }
 
 @media (prefers-reduced-motion: reduce) {
     [data-yorozu-confirm-danger]:focus-visible {
-        background: var(--yorozu-confirm-danger-focus-bg, var(--yorozu-confirm-danger-bg));
+        background: var(--yorozu-confirm-danger-focus-bg, color-mix(in srgb, var(--yorozu-confirm-danger-bg) 80%, black));
         color: var(--yorozu-confirm-danger-focus-color, var(--yorozu-confirm-danger-color));
+        outline: var(--yorozu-confirm-danger-focus-outline, none);
         transition: none;
     }
 }

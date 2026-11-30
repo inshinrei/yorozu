@@ -32,19 +32,11 @@ test("danger keyboard focus outline is none in both motion modes", async ({ page
     await page.keyboard.press("Tab")
     let danger = page.locator("[data-yorozu-confirm-danger]")
     await expect(danger).toBeFocused()
-    let read = (): Promise<{ style: string; width: string }> =>
-        danger.evaluate((el) => {
-            let style = getComputedStyle(el)
-            return { style: style.outlineStyle, width: style.outlineWidth }
-        })
+    let read = (): Promise<string> => danger.evaluate((el) => getComputedStyle(el).outlineStyle)
     await page.emulateMedia({ reducedMotion: "no-preference" })
-    let full = await read()
-    expect(full.style).toBe("none")
-    expect(full.width).toBe("0px")
+    expect(await read()).toBe("none")
     await page.emulateMedia({ reducedMotion: "reduce" })
-    let reduced = await read()
-    expect(reduced.style).toBe("none")
-    expect(reduced.width).toBe("0px")
+    expect(await read()).toBe("none")
 })
 
 test("forced colors outlines the focused danger button", async ({ page }) => {

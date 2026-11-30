@@ -83,7 +83,9 @@ describe("default iOS liquid-glass confirm styles", () => {
     it("danger focus fill is a token and static in both motion modes", () => {
         let css = readFileSync(join(here, "default.css"), "utf8")
         let focus = css.match(/\[data-yorozu-confirm-danger\]:focus-visible\s*\{[^}]*\}/)?.[0] ?? ""
-        expect(focus).toContain("background: var(--yorozu-confirm-danger-focus-bg, var(--yorozu-confirm-danger-bg))")
+        expect(focus).toContain(
+            "background: var(--yorozu-confirm-danger-focus-bg, color-mix(in srgb, var(--yorozu-confirm-danger-bg) 80%, black))",
+        )
         expect(focus).toContain("color: var(--yorozu-confirm-danger-focus-color, var(--yorozu-confirm-danger-color))")
         expect(focus).toContain("outline: var(--yorozu-confirm-danger-focus-outline, none)")
         expect(focus).not.toContain("transition")
@@ -94,7 +96,9 @@ describe("default iOS liquid-glass confirm styles", () => {
             [...css.matchAll(/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\n\}/g)]
                 .map((match) => match[0])
                 .find((block) => block.includes("[data-yorozu-confirm-danger]:focus-visible")) ?? ""
-        expect(reduced).toContain("background: var(--yorozu-confirm-danger-focus-bg, var(--yorozu-confirm-danger-bg))")
+        expect(reduced).toContain(
+            "background: var(--yorozu-confirm-danger-focus-bg, color-mix(in srgb, var(--yorozu-confirm-danger-bg) 80%, black))",
+        )
         expect(reduced).toContain("color: var(--yorozu-confirm-danger-focus-color, var(--yorozu-confirm-danger-color))")
         expect(reduced).toContain("outline: var(--yorozu-confirm-danger-focus-outline, none)")
         expect(reduced).toContain("transition: none")

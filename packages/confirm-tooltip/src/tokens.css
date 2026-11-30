@@ -25,8 +25,9 @@
     --yorozu-confirm-actions-margin: 0.75rem 0 0;
     --yorozu-confirm-danger-bg: #ff3b30;
     --yorozu-confirm-danger-color: #ffffff;
-    --yorozu-confirm-danger-focus-bg: var(--yorozu-confirm-danger-bg);
+    --yorozu-confirm-danger-focus-bg: color-mix(in srgb, var(--yorozu-confirm-danger-bg) 80%, black);
     --yorozu-confirm-danger-focus-color: var(--yorozu-confirm-danger-color);
+    --yorozu-confirm-danger-focus-outline: none;
     --yorozu-confirm-danger-radius: 0.375rem;
     --yorozu-confirm-danger-padding: 0.4rem 0.9rem;
     --yorozu-confirm-danger-size: 0.9rem;

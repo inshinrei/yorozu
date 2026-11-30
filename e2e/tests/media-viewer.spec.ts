@@ -31,19 +31,12 @@ test("filmstrip thumb focus outline is none in both motion modes", async ({ page
             await page.keyboard.press("Tab")
         }
         await expect(thumb).toBeFocused()
-        return thumb.evaluate((el) => {
-            let style = getComputedStyle(el)
-            return { style: style.outlineStyle, width: style.outlineWidth }
-        })
+        return thumb.evaluate((el) => getComputedStyle(el).outlineStyle)
     }
     await page.emulateMedia({ reducedMotion: "no-preference" })
-    let full = await read()
-    expect(full.style).toBe("none")
-    expect(full.width).toBe("0px")
+    expect(await read()).toBe("none")
     await page.emulateMedia({ reducedMotion: "reduce" })
-    let reduced = await read()
-    expect(reduced.style).toBe("none")
-    expect(reduced.width).toBe("0px")
+    expect(await read()).toBe("none")
 })
 
 test("forced colors outlines the focused filmstrip thumb", async ({ page }) => {

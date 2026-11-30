@@ -43,7 +43,7 @@
 
 [data-yorozu-menu] [role="menuitem"]:focus-visible,
 [data-yorozu-menu] [role="menuitemcheckbox"]:focus-visible {
-    outline: none;
+    outline: var(--yorozu-menu-item-focus-outline, none);
     box-shadow: none;
     background: var(--yorozu-menu-item-focus);
     color: var(--yorozu-menu-item-focus-color);

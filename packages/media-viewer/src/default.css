@@ -307,10 +307,24 @@ html.yorozu-media-ghost-handoff [data-yorozu-media-viewport] {
     background: transparent;
     opacity: 1;
     cursor: pointer;
+    position: relative;
+    outline: none;
     transition:
         width var(--yorozu-media-filmstrip-ms) var(--yorozu-media-filmstrip-ease),
         margin var(--yorozu-media-filmstrip-ms) var(--yorozu-media-filmstrip-ease),
         left var(--yorozu-media-filmstrip-ms) var(--yorozu-media-filmstrip-ease);
+}
+
+[data-yorozu-media-thumb]:focus-visible {
+    outline: var(--yorozu-media-thumb-focus-outline);
+}
+
+[data-yorozu-media-thumb]:focus-visible::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--yorozu-media-thumb-focus);
+    pointer-events: none;
 }
 
 [data-yorozu-media-filmstrip]:not([data-virtualized]) [data-yorozu-media-thumb][data-current] {
@@ -410,5 +424,11 @@ html.yorozu-media-ghost-handoff [data-yorozu-media-viewport] {
     [data-yorozu-media-backdrop],
     [data-yorozu-media-viewer] {
         transition: none;
+    }
+}
+
+@media (forced-colors: active) {
+    [data-yorozu-media-thumb]:focus-visible {
+        outline: 2px solid CanvasText;
     }
 }

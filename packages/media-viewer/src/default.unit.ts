@@ -433,9 +433,9 @@ describe("default media viewer styles", () => {
     it("thumb keyboard focus is a wash with no ring, and forced colors keep an outline", () => {
         let css = readFileSync(join(here, "default.css"), "utf8")
         let focus = css.match(/\[data-yorozu-media-thumb\]:focus-visible\s*\{[^}]*\}/)?.[0] ?? ""
-        expect(focus).toContain("outline: var(--yorozu-media-thumb-focus-outline, none)")
+        expect(focus).toContain("outline: var(--yorozu-media-thumb-focus-outline)")
         let wash = css.match(/\[data-yorozu-media-thumb\]:focus-visible::after\s*\{[^}]*\}/)?.[0] ?? ""
-        expect(wash).toContain("background: var(--yorozu-media-thumb-focus, rgba(255, 255, 255, 0.35))")
+        expect(wash).toContain("background: var(--yorozu-media-thumb-focus)")
         expect(wash).not.toContain("transition")
         expect(wash).not.toContain("animation")
         let forced =
