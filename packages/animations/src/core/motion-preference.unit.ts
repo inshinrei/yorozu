@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { setLevelSource, type AnimationLevel } from "./level"
+import { defaultLevel, setLevelSource, type AnimationLevel } from "./level"
 import { createMotionPreference, watchReducedMotion } from "./motion-preference"
 
 type MediaChange = (event: { matches: boolean }) => void
@@ -77,6 +77,23 @@ describe("createMotionPreference", () => {
         m.subscribe((l) => seen.push(l))
         media.fire(true)
         expect(seen.at(-1)).toBe("med")
+    })
+
+    it("setLevelSource(() => pref.get()) returns the stored level, or the OS level when nothing is stored", () => {
+        let media = stubMatchMedia(true)
+        let pref = createMotionPreference()
+        setLevelSource(() => pref.get())
+        expect(pref.get()).toBe("med")
+        expect(defaultLevel()).toBe("med")
+        pref.set("low")
+        expect(pref.get()).toBe("low")
+        expect(defaultLevel()).toBe("low")
+        pref.set(null)
+        media.fire(false)
+        expect(pref.stored).toBeNull()
+        expect(pref.get()).toBe("high")
+        expect(defaultLevel()).toBe("high")
+        pref.destroy()
     })
 
     it("null stored follows setLevelSource, and a stored level still wins", () => {
