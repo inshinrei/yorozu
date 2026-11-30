@@ -251,12 +251,17 @@ canAnimateFull(level) // true only for high — layout grow, list shift, send mo
 `pickAnimationLevelFromRatio` / `stepAnimationLevel` / `cycleAnimationLevel` drive a three-stop slider. `watchReducedMotion` is the raw OS subscription. `prefersReducedMotion()` stays an honest media-query probe. When you omit `level`, the primitive uses `defaultLevel`. `defaultLevel` calls the `setLevelSource` callback first. `"high"`, `"med"`, or `"low"` from that callback is the level. A `null` return follows `prefers-reduced-motion`. No source does the same. The OS reduce query selects `"med"`. Otherwise the level is `"high"`.
 
 ```ts
-import { setLevelSource } from "@yorozu/animations"
+import { createMotionPreference, setLevelSource } from "@yorozu/animations"
 
-setLevelSource(() => "high")
+let motion = createMotionPreference({ stored })
+
+setLevelSource(() => motion.get())
+setLevelSource(() => motion.stored)
 setLevelSource(() => "med")
 setLevelSource(null)
 ```
+
+`setLevelSource(() => motion.get())` and `setLevelSource(() => motion.stored)` can both be the source. `get()` returns the stored level when one is set, and the OS level when nothing is stored. `stored` is that level, or `null` when nothing is stored. If the source calls `defaultLevel` again, that inner call returns the OS level.
 
 `"high"` is full motion. `"med"` fades only. Layout grow, list shift, and bounce do not run, and the overscroll duration is 0. A passed `level`, `isReduced`, `isEnabled`, `prefersReducedMotion`, or `getDurationMs` replaces that default. `createListReorder`, `createLayoutGrow`, `createListShift`, `createOffsetDrag`, and `createOverscrollBounce` have no `level` argument. Omitting their motion option follows `defaultLevel` the same way.
 
@@ -392,7 +397,7 @@ Classifier helpers `buildOrderDiff` and `classifyReorderAnim` are public if the 
 
 Respect user preference and host suppressors:
 
-- **`setLevelSource`** — app-wide level for every omitted motion option. Return `"high"`, `"med"`, `"low"`, or `null`. `null` and `setLevelSource(null)` follow the OS query. The callback runs on each `defaultLevel()` call and does not need `window`.
+- **`setLevelSource`** — app-wide level for every omitted motion option. Return `"high"`, `"med"`, `"low"`, or `null`. `null` and `setLevelSource(null)` follow the OS query. The callback runs on each `defaultLevel()` call and does not need `window`. `() => motion.get()` and `() => motion.stored` can both be the source. `get()` returns the stored level when one is set, and the OS level when nothing is stored. If the source calls `defaultLevel` again, that inner call returns the OS level.
 - **`prefersReducedMotion()`** — reads `(prefers-reduced-motion: reduce)`. Use it only to **seed** `defaultAnimationLevel` when no source level is set. Stored `low` / `med` / `high` owns playback after that.
 - **`canAnimate(level)`** — false only for `low`.
 - **`canAnimateFull(level)`** — true only for `high`. Layout grow, list shift, send morph, and presence pop snap at `med` and `low`.
