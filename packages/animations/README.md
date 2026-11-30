@@ -225,7 +225,7 @@ Own send composes `playSendFlight` with `createListShift`; incoming is list shif
 
 ## Intensity
 
-Three playback levels. The OS `prefers-reduced-motion` query is **seed only**. After the host stores a pick, that value owns playback. Pass one `motion.get` into island and motion factories.
+Three playback levels. A stored pick owns playback. With no stored pick, `get()` uses `defaultLevel()`. Pass one `motion.get` into island and motion factories.
 
 | Level  | Meaning                      |
 | ------ | ---------------------------- |
@@ -238,9 +238,9 @@ import { createMotionPreference, canAnimate, resolveViewSlideMode } from "@yoroz
 
 let motion = createMotionPreference({ stored })
 let level = motion.get()
-// first-run seed: med when the OS asks for reduce, otherwise high
+// no stored pick follows defaultLevel()
 // motion.set("low") stores a pick; later OS changes do not change get()
-// motion.set(null) forgets the pick and follows the OS seed again
+// motion.set(null) forgets the pick and follows defaultLevel() again
 
 resolveViewSlideMode(level, "stack") // none | crossfade | push
 resolveViewSlideMode(level, "layer") // none | crossfade | cover
@@ -248,7 +248,17 @@ canAnimate(level) // false only for low
 canAnimateFull(level) // true only for high — layout grow, list shift, send morph, presence pop
 ```
 
-`pickAnimationLevelFromRatio` / `stepAnimationLevel` / `cycleAnimationLevel` drive a three-stop slider. `watchReducedMotion` is the raw OS subscription. `prefersReducedMotion()` stays an honest media-query probe. When you omit `level`, the primitive uses `defaultLevel`, which follows the OS reduce-motion setting. That changes playback only for reduced-motion users who did not pass `level`. `createListReorder`, `createLayoutGrow`, `createListShift`, `createOffsetDrag`, and `createOverscrollBounce` have no `level` argument. Omitting their motion option follows `defaultLevel` the same way: `"high"` runs the full motion, `"med"` and `"low"` snap, and a passed callback replaces that default.
+`pickAnimationLevelFromRatio` / `stepAnimationLevel` / `cycleAnimationLevel` drive a three-stop slider. `watchReducedMotion` is the raw OS subscription. `prefersReducedMotion()` stays an honest media-query probe. When you omit `level`, the primitive uses `defaultLevel`. `defaultLevel` calls the `setLevelSource` callback first. `"high"`, `"med"`, or `"low"` from that callback is the level. A `null` return follows `prefers-reduced-motion`. No source does the same. The OS reduce query selects `"med"`. Otherwise the level is `"high"`.
+
+```ts
+import { setLevelSource } from "@yorozu/animations"
+
+setLevelSource(() => "high")
+setLevelSource(() => "med")
+setLevelSource(null)
+```
+
+`"high"` is full motion. `"med"` fades only. Layout grow, list shift, and bounce do not run, and the overscroll duration is 0. A passed `level`, `isReduced`, `isEnabled`, `prefersReducedMotion`, or `getDurationMs` replaces that default. `createListReorder`, `createLayoutGrow`, `createListShift`, `createOffsetDrag`, and `createOverscrollBounce` have no `level` argument. Omitting their motion option follows `defaultLevel` the same way.
 
 ## View slide
 
@@ -349,7 +359,7 @@ Classifier helpers `buildOrderDiff` and `classifyReorderAnim` are public if the 
 
 | Name              | API                                         | Notes                                                                                                          |
 | ----------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Intensity         | `createMotionPreference` / `AnimationLevel` | host store; OS seed-only                                                                                       |
+| Intensity         | `createMotionPreference` / `AnimationLevel` | host store; null stored uses `defaultLevel`                                                                    |
 | Stack slide       | `createViewSlide` `push`                    | Full-width 100% translate                                                                                      |
 | Soft slide        | `createViewSlide` `crossfade`               | ±1.5rem + opacity                                                                                              |
 | Cover slide       | `createViewSlide` `cover`                   | Default translate + opacity (no scale); `coverMotion: "scale"` when host snapshots leave                       |
@@ -382,7 +392,8 @@ Classifier helpers `buildOrderDiff` and `classifyReorderAnim` are public if the 
 
 Respect user preference and host suppressors:
 
-- **`prefersReducedMotion()`** — reads `(prefers-reduced-motion: reduce)`. Use it only to **seed** `defaultAnimationLevel`. Stored `low` / `med` / `high` owns playback after that.
+- **`setLevelSource`** — app-wide level for every omitted motion option. Return `"high"`, `"med"`, `"low"`, or `null`. `null` and `setLevelSource(null)` follow the OS query. The callback runs on each `defaultLevel()` call and does not need `window`.
+- **`prefersReducedMotion()`** — reads `(prefers-reduced-motion: reduce)`. Use it only to **seed** `defaultAnimationLevel` when no source level is set. Stored `low` / `med` / `high` owns playback after that.
 - **`canAnimate(level)`** — false only for `low`.
 - **`canAnimateFull(level)`** — true only for `high`. Layout grow, list shift, send morph, and presence pop snap at `med` and `low`.
 - **View slide `mode: "none"`** — skips animation; active key still updates and mount policy still applies.
