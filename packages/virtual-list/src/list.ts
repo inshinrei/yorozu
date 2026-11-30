@@ -232,10 +232,27 @@ export function createVirtualList<Id extends string | number>(options: VirtualLi
         idleHandle = undefined
     }
 
-    function applyIdleTrim(): void {
+    function sliceItemHeight(): number {
         let itemSize = options.itemSize
-        if (typeof itemSize === "number" && lastViewportHeight !== undefined && lastViewportHeight > 0) {
-            let nextSlice = listSliceForViewport(lastViewportHeight, itemSize)
+        if (typeof itemSize === "number") return itemSize
+        if (prefix != null && prefix.length > 1) {
+            let min = Infinity
+            for (let i = 0; i < prefix.length - 1; i++) {
+                let height = prefix[i + 1]! - prefix[i]!
+                if (height > 0 && height < min) min = height
+            }
+            if (min !== Infinity) return min
+        }
+        let count = options.getItems().length
+        if (count <= 0) return 0
+        let sample = itemSize(0)
+        return sample > 0 ? sample : 0
+    }
+
+    function applyIdleTrim(): void {
+        let itemHeight = sliceItemHeight()
+        if (itemHeight > 0 && lastViewportHeight !== undefined && lastViewportHeight > 0) {
+            let nextSlice = listSliceForViewport(lastViewportHeight, itemHeight)
             listSlice = nextSlice
             controller.setListSlice(nextSlice)
         }
@@ -314,6 +331,7 @@ export function createVirtualList<Id extends string | number>(options: VirtualLi
             edgeState.lastScrollTop = undefined
             scheduleIdleTrim()
             notifyIfChanged(changed)
+            maybeFireNearEnd(count)
             return
         }
 

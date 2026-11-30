@@ -53,6 +53,7 @@ export function createFilmstripDom(opts: {
 }): AttachFilmstripDom {
     let filmstripEl: HTMLElement | null = null
     let filmstripIds: string | null = null
+    let pitchSnap: MediaViewerSnapshot | null = null
     let filmstripCenteredIndex: number | null = null
     let filmstripLiveScroll = false
     let filmstripList: VirtualList<string> | null = null
@@ -445,8 +446,18 @@ export function createFilmstripDom(opts: {
         track.style.marginInlineEnd = ""
     }
 
+    function adoptPitchSnap(snap: MediaViewerSnapshot): void {
+        pitchSnap = snap
+    }
+
+    function pitchSnapshot(): MediaViewerSnapshot {
+        if (pitchSnap != null) return pitchSnap
+        pitchSnap = opts.viewer.snapshot()
+        return pitchSnap
+    }
+
     function filmstripVirtualPitch(index: number): number {
-        let snap = opts.viewer.snapshot()
+        let snap = pitchSnapshot()
         let metrics = filmstripPaintMetrics()
         let morph = filmstripMorph(snap)
         return filmstripPitchAt(index, snap, morph, metrics)
@@ -458,6 +469,7 @@ export function createFilmstripDom(opts: {
     }
 
     function stampFilmstripGeometry(snap: MediaViewerSnapshot): void {
+        adoptPitchSnap(snap)
         if (!filmstripEl) return
         let metrics = filmstripPaintMetrics()
         let morph = filmstripMorph(snap)
@@ -561,9 +573,11 @@ export function createFilmstripDom(opts: {
             let strip = filmstripEl
             withFilmstripMetrics(() => {
                 if (layout().virtualize && filmstripList != null) {
-                    applyFilmstripFitSlice(filmstripList, opts.viewer.snapshot())
+                    let snap = opts.viewer.snapshot()
+                    adoptPitchSnap(snap)
+                    applyFilmstripFitSlice(filmstripList, snap)
                     let track = strip.querySelector('[role="list"]') as HTMLElement | null
-                    if (track) rebuildVirtualThumbs(track, opts.viewer.snapshot())
+                    if (track) rebuildVirtualThumbs(track, snap)
                 }
                 stampFilmstripOverflow()
             })
@@ -646,7 +660,7 @@ export function createFilmstripDom(opts: {
         filmstripListNeighborSize = sizes.neighbor
         filmstripListCurrentSize = sizes.current
         filmstripList = createVirtualList({
-            getItems: (): readonly string[] => opts.viewer.snapshot().items.map((item) => item.id),
+            getItems: (): readonly string[] => pitchSnapshot().items.map((item) => item.id),
             itemSize: (index: number): number => {
                 return filmstripVirtualPitch(index)
             },
@@ -807,6 +821,7 @@ export function createFilmstripDom(opts: {
         filmstripIds = null
         filmstripCenteredIndex = null
         filmstripLiveScroll = false
+        pitchSnap = null
     }
 
     function paintFilmstrip(snap: MediaViewerSnapshot): void {
@@ -854,6 +869,7 @@ export function createFilmstripDom(opts: {
         try {
             let shouldCenter = true
             if (virtualize) {
+                adoptPitchSnap(snap)
                 let ids = itemIdKey(snap.items)
                 let idsChanged = filmstripIds !== ids
                 let indexChanged = filmstripCenteredIndex !== snap.index
