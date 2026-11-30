@@ -118,6 +118,23 @@ class SerialQueue {
     }
 }
 
+let dbQueues = new Map<string, SerialQueue>()
+
+function queueFor(name: string): SerialQueue {
+    let queue = dbQueues.get(name)
+    if (queue) return queue
+    queue = new SerialQueue()
+    dbQueues.set(name, queue)
+    return queue
+}
+
+function withConnectionLock<R>(name: string, fn: () => Promise<R>): Promise<R> {
+    let run = (): Promise<R> => queueFor(name).with(fn)
+    let locks = globalThis.navigator?.locks
+    if (locks == null) return run()
+    return locks.request(`yorozu-db:${name}`, () => run())
+}
+
 function runTx(
     db: IDBDatabase,
     names: readonly string[],
@@ -615,7 +632,6 @@ class IdbDb implements Db {
     protected _collections: Map<string, IdbCollection<Row>>
     protected _pending: Pending = new Map()
     protected _seq: SeqBox = { n: 0 }
-    protected _lock: SerialQueue = new SerialQueue()
     protected _inTransact: TxAlsGate = createTxAls()
     protected _txMode: { value: TxMode | null } = { value: null }
     protected _txView: Db
@@ -680,7 +696,7 @@ class IdbDb implements Db {
         }
         return this._inTransact.enter((als) => {
             if (als.getStore()) return Promise.reject(new Error("nested transact is not supported"))
-            return this._lock.with(() =>
+            return withConnectionLock(this.idbName, () =>
                 als.run(async () => {
                     this._txMode.value = mode
                     try {
@@ -698,11 +714,19 @@ class IdbDb implements Db {
     flush(opts?: FlushOpts): Promise<void> {
         let aborted = abortedReason(opts?.signal)
         if (aborted !== undefined) return Promise.reject(aborted)
-        return this._lock.with(async () => {
-            if (this._closed) return
-            let aborted2 = abortedReason(opts?.signal)
-            if (aborted2 !== undefined) throw aborted2
-            await this._flushPending()
+        return this._inTransact.enter((als) => {
+            if (als.getStore()) {
+                if (this._closed) return Promise.resolve()
+                let aborted2 = abortedReason(opts?.signal)
+                if (aborted2 !== undefined) return Promise.reject(aborted2)
+                return this._flushPending()
+            }
+            return withConnectionLock(this.idbName, async () => {
+                if (this._closed) return
+                let aborted2 = abortedReason(opts?.signal)
+                if (aborted2 !== undefined) throw aborted2
+                await this._flushPending()
+            })
         })
     }
 
@@ -710,7 +734,7 @@ class IdbDb implements Db {
         this._cancelIdle()
         return this._inTransact.enter((als) => {
             if (als.getStore()) return this._closeUnlocked()
-            return this._lock.with(() => this._closeUnlocked())
+            return withConnectionLock(this.idbName, () => this._closeUnlocked())
         })
     }
 

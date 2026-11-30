@@ -274,6 +274,13 @@ importers:
       '@yorozu/utils':
         specifier: workspace:^
         version: link:../utils
+    devDependencies:
+      '@yorozu/db-idb':
+        specifier: workspace:^
+        version: link:../db-idb
+      fake-indexeddb:
+        specifier: 6.2.5
+        version: 6.2.5
 
   packages/resource-cache:
     dependencies:

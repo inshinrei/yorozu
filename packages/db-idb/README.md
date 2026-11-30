@@ -38,6 +38,7 @@ Logger is optional. Internally: `opts.log ?? init("yorozu-db-idb", "driver")`. S
 - Default `put` flush is `"now"`. `"batch"` buffers until `db.flush()` or the next `"rw"` transact commit, not `"r"`. `flush()` coalesces by `(collection, pk)` in one multi-store `readwrite` tx.
 - `flush({ reason, signal })`: already-aborted `signal` rejects with `AbortError` (or `signal.reason`) before taking the lock; in-flight writes finish. Read transact `flush` stays a no-op.
 - Opt-in `autoFlush`: omitted = off. `true` → `{ pendingPuts: 32, idleMs: 1000 }`. After batch puts, idle-flush via `requestIdle` with `{ reason: "idle" }`; at `pendingPuts` distinct pks, re-arm with timeout 0. Successful flush / close cancels the idle handle. Keep files/avatars immediate via host `deferPut` — default is still every collection may batch.
-- Nested `transact` throws. Concurrent `transact` serializes on a mutex (tx facade; nested `transact` rejects without taking the lock).
+- Nested `transact` throws. Connections that share a database name share one queue, so concurrent `transact` calls serialize. `flush()` on this `Db` from inside its `transact` writes pending rows without taking the queue again. An outside `flush` waits for that `transact`.
+- When `navigator.locks` exists, `transact`, an outside `flush`, and `close` also take `yorozu-db:<dbName>`. Two tabs then cannot interleave those calls. A `flush` inside the `transact` callback does not request the lock again.
 - Call `await db.flush()` before `close()`. Do not leave `{ flush: "batch" }` puts outstanding across multi-tab upgrades (`onversionchange` closes the connection without flushing).
 - `drop(schema)` closes tracked connections and `indexedDB.deleteDatabase`.

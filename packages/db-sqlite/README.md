@@ -39,3 +39,4 @@ Logger is optional. Internally: `opts.log ?? init("yorozu-db-sqlite", "driver")`
 - Call `await db.flush()` before `close()`. Do not leave `{ flush: "batch" }` puts outstanding if another process may take the file.
 - Collection / index names must match `/^[A-Za-z0-9_-]+$/` and are quoted as `"name"`. Illegal names throw.
 - `drop(schema)` closes tracked connections and `fs.unlink`s the file unless `filename === ":memory:"`.
+- Reopen adds missing index columns, copies them from `payload`, then creates the index. `PRAGMA user_version` stores `schema.version`. Opening a lower version throws. `put` upserts on `pk` with `ON CONFLICT(pk) DO UPDATE`. A secondary unique clash throws and leaves the other row.

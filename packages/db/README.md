@@ -16,5 +16,6 @@ Musts:
 - Default `put` flush is `"now"`. `"batch"` buffers until `db.flush()` or the next `"rw"` transact commit, not `"r"`. Memory treats `"batch"` as `"now"`; `flush()` still resolves as a no-op.
 - `flush({ reason, signal })`: `reason` is `"idle" | "hidden" | "explicit"` for the caller (write semantics unchanged). Already-aborted `signal` rejects with `AbortError` (or `signal.reason`) without work. Read transact `flush` stays a no-op.
 - Nested `transact` throws. Concurrent `transact` on overlapping names serializes.
+- Index `unique: true` rejects a put that repeats another row's index key. Updating that same primary key is allowed. A missing index key is not a conflict. Memory, IndexedDB, and SQLite follow this.
 - Unknown collection / unknown index throws.
 - Primary keys are strings (`String(...)`). Index `keyPath` is top-level field names only (including compound arrays), not dotted paths.

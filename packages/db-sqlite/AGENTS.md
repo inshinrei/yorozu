@@ -46,6 +46,7 @@ No reduced-motion API.
 - Do keep `better-sqlite3` native bindings installable. The dependency is required, not optional.
 - Do pass `filename: ":memory:"` only when the process should drop the database on close.
 - Don't share one `Database` across two drivers.
+- Do bump `schema.version` when adding an index. Reopen adds the missing columns and stores the version in `PRAGMA user_version`.
 
 ## Examples
 

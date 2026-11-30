@@ -469,7 +469,7 @@ describe("createSqliteDriver", () => {
         await col.put({ key: "b", storedAt: 1, bytes: 0, meta: {} }, { flush: "batch" })
         sql.length = 0
         await db.transact(["files"], "r", (tx) => tx.flush())
-        expect(sql.some((s) => /INSERT OR REPLACE/i.test(s))).toBe(false)
+        expect(sql.some((s) => /INSERT INTO/i.test(s))).toBe(false)
         expect(await col.get("b")).toMatchObject({ key: "b" })
         await db.flush()
         expect(await col.get("b")).toMatchObject({ key: "b" })
@@ -510,7 +510,7 @@ describe("createSqliteDriver", () => {
         await col.put(row, { flush: "batch" })
         sql.length = 0
         await db.transact(["files"], "rw", async () => undefined)
-        expect(sql.some((s) => /INSERT OR REPLACE/i.test(s))).toBe(true)
+        expect(sql.some((s) => /INSERT INTO/i.test(s))).toBe(true)
         expect(await col.get("a")).toEqual(row)
         await db.close()
     })
@@ -633,7 +633,7 @@ describe("createSqliteDriver", () => {
         await col.put(fileRow({ key: "a" }), { flush: "batch" })
         sql.length = 0
         await expect(db.flush({ signal: AbortSignal.abort() })).rejects.toMatchObject({ name: "AbortError" })
-        expect(sql.some((s) => /INSERT OR REPLACE/i.test(s))).toBe(false)
+        expect(sql.some((s) => /INSERT INTO/i.test(s))).toBe(false)
         await db.flush()
         expect(await col.get("a")).toEqual(fileRow({ key: "a" }))
         await db.close()
@@ -657,7 +657,7 @@ describe("createSqliteDriver", () => {
             await vi.advanceTimersByTimeAsync(0)
             await Promise.resolve()
             await Promise.resolve()
-            expect(sql.some((s) => /INSERT OR REPLACE/i.test(s))).toBe(true)
+            expect(sql.some((s) => /INSERT INTO/i.test(s))).toBe(true)
             expect(await col.get("a")).toEqual(fileRow({ key: "a" }))
             expect(await col.get("b")).toEqual(fileRow({ key: "b" }))
             await db.close()
@@ -697,13 +697,13 @@ describe("createSqliteDriver", () => {
             await startedP
 
             await new Promise((r) => setTimeout(r, 40))
-            expect(sql.some((s) => /INSERT OR REPLACE/i.test(s))).toBe(false)
+            expect(sql.some((s) => /INSERT INTO/i.test(s))).toBe(false)
 
             release()
             await txP
             expect(await col.get("a")).toEqual(fileRow({ key: "a" }))
             await db.flush()
-            expect(sql.some((s) => /INSERT OR REPLACE/i.test(s))).toBe(true)
+            expect(sql.some((s) => /INSERT INTO/i.test(s))).toBe(true)
             await db.close()
         } finally {
             vi.unstubAllGlobals()
@@ -740,13 +740,13 @@ describe("createSqliteDriver", () => {
             await startedP
 
             await new Promise((r) => setTimeout(r, 40))
-            expect(sql.some((s) => /INSERT OR REPLACE/i.test(s))).toBe(false)
+            expect(sql.some((s) => /INSERT INTO/i.test(s))).toBe(false)
 
             release()
             await expect(txP).rejects.toThrow("boom")
             expect(await col.get("a")).toEqual(fileRow({ key: "a" }))
             await db.flush()
-            expect(sql.some((s) => /INSERT OR REPLACE/i.test(s))).toBe(true)
+            expect(sql.some((s) => /INSERT INTO/i.test(s))).toBe(true)
             expect(await col.get("a")).toEqual(fileRow({ key: "a" }))
             await db.close()
         } finally {
@@ -765,9 +765,9 @@ describe("createSqliteDriver", () => {
             await col.put(fileRow({ key: "a" }), { flush: "batch" })
             sql.length = 0
             await vi.advanceTimersByTimeAsync(5_000)
-            expect(sql.some((s) => /INSERT OR REPLACE/i.test(s))).toBe(false)
+            expect(sql.some((s) => /INSERT INTO/i.test(s))).toBe(false)
             await db.flush()
-            expect(sql.some((s) => /INSERT OR REPLACE/i.test(s))).toBe(true)
+            expect(sql.some((s) => /INSERT INTO/i.test(s))).toBe(true)
             expect(await col.get("a")).toEqual(fileRow({ key: "a" }))
             await db.close()
         } finally {
@@ -814,5 +814,68 @@ describe("createSqliteDriver", () => {
                 }
             }
         }
+    })
+
+    it("reopen adds an index column, fills it, and records user_version", async () => {
+        let dir = await mkdtemp(join(tmpdir(), "yorozu-db-sqlite-"))
+        let filename = join(dir, "t.sqlite")
+        try {
+            let v1: DbSchema = {
+                name: "t",
+                version: 1,
+                collections: [{ name: "files", keyPath: "key" }],
+            }
+            let db = await createSqliteDriver({ filename }).open(v1)
+            await db.collection<FileRow>("files").put(fileRow({ key: "a", storedAt: 4, bytes: 9 }))
+            await db.close()
+            let v2: DbSchema = {
+                name: "t",
+                version: 2,
+                collections: [
+                    {
+                        name: "files",
+                        keyPath: "key",
+                        indexes: [{ name: "by-evict", keyPath: ["storedAt", "bytes"] }],
+                    },
+                ],
+            }
+            let db2 = await createSqliteDriver({ filename }).open(v2)
+            let hits = await db2.collection<FileRow>("files").scan("by-evict", { gte: [4, 0], lte: [4, 9] })
+            expect(hits.map((hit) => hit.primaryKey)).toEqual(["a"])
+            let raw = new Database(filename, { readonly: true })
+            expect(raw.pragma("user_version", { simple: true })).toBe(2)
+            let names = raw.prepare("SELECT name FROM sqlite_master WHERE type = 'index'").all() as Array<{
+                name: string
+            }>
+            expect(names.map((row) => row.name)).toContain("files_by-evict")
+            raw.close()
+            await db2.close()
+            await expect(createSqliteDriver({ filename }).open(v1)).rejects.toThrow(/user_version/)
+        } finally {
+            await rm(dir, { recursive: true, force: true })
+        }
+    })
+
+    it("unique index rejects a second primary key and keeps the first row", async () => {
+        let uniqueSchema: DbSchema = {
+            name: "t",
+            version: 1,
+            collections: [
+                {
+                    name: "users",
+                    keyPath: "id",
+                    indexes: [{ name: "by-email", keyPath: "email", unique: true }],
+                },
+            ],
+        }
+        let db = await createSqliteDriver({ filename: ":memory:" }).open(uniqueSchema)
+        let col = db.collection<{ id: string; email: string }>("users")
+        await col.put({ id: "1", email: "a@b.c" })
+        await expect(col.put({ id: "2", email: "a@b.c" })).rejects.toThrow()
+        expect(await col.get("1")).toEqual({ id: "1", email: "a@b.c" })
+        expect(await col.get("2")).toBeNull()
+        await col.put({ id: "1", email: "c@d.e" })
+        expect(await col.get("1")).toEqual({ id: "1", email: "c@d.e" })
+        await db.close()
     })
 })
