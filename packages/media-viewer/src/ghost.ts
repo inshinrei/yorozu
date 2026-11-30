@@ -107,7 +107,6 @@ export function computeStageFitRectFromElement(
 export function createMediaGhost(opts?: {
     animatingClass?: string
     handoffClass?: string
-    maxClones?: 1
     bitmap?: CanvasImageSource | null
 }): MediaGhost {
     let animatingClass = opts?.animatingClass ?? MEDIA_GHOST_ANIMATING_CLASS

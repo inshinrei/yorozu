@@ -67,7 +67,6 @@ export type MediaZoomSample = { t: number; x: number; y: number }
 /**
  * Max scale relative to fit size. Always allows up to `maxFactor` (digital zoom),
  * not limited by natural pixel size.
- * `layoutWidth` / `naturalWidth` kept for API stability / future crisp indicators.
  */
 export function maxScaleFromNatural(
     _layoutWidth: number,
