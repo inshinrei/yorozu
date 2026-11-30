@@ -27,8 +27,9 @@
     --yorozu-toast-close-ms: 200ms;
     --yorozu-toast-close-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
     --yorozu-toast-action-decoration: underline;
-    --yorozu-toast-action-focus-bg: transparent;
+    --yorozu-toast-action-focus-bg: rgba(0, 0, 0, 0.08);
     --yorozu-toast-action-focus-color: initial;
+    --yorozu-toast-action-focus-outline: none;
     --yorozu-toast-progress-size: 2px;
     --yorozu-toast-progress: currentColor;
     --yorozu-toast-stack-offset: 8px;
@@ -44,5 +45,6 @@
             0 4px 16px rgba(0, 0, 0, 0.4), 0 8px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);
         --yorozu-toast-close-color: #ffffff;
         --yorozu-toast-close-hover: rgba(255, 255, 255, 0.65);
+        --yorozu-toast-action-focus-bg: rgba(255, 255, 255, 0.12);
     }
 }

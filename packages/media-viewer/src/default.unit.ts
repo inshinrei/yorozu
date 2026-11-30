@@ -38,6 +38,8 @@ let tokenNames = [
     "--yorozu-media-filmstrip-max-width",
     "--yorozu-media-filmstrip-stage-gap",
     "--yorozu-media-filmstrip-clip-fade",
+    "--yorozu-media-thumb-focus",
+    "--yorozu-media-thumb-focus-outline",
 ]
 
 describe("default media viewer styles", () => {
@@ -76,6 +78,8 @@ describe("default media viewer styles", () => {
         expect(css).toContain("--yorozu-media-filmstrip-radius: 0.25rem")
         expect(css).toContain("--yorozu-media-filmstrip-max-width: 36%")
         expect(css).toContain("--yorozu-media-filmstrip-clip-fade: 2rem")
+        expect(css).toContain("--yorozu-media-thumb-focus: rgba(255, 255, 255, 0.35)")
+        expect(css).toContain("--yorozu-media-thumb-focus-outline: none")
         expect(css).toContain("[data-yorozu-media-viewer]")
     })
 
@@ -287,6 +291,8 @@ describe("default media viewer styles", () => {
         let thumbBlock = css.match(/(?:^|\n)\[data-yorozu-media-thumb\]\s*\{[^}]*\}/)?.[0] ?? ""
         expect(thumbBlock).toContain("height: var(--yorozu-media-filmstrip-thumb-h)")
         expect(thumbBlock).toContain("opacity: 1")
+        expect(thumbBlock).toContain("position: relative")
+        expect(thumbBlock).toContain("outline: none")
         expect(thumbBlock).toContain("--yorozu-media-filmstrip-ease")
         expect(thumbBlock).not.toContain("height var(--yorozu-media-filmstrip-ms)")
         expect(css).toContain(
@@ -422,6 +428,27 @@ describe("default media viewer styles", () => {
         expect(css).not.toContain("var(--yorozu-media-pager-field)")
         expect(css).not.toContain("--yorozu-media-pager-field")
         expect(css).not.toMatch(/(?:^|\n)\[data-yorozu-media-viewport\]\[data-pager-field\]\s*\{/)
+    })
+
+    it("thumb keyboard focus is a wash with no ring, and forced colors keep an outline", () => {
+        let css = readFileSync(join(here, "default.css"), "utf8")
+        let focus = css.match(/\[data-yorozu-media-thumb\]:focus-visible\s*\{[^}]*\}/)?.[0] ?? ""
+        expect(focus).toContain("outline: var(--yorozu-media-thumb-focus-outline)")
+        let wash = css.match(/\[data-yorozu-media-thumb\]:focus-visible::after\s*\{[^}]*\}/)?.[0] ?? ""
+        expect(wash).toContain("background: var(--yorozu-media-thumb-focus)")
+        expect(wash).not.toContain("transition")
+        expect(wash).not.toContain("animation")
+        let forced =
+            [...css.matchAll(/@media \(forced-colors: active\) \{[\s\S]*?\n\}/g)]
+                .map((match) => match[0])
+                .find((block) => block.includes("[data-yorozu-media-thumb]:focus-visible")) ?? ""
+        expect(forced).toContain("outline: 2px solid CanvasText")
+        expect(forced).not.toContain("outline: none")
+        let reduced =
+            [...css.matchAll(/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\n\}/g)]
+                .map((match) => match[0])
+                .find((block) => block.includes("[data-yorozu-media-header]")) ?? ""
+        expect(reduced).not.toContain("[data-yorozu-media-thumb]")
     })
 
     it("package.json exports tokens.css and default.css", () => {

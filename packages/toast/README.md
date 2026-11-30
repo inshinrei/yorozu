@@ -6,17 +6,18 @@ Import `@yorozu/toast/tokens.css`. Import `@yorozu/toast/default.css` when you w
 
 ## Action and close buttons
 
-Undo, Retry, and close keep the browser focus ring. The focus fill is a static background in both motion settings. Forced colors add a `CanvasText` outline.
+Undo, Retry, and close paint a focus fill and no ring. The fill is a static background in both motion settings. Forced colors add a `CanvasText` outline.
 
 ```css
 [data-yorozu-toast] {
     --yorozu-toast-action-decoration: none;
-    --yorozu-toast-action-focus-bg: rgba(0, 0, 0, 0.08);
+    --yorozu-toast-action-focus-bg: rgba(0, 0, 0, 0.16);
     --yorozu-toast-action-focus-color: inherit;
+    --yorozu-toast-action-focus-outline: 2px solid currentColor;
 }
 ```
 
-`--yorozu-toast-action-decoration` defaults to `underline`. `--yorozu-toast-action-focus-bg` defaults to `transparent`. `--yorozu-toast-action-focus-color` defaults to `initial`, so the action keeps `inherit` and the close button keeps `--yorozu-toast-close-color`.
+`--yorozu-toast-action-decoration` defaults to `underline`. `--yorozu-toast-action-focus-bg` defaults to `rgba(0, 0, 0, 0.08)`, and to `rgba(255, 255, 255, 0.12)` under `prefers-color-scheme: dark`. `--yorozu-toast-action-focus-color` defaults to `initial`, so the action keeps `inherit` and the close button keeps `--yorozu-toast-close-color`. `--yorozu-toast-action-focus-outline` defaults to `none`.
 
 ## Motion
 
