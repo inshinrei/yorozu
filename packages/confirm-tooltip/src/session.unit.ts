@@ -32,22 +32,23 @@ async function flush(): Promise<void> {
     await Promise.resolve()
 }
 
+function createAnimate() {
+    return vi.fn((_frames: Keyframe[], _options?: KeyframeAnimationOptions) => ({
+        finished: Promise.resolve(),
+        cancel: vi.fn(),
+    }))
+}
+
 describe("createConfirmTooltipSession", () => {
     let el: HTMLElement
     let size: { width: number; height: number }
     let session: ConfirmTooltipSession | undefined
-    let animate = vi.fn(() => ({
-        finished: Promise.resolve(),
-        cancel: vi.fn(),
-    }))
+    let animate = createAnimate()
     let onClose = vi.fn()
 
     beforeEach(() => {
         onClose = vi.fn()
-        animate = vi.fn(() => ({
-            finished: Promise.resolve(),
-            cancel: vi.fn(),
-        }))
+        animate = createAnimate()
         HTMLElement.prototype.animate = animate as unknown as typeof HTMLElement.prototype.animate
 
         Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 2000 })
