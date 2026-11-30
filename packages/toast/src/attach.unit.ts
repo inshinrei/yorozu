@@ -25,6 +25,19 @@ describe("attachToastRoot", () => {
     let stop: (() => void) | undefined
     let animate: ReturnType<typeof vi.fn>
 
+    function stubOsReducedMotion(reduced: boolean): void {
+        vi.stubGlobal("matchMedia", (query: string) => ({
+            matches: reduced && query === "(prefers-reduced-motion: reduce)",
+            media: query,
+            onchange: null,
+            addEventListener: () => {},
+            removeEventListener: () => {},
+            addListener: () => {},
+            removeListener: () => {},
+            dispatchEvent: () => false,
+        }))
+    }
+
     function tweenFor(prop: string): { frames: Frame[]; opts: KeyframeAnimationOptions } | undefined {
         let call = animate.mock.calls.find((entry) => {
             let first = (entry[0] as Frame[] | undefined)?.[0]
@@ -247,6 +260,49 @@ describe("attachToastRoot", () => {
         expect(tweenFor("opacity")!.frames).toEqual([{ opacity: "0" }, { opacity: "1" }])
         expect(tweenFor("opacity")!.opts).toMatchObject({ duration: 150 })
         expect(tweenFor("transform")).toBeUndefined()
+    })
+
+    it("prefersReducedMotion false uses full motion when the OS prefers reduced motion", () => {
+        stubOsReducedMotion(true)
+        try {
+            stop!()
+            stop = attachToastRoot(session, root, { prefersReducedMotion: () => false })
+            animate.mockClear()
+            session.show("x")
+            expect(tweenFor("transform")!.frames).toEqual([{ transform: "scale(0.85)" }, { transform: "scale(1)" }])
+            expect(tweenFor("opacity")!.frames).toEqual([{ opacity: "0" }, { opacity: "1" }])
+            expect(tweenFor("opacity")!.opts).toMatchObject({ duration: TOAST_ENTER_MS })
+        } finally {
+            vi.unstubAllGlobals()
+        }
+    })
+
+    it("level wins when prefersReducedMotion is also set", () => {
+        stop!()
+        stop = attachToastRoot(session, root, {
+            level: () => "med",
+            prefersReducedMotion: () => false,
+        })
+        animate.mockClear()
+        session.show("x")
+        expect(tweenFor("opacity")!.frames).toEqual([{ opacity: "0" }, { opacity: "1" }])
+        expect(tweenFor("opacity")!.opts).toMatchObject({ duration: 150 })
+        expect(tweenFor("transform")).toBeUndefined()
+    })
+
+    it("omitted motion options follow OS reduced motion", () => {
+        stubOsReducedMotion(true)
+        try {
+            stop!()
+            stop = attachToastRoot(session, root)
+            animate.mockClear()
+            session.show("x")
+            expect(tweenFor("opacity")!.frames).toEqual([{ opacity: "0" }, { opacity: "1" }])
+            expect(tweenFor("opacity")!.opts).toMatchObject({ duration: 150 })
+            expect(tweenFor("transform")).toBeUndefined()
+        } finally {
+            vi.unstubAllGlobals()
+        }
     })
 
     it("level low is instant", () => {
