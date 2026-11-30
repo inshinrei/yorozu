@@ -73,13 +73,14 @@ group.take("overlay-fade", fade.setVisible(true))
 
 ## Fade
 
-`createFade` fades opacity. `offset` adds a slide, and only level `high` runs it. `med` fades opacity for the resolved duration. `low` snaps. `offset.x` and `offset.y` are physical pixels. Positive x is right and positive y is down. The package does not mirror `offset` when the document is RTL.
+`createFade` fades opacity. `offset` adds a slide, and only level `high` runs it. A `{ x: 0, y: 0 }` offset does not slide. `med` fades opacity for the resolved duration and leaves `translate` alone. `low` snaps opacity and does not write `translate`, even when `durationMs` is a function that returns a positive number. `offset.x` and `offset.y` are physical pixels. Positive x is right and positive y is down. The package does not mirror `offset` when the document is RTL.
 
-A `durationMs` number is used for both directions. A function is called on each `setVisible` with the current level and `"in"` or `"out"`, so show and hide can differ. Opacity and the slide share that duration and `easing`.
+A `durationMs` number is used for both directions. A function runs when the visibility changes, with the current level and `"in"` or `"out"`, so show and hide can differ. Calling `setVisible` again with the same value does not call it. Opacity and the slide share that duration and `easing`. A reverse while a fade is running starts from the computed opacity. When the new run still slides, it also starts from the computed `translate`. The duration is scaled by the absolute opacity distance.
 
 ```ts
 import { createFade } from "@yorozu/animations"
 
+const backButton = document.createElement("button")
 const fade = createFade(backButton, {
     durationMs: (level, direction) => {
         if (level !== "high") return 120
@@ -90,7 +91,7 @@ const fade = createFade(backButton, {
 fade.setVisible(true)
 ```
 
-The slide writes the CSS `translate` property. That write is removed when the playback finishes and on `destroy`. `transform` is left as the caller set it.
+The slide writes the CSS `translate` property. An inline `translate` that was already there is restored when the playback finishes and on `destroy`. `cancel` leaves the in-flight `translate` until one of those. `transform` is left as the caller set it.
 
 ## Crossfade
 
@@ -115,19 +116,19 @@ const titles = createCrossfade({
 titles.show("archive")
 ```
 
-The cell becomes an `inline-grid` with `position: relative` and `overflow: hidden`. Each item gets `grid-area: 1 / 1`. The active item stays in flow. The others are `position: absolute`, `aria-hidden="true"`, and `inert`.
+The cell becomes an `inline-grid` with `position: relative` and `overflow: hidden`. Each item gets `grid-area: 1 / 1`, `justify-self: start`, and `min-inline-size: 0`. The active item stays in flow at opacity `1`. The others are `position: absolute`, opacity `0`, `aria-hidden="true"`, and `inert`.
 
 `show` reads `level` each call. Omit `level` to use `defaultLevel` / `setLevelSource`.
 
 | Level  | What runs                                                                                                                                                       |
 | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `high` | Outgoing opacity 100ms `MOTION_EASE`. Incoming opacity 180ms `MOTION_EASE` after 40ms. Cell width 220ms `MOTION_SPRING_EASE`, then the inline width is removed. |
+| `high` | Outgoing opacity 100ms `MOTION_EASE`. Incoming opacity 180ms `MOTION_EASE`, delayed 40ms when it starts from opacity at or below 0.01. Cell width 220ms `MOTION_SPRING_EASE` when the width changes by more than 1px, then the inline width is removed. |
 | `med`  | Opacity crossfade 120ms `linear`. Width snaps.                                                                                                                  |
 | `low`  | Instant swap.                                                                                                                                                   |
 
-`show` of the active key does nothing. A `show` during a transition starts from the current opacity and width. `destroy` cancels the run, removes the styles and attributes the primitive added, and leaves the active item visible.
+`durationMs` changes the incoming fade at `high`. The outgoing fade stays 100ms. `show` of the active key starts no new run. While a run is in flight it returns that playback. When the key is already showing and nothing is running, `done` is `true`. A key that is not in `items` also resolves `true` and leaves the active item. A `show` during a transition resolves the previous playback `false` and starts from the current opacity and width. The 40ms incoming delay applies only when that item's opacity is at or below 0.01. `destroy` cancels the run (`done` is `false`), destroys the property tracks, and removes the styles and attributes the primitive added on the cell and on every item, including opacity. Hidden items are not left at opacity `0`. A later `show` resolves `false`.
 
-The width target is the incoming item's `offsetWidth` while its inline width is `max-content`. After a finished `"high"` run the inline width is cleared, and the active item is back in flow, so a later font load reflows the cell. For a single-line title, set `white-space: nowrap` on the items. Pass `width: false` to fade opacity and leave the cell's inline size alone.
+The width target is the incoming item's `offsetWidth` while its inline width is `max-content`. After a finished `"high"` run the inline width is cleared, and the active item is back in flow, so a later font load reflows the cell. For a single-line title, set `white-space: nowrap` on the items. Pass `width: false` to fade opacity and leave the cell's inline size alone. `med` and `low` also clear an inline width instead of tweening it.
 
 ## Property track
 
