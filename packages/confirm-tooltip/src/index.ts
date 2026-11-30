@@ -5,7 +5,6 @@ export {
     type PlaceConfirmTooltipResult,
 } from "./place"
 export {
-    __resetConfirmAnchorForTests,
     bindConfirmPointer,
     lastConfirmAnchor,
     resolveConfirmAnchor,

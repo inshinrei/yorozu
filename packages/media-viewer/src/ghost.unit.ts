@@ -87,7 +87,7 @@ describe("createMediaGhost", () => {
     it("playClose bitmap skips origin url and replacing play does not stack clones", () => {
         let bitmap = document.createElement("img")
         bitmap.src = "blob:close"
-        let g = createMediaGhost({ maxClones: 1 })
+        let g = createMediaGhost()
         g.playOpen({ host, seed, to })
         g.playClose({ host, fromStage: to, target: seed, bitmap })
         expect(g.cloneCount()).toBe(1)

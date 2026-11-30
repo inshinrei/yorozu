@@ -11,8 +11,6 @@ Import the root entry unless a section names another export path. Signatures are
 ## `.`
 
 ```text
-function __resetConfirmAnchorForTests(): void
-
 function bindConfirmPointer(target?: EventTarget): () => void
 
 function bindHistoryWhenIdle(opts: {
@@ -95,7 +93,6 @@ function setLastConfirmAnchor(anchor: ConfirmAnchor): void
 - `getDurationMs` overrides open/close duration only when it returns a number `> 0`, or `0` to skip. Otherwise open is `CONFIRM_TOOLTIP_OPEN_MS` (150) and close is `CONFIRM_TOOLTIP_CLOSE_MS` (200).
 - `placeConfirmTooltip` margin defaults to `CONFIRM_TOOLTIP_VIEW_MARGIN_PX`.
 - `bindConfirmPointer()` listens on `window` when `target` is omitted. `resolveConfirmAnchor()` with no input returns `lastConfirmAnchor()`.
-- `__resetConfirmAnchorForTests` clears that anchor. It is a public export.
 
 ## Reduced motion
 
@@ -105,7 +102,6 @@ The session calls `createMenuPopover()` with no `level`, so the level is `defaul
 
 - Do call `attach` before `place`. `place` positions the attached element.
 - Do call `destroy()` so the history layer and listeners drop.
-- Don't import `__resetConfirmAnchorForTests` from application code.
 
 ## Examples
 
