@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { MENU_POPOVER_CLOSE_MS, MENU_POPOVER_OPEN_MS, MENU_POPOVER_SCALE } from "@yorozu/context-menu"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { attachToastRoot } from "./attach"
 import {
@@ -29,12 +28,6 @@ describe("attachToastRoot", () => {
         vi.stubGlobal("matchMedia", (query: string) => ({
             matches: reduced && query === "(prefers-reduced-motion: reduce)",
             media: query,
-            onchange: null,
-            addEventListener: () => {},
-            removeEventListener: () => {},
-            addListener: () => {},
-            removeListener: () => {},
-            dispatchEvent: () => false,
         }))
     }
 
@@ -170,10 +163,10 @@ describe("attachToastRoot", () => {
         expect(root.getAttribute("data-placement")).toBe("top-center")
     })
 
-    it("plays menu popover open on show and close on dismiss", async () => {
-        expect(TOAST_ENTER_MS).toBe(MENU_POPOVER_OPEN_MS)
-        expect(TOAST_EXIT_MS).toBe(MENU_POPOVER_CLOSE_MS)
-        expect(TOAST_SCALE).toBe(MENU_POPOVER_SCALE)
+    it("plays scale and fade on show and close on dismiss", async () => {
+        expect(TOAST_ENTER_MS).toBe(150)
+        expect(TOAST_EXIT_MS).toBe(200)
+        expect(TOAST_SCALE).toBe(0.85)
         session.show("Hello")
         let item = root.querySelector("[data-yorozu-toast]") as HTMLElement
         expect(animate).toHaveBeenCalled()

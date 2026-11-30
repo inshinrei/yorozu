@@ -4,6 +4,12 @@ Framework-agnostic toast session. You own the DOM. `attachToastRoot` paints a `c
 
 Import `@yorozu/toast/tokens.css`. Import `@yorozu/toast/default.css` when you want the layout rules.
 
+## Motion
+
+`attachToastRoot` takes `level` and `prefersReducedMotion`.
+
+`level` wins when both are set. When only `prefersReducedMotion` is set, `true` selects `"med"`. `false` selects `"high"`. When both are omitted, the toast uses `defaultLevel` from `@yorozu/animations`. That default follows the OS `prefers-reduced-motion` setting.
+
 ## Track a send
 
 `track(session, opts)` runs `apply` immediately. Pass `success` to show that toast. Pass `store` from `createOptimisticStore` and `send` to keep the optimistic change when the send fails. The error toast then offers Retry. Retry calls `send` again. A failed retry stores the new error on the failed entry, and the toast shows that error.
@@ -25,7 +31,7 @@ track(session, {
 
 Pass `undo` to add an Undo action on the success toast.
 
-Undo during an in-flight send drops a later failure. The failed entry is not registered, and the success toast stays. Undo does not send an inverse if that send succeeds. The server keeps the change after the client has undone it. Send the inverse from `undo`. When the inverse must reach the server, make it a tracked action.
+Undo during an in-flight send drops a later failure. The failed entry is not registered. The Undo button dismisses the success toast. Undo does not send an inverse if that send succeeds. The server keeps the change after the client has undone it. Send the inverse from `undo`. When the inverse must reach the server, make it a tracked action.
 
 ```ts
 track(session, {
