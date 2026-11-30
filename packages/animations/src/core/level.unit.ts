@@ -7,11 +7,13 @@ import {
     cycleAnimationLevel,
     defaultAnimationLevel,
     defaultLevel,
+    setLevelSource,
     isAnimationLevel,
     parseAnimationLevel,
     pickAnimationLevelFromRatio,
     stepAnimationLevel,
 } from "./level"
+import type { AnimationLevel } from "./level"
 
 describe("animation level", () => {
     it("lists low, med, high in that order", () => {
@@ -82,6 +84,7 @@ describe("animation level", () => {
 
 describe("defaultLevel", () => {
     afterEach(() => {
+        setLevelSource(null)
         vi.unstubAllGlobals()
     })
 
@@ -97,6 +100,59 @@ describe("defaultLevel", () => {
         expect(defaultLevel()).toBe("high")
 
         vi.stubGlobal("window", {})
+        expect(defaultLevel()).toBe("high")
+    })
+
+    it("uses a high source over OS reduce, a med source over OS full, then the OS after null", () => {
+        vi.stubGlobal("window", {
+            matchMedia: (q: string) => ({ matches: q === "(prefers-reduced-motion: reduce)" }),
+        })
+        setLevelSource(() => "high")
+        expect(defaultLevel()).toBe("high")
+
+        vi.stubGlobal("window", {
+            matchMedia: () => ({ matches: false }),
+        })
+        setLevelSource(() => "med")
+        expect(defaultLevel()).toBe("med")
+
+        setLevelSource(null)
+        expect(defaultLevel()).toBe("high")
+
+        vi.stubGlobal("window", {
+            matchMedia: (q: string) => ({ matches: q === "(prefers-reduced-motion: reduce)" }),
+        })
+        expect(defaultLevel()).toBe("med")
+    })
+
+    it("treats a null source return as the OS and reads the callback again on the next call", () => {
+        vi.stubGlobal("window", {
+            matchMedia: () => ({ matches: false }),
+        })
+        let level: AnimationLevel | null = null
+        setLevelSource(() => level)
+        expect(defaultLevel()).toBe("high")
+        level = "med"
+        expect(defaultLevel()).toBe("med")
+        level = "high"
+        vi.stubGlobal("window", {
+            matchMedia: (q: string) => ({ matches: q === "(prefers-reduced-motion: reduce)" }),
+        })
+        expect(defaultLevel()).toBe("high")
+    })
+
+    it("returns the source without matchMedia, including when window is missing", () => {
+        vi.stubGlobal("window", {
+            matchMedia: () => {
+                throw new Error("matchMedia")
+            },
+        })
+        setLevelSource(() => "med")
+        expect(defaultLevel()).toBe("med")
+
+        vi.stubGlobal("window", undefined)
+        expect(defaultLevel()).toBe("med")
+        setLevelSource(null)
         expect(defaultLevel()).toBe("high")
     })
 })

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { stubPrefersReducedMotion } from "../_test/reduced-motion"
 import { flushDomSchedule } from "../core/dom-schedule"
 import { createHeavyAnimationLock } from "../core/heavy-lock"
+import { setLevelSource } from "../core/level"
 import { MOTION_SETTLE_MS } from "../core/motion-timing"
 import { createLayoutGrow, LAYOUT_GROW_EPSILON_PX, LAYOUT_GROW_MS } from "./grow"
 
@@ -67,6 +68,7 @@ describe("createLayoutGrow", () => {
         vi.stubGlobal("ResizeObserver", ResizeObserverMock)
     })
     afterEach(() => {
+        setLevelSource(null)
         flushDomSchedule()
         vi.useRealTimers()
         vi.unstubAllGlobals()
@@ -143,6 +145,32 @@ describe("createLayoutGrow", () => {
         } finally {
             restore()
         }
+    })
+
+    it("omitted isEnabled follows setLevelSource over the OS", () => {
+        let restore = stubPrefersReducedMotion()
+        setLevelSource(() => "high")
+        try {
+            let { el } = createFixture(40)
+            let lock = createHeavyAnimationLock({ timeoutMs: 0 })
+            let grow = createLayoutGrow({ el, lock, observe: false })
+            grow.play(80)
+            flushDomSchedule()
+            expect(lock.isHeld()).toBe(true)
+            grow.destroy()
+        } finally {
+            restore()
+        }
+
+        setLevelSource(() => "med")
+        let { fixture, el } = createFixture(40)
+        let lock = createHeavyAnimationLock({ timeoutMs: 0 })
+        let grow = createLayoutGrow({ el, lock, observe: false })
+        grow.play(80)
+        flushDomSchedule()
+        expect(lock.isHeld()).toBe(false)
+        expect(fixture.style.height).toBe("")
+        grow.destroy()
     })
 
     it("isEnabled true still tweens when the OS prefers reduced motion", () => {

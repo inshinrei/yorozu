@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import type { AnimationLevel } from "./level"
+import { setLevelSource, type AnimationLevel } from "./level"
 import { createMotionPreference, watchReducedMotion } from "./motion-preference"
 
 type MediaChange = (event: { matches: boolean }) => void
@@ -35,6 +35,7 @@ function stubMatchMedia(matches: boolean): {
 
 describe("createMotionPreference", () => {
     afterEach(() => {
+        setLevelSource(null)
         vi.unstubAllGlobals()
     })
 
@@ -76,6 +77,19 @@ describe("createMotionPreference", () => {
         m.subscribe((l) => seen.push(l))
         media.fire(true)
         expect(seen.at(-1)).toBe("med")
+    })
+
+    it("null stored follows setLevelSource, and a stored level still wins", () => {
+        stubMatchMedia(false)
+        setLevelSource(() => "med")
+        let motion = createMotionPreference()
+        expect(motion.get()).toBe("med")
+        motion.set("low")
+        expect(motion.get()).toBe("low")
+        motion.set(null)
+        expect(motion.stored).toBeNull()
+        expect(motion.get()).toBe("med")
+        motion.destroy()
     })
 
     it("missing matchMedia returns DEFAULT_ANIMATION_LEVEL and never notifies", () => {

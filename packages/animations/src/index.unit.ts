@@ -35,6 +35,7 @@ describe("package barrel", () => {
         expect(typeof animations.createListShift).toBe("function")
         expect(typeof animations.canAnimateFull).toBe("function")
         expect(typeof animations.defaultLevel).toBe("function")
+        expect(typeof animations.setLevelSource).toBe("function")
         expect(typeof animations.createOffsetDrag).toBe("function")
         expect(typeof animations.resolveDragAxis).toBe("function")
         expect(typeof animations.createOverscrollBounce).toBe("function")

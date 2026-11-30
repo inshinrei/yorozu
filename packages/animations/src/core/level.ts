@@ -20,7 +20,17 @@ export function defaultAnimationLevel(prefersReduced: boolean): AnimationLevel {
     return prefersReduced ? "med" : DEFAULT_ANIMATION_LEVEL
 }
 
-export const defaultLevel: () => AnimationLevel = () => defaultAnimationLevel(prefersReducedMotion())
+let levelSource: (() => AnimationLevel | null) | null = null
+
+export function setLevelSource(source: (() => AnimationLevel | null) | null): void {
+    levelSource = source
+}
+
+export const defaultLevel: () => AnimationLevel = () => {
+    let picked = levelSource?.()
+    if (isAnimationLevel(picked)) return picked
+    return defaultAnimationLevel(prefersReducedMotion())
+}
 
 export function cycleAnimationLevel(level: AnimationLevel): AnimationLevel {
     let idx = ANIMATION_LEVELS.indexOf(level)

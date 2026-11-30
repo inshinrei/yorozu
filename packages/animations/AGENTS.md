@@ -197,7 +197,7 @@ const DEFAULT_HEAVY_LOCK_TIMEOUT_MS: number = 1000
 
 function defaultAnimationLevel(prefersReduced: boolean): AnimationLevel
 
-const defaultLevel: () => AnimationLevel = () => defaultAnimationLevel(prefersReducedMotion())
+const defaultLevel: () => AnimationLevel
 
 const DIGIT_FLIP_EASING: string = MOTION_EASE
 
@@ -684,6 +684,8 @@ function rubberSwipeOffset(delta: number, max: number): number
 
 function scheduleDigitFlip(condition: boolean, lock?: { isHeld(): boolean }): boolean
 
+function setLevelSource(source: (() => AnimationLevel | null) | null): void
+
 const SCROLL_TWEEN_MS: number = MOTION_SETTLE_MS
 
 type ScrollTweenOptions = {
@@ -1024,7 +1026,7 @@ function zoomTransform(state: ZoomState): string
 ## Defaults
 
 - `prefersReducedMotion()` is false when `window` or `matchMedia` is missing. Otherwise it is `matchMedia("(prefers-reduced-motion: reduce)").matches`.
-- `DEFAULT_ANIMATION_LEVEL` is `"high"`. `defaultAnimationLevel(true)` is `"med"`. `defaultLevel()` is `defaultAnimationLevel(prefersReducedMotion())`.
+- `DEFAULT_ANIMATION_LEVEL` is `"high"`. `defaultAnimationLevel(true)` is `"med"`. `defaultLevel()` returns the `setLevelSource` callback's level when that value is `"low"`, `"med"`, or `"high"`. `null`, any other return, or no source uses `defaultAnimationLevel(prefersReducedMotion())`. `setLevelSource(null)` clears the source. The callback is not called at import time.
 - `canAnimate` is false only for `"low"`. `canAnimateFull` is true only for `"high"`.
 - `createMotionPreference({ stored })`: `stored` defaults to `null`. `get()` returns `stored` when set, otherwise `defaultLevel()`. A stored level ignores later media-query changes. `watchReducedMotion` is a no-op without `matchMedia` or `addEventListener`.
 - `createFade`: `durationMs` defaults to `FADE_MS` (`MOTION_UI_MS`, 200), `easing` to `FADE_EASING` (`MOTION_EASE`). `level` defaults to `defaultLevel`. `"low"` sets the opacity duration to 0. `"med"` and `"high"` both use `durationMs`.
@@ -1046,7 +1048,7 @@ Exports other than the ones named in this section and in Reduced motion do not r
 
 ## Reduced motion
 
-`prefers-reduced-motion: reduce` changes `defaultLevel()` from `"high"` to `"med"`. It does not select `"low"`.
+With no source, `prefers-reduced-motion: reduce` changes `defaultLevel()` from `"high"` to `"med"`. It does not select `"low"`. A source level replaces that for every caller that omits its motion option.
 
 | caller | `"med"` (the OS reduced default) | `"low"` |
 | --- | --- | --- |
@@ -1065,7 +1067,8 @@ Those five follow `defaultLevel` when their motion option is omitted. A passed `
 
 ## Rules
 
-- Do pass `level: defaultLevel` (or `createMotionPreference`) into primitives that take `level` when the screen should follow the OS setting.
+- Do call `setLevelSource` when the app has an animations switch. Omitted motion options follow that callback. Pass `null` to follow the OS again.
+- Do pass `level: defaultLevel` (or `createMotionPreference`) into primitives that take `level` when the screen should follow that same default.
 - Do cancel a `Playback` you are replacing. `done` resolves `false` when cancelled, `true` when it finishes.
 - Don't treat `"med"` as "no motion". Opacity and crossfades still run.
 - Don't assume every primitive reads `prefersReducedMotion()`. Most timing helpers (`playRipple`, `playDigitFlip`, `createDock`, `createSpoiler`, `createSwipeReveal`, `createStackLayer`, `playScrollTween`, `playSendFlight`, `createPinchZoom`) use their duration constants unless you pass a shorter `durationMs`.
@@ -1199,7 +1202,10 @@ import {
     playRipple,
     playScrollTween,
     playSendFlight,
+    setLevelSource,
 } from "@yorozu/animations"
+
+setLevelSource(() => "med")
 
 createCancelGroup()
 createMotionPreference()
