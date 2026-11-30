@@ -1,7 +1,6 @@
 import {
     createAnchoredExpand,
-    defaultAnimationLevel,
-    prefersReducedMotion,
+    defaultLevel,
     type AnchoredExpandTiming,
     type AnimationLevel,
     type HeavyAnimationLock,
@@ -12,6 +11,7 @@ import { bindHistoryLayer, type HistoryLayer } from "@yorozu/context-menu"
 import { trapTab } from "./focus"
 import { moveIslandActive } from "./keyboard"
 import { ISLAND_HISTORY_STATE, nextIslandPhase, type IslandPhase } from "./phase"
+import { settledPlayback } from "./settled-playback"
 import { computeIslandWidth, ISLAND_REST_PX } from "./width"
 
 export type IslandTiming = AnchoredExpandTiming
@@ -55,13 +55,6 @@ export type Island = {
 const DEFAULT_MAX_WIDTH: number = 560
 const DEFAULT_SHORTCUT: { key: string; meta: boolean; ctrl: boolean } = { key: "k", meta: true, ctrl: true }
 
-function settledPlayback(ran: boolean): Playback {
-    return {
-        done: Promise.resolve(ran),
-        cancel() {},
-    }
-}
-
 function isNodeIn(el: HTMLElement, node: EventTarget | Node | null): boolean {
     return node instanceof Node && el.contains(node)
 }
@@ -76,10 +69,6 @@ function matchesShortcut(event: KeyboardEvent, shortcut: { key: string; meta?: b
     if (wantMeta) return event.metaKey
     if (wantCtrl) return event.ctrlKey
     return !event.metaKey && !event.ctrlKey
-}
-
-function osAnimationLevel(): AnimationLevel {
-    return defaultAnimationLevel(prefersReducedMotion())
 }
 
 export function createIsland(config: IslandConfig): Island {
@@ -98,11 +87,17 @@ export function createIsland(config: IslandConfig): Island {
         config.shortcut === false ? false : (config.shortcut ?? DEFAULT_SHORTCUT)
     let onClose = config.onClose
     let onPhaseChange = config.onPhaseChange
-    let level = config.level ?? osAnimationLevel
+    let level = config.level ?? defaultLevel
 
     if (!root.getAttribute("role")) {
         root.setAttribute("role", "dialog")
         root.setAttribute("aria-modal", "true")
+    }
+    if (config.labelledBy) {
+        root.setAttribute("aria-labelledby", config.labelledBy)
+        root.removeAttribute("aria-label")
+    } else if (!root.hasAttribute("aria-labelledby") && config.label != null) {
+        root.setAttribute("aria-label", config.label)
     }
     if (!trigger.hasAttribute("aria-controls") && root.id) {
         trigger.setAttribute("aria-controls", root.id)
@@ -151,6 +146,7 @@ export function createIsland(config: IslandConfig): Island {
         let state = historyOpt === true ? ISLAND_HISTORY_STATE : historyOpt
         historyLayer = bindHistoryLayer({
             onBack: () => {
+                historyLayer = null
                 close("history")
             },
             state,
@@ -207,6 +203,7 @@ export function createIsland(config: IslandConfig): Island {
 
     function open(options?: { focus?: boolean }): Playback {
         if (destroyed) return settledPlayback(false)
+        closeReason = "api"
         let focus = options?.focus
         if (phase === "opening" || phase === "open") {
             if (focus !== false) focusInput()

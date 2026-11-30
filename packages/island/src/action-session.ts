@@ -16,6 +16,7 @@ import {
     type ActionIslandMode,
     type PlaceActionIslandResult,
 } from "./place-action"
+import { settledPlayback } from "./settled-playback"
 
 export type ActionIslandCloseReason = "escape" | "outside" | "button" | "history" | "submit" | "api"
 
@@ -63,13 +64,6 @@ function invokerOutside(el: HTMLElement, node: EventTarget | null): HTMLElement 
     if (!(node instanceof HTMLElement)) return null
     if (node === el || el.contains(node)) return null
     return node
-}
-
-function settledPlayback(ran: boolean): Playback {
-    return {
-        done: Promise.resolve(ran),
-        cancel() {},
-    }
 }
 
 function isNodeIn(el: HTMLElement, node: EventTarget | Node | null): boolean {

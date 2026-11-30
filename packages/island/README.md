@@ -26,7 +26,7 @@ If you nest the backdrop under the island root, the root `z-index` creates a sta
 
 Call `createIsland` with the host-owned nodes. The session opens and closes the shell, binds Esc, outside click, the history layer, and focus. You own results, fetching, and the active row.
 
-If you omit `level`, the session seeds it from `defaultAnimationLevel(prefersReducedMotion())`. Pass `motion.get` from `createMotionPreference` when you store a user override.
+If you omit `level`, the session uses `defaultLevel` from `@yorozu/animations`. Pass `motion.get` from `createMotionPreference` when you store a user override.
 
 ```ts
 import { createMotionPreference } from "@yorozu/animations"
@@ -48,6 +48,8 @@ let island = createIsland({
 ⌘K or Ctrl+K opens. When `event.key` is an ASCII letter, only that letter matches. A Dvorak or AZERTY key that produces a different letter does not open the island. When `event.key` is not an ASCII letter, the shortcut also matches `event.code` (`KeyK`). The physical K key still opens the island on a non-Latin layout. Esc clears a non-empty input then closes. Esc is ignored while an IME is composing. A pointerdown outside the island and trigger closes. Back pops the history entry. Focus returns to the trigger.
 
 If the root has no `role`, `createIsland` sets `role="dialog"` and `aria-modal="true"`. It does not overwrite a role you set. If the trigger has no `aria-controls` and the root has an id, it sets `aria-controls` to that id.
+
+`label` sets `aria-label`. `labelledBy` sets `aria-labelledby` to that id and removes `aria-label`. If the root already has `aria-labelledby`, the session leaves `aria-label` alone. Omit `label` when the host already named the dialog.
 
 `close("select")` skips focus restore so you can move focus into the opened result.
 
