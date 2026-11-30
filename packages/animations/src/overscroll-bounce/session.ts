@@ -1,4 +1,5 @@
 import { onAnimationFrame } from "../core/frame"
+import { defaultLevel } from "../core/level"
 import { createPlayback } from "../core/playback"
 import type { Playback } from "../core/types"
 import { createWheelSession, WHEEL_RELEASE_MS } from "../offset-drag/wheel-session"
@@ -58,7 +59,8 @@ export function createOverscrollBounce(
     let settlePlayback: Playback | null = null
     let stopSettle: () => void = () => {}
     let coeff = options?.coeff ?? OVERSCROLL_COEFF
-    const getDurationMs = options?.getDurationMs ?? ((): number => OVERSCROLL_SPRING_MAX_MS)
+    let getDurationMs =
+        options?.getDurationMs ?? ((): number => (defaultLevel() === "high" ? OVERSCROLL_SPRING_MAX_MS : 0))
 
     const writeToken = (visual: number): void => {
         let token = visual > 0 ? "top" : visual < 0 ? "bottom" : "none"

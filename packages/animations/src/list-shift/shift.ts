@@ -1,4 +1,5 @@
 import type { HeavyAnimationLock } from "../core/heavy-lock"
+import { defaultLevel } from "../core/level"
 import { MOTION_SETTLE_MS, MOTION_SPRING_EASE } from "../core/motion-timing"
 import { animateElement } from "../core/playback"
 import type { AttachHandle, Key } from "../core/types"
@@ -25,7 +26,7 @@ export function createListShift(opts: {
 }): ListShift {
     let root = opts.root
     let shouldObserve = opts.observe ?? true
-    let isEnabled = opts.isEnabled ?? ((): boolean => true)
+    let isEnabled = opts.isEnabled ?? ((): boolean => defaultLevel() === "high")
     let durationMs = opts.durationMs ?? LIST_SHIFT_MS
     let easing = opts.easing ?? LIST_SHIFT_EASING
     let lock = opts.lock

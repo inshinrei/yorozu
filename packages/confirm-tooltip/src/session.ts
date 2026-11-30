@@ -1,3 +1,4 @@
+import type { AnimationLevel } from "@yorozu/animations"
 import {
     MENU_POINTER_NUDGE_PX,
     MENU_POPOVER_CLOSE_MS,
@@ -17,7 +18,9 @@ export const CONFIRM_TOOLTIP_INSIDE_SELECTOR: string = "[data-yorozu-confirm]"
 
 export type ConfirmTooltipSessionOpts = {
     onClose: () => void
+    /** Open and close milliseconds. Level "low" still settles in 0. */
     getDurationMs?: (kind: "open" | "close") => number
+    level?: () => AnimationLevel
     listenEsc?: boolean
     insideSelector?: string
     historyState?: Record<string, unknown>
@@ -33,7 +36,7 @@ export type ConfirmTooltipSession = {
 }
 
 export function createConfirmTooltipSession(opts: ConfirmTooltipSessionOpts): ConfirmTooltipSession {
-    let popover = createMenuPopover()
+    let popover = createMenuPopover({ level: opts.level })
     let el: HTMLElement | null = null
     let closing = false
     let currentPlayback: ReturnType<typeof popover.playOpen> | null = null
@@ -160,12 +163,15 @@ export function createConfirmTooltipSession(opts: ConfirmTooltipSessionOpts): Co
     }
 
     function onKeyDown(event: KeyboardEvent): void {
-        if (event.key === "Escape") requestClose()
+        if (event.isComposing || event.keyCode === 229) return
+        if (event.key !== "Escape" || event.defaultPrevented) return
+        event.preventDefault()
+        requestClose()
     }
 
     function unbindDocument(): void {
         document.removeEventListener("pointerdown", onPointerDown, false)
-        document.removeEventListener("keydown", onKeyDown)
+        document.removeEventListener("keydown", onKeyDown, true)
     }
 
     function attach(node: HTMLElement): void {
@@ -184,7 +190,7 @@ export function createConfirmTooltipSession(opts: ConfirmTooltipSessionOpts): Co
         bindHistory()
         document.addEventListener("pointerdown", onPointerDown, false)
         if (opts.listenEsc === true) {
-            document.addEventListener("keydown", onKeyDown)
+            document.addEventListener("keydown", onKeyDown, true)
         }
     }
 
