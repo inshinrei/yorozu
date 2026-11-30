@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { stubPrefersReducedMotion } from "../_test/reduced-motion"
 import { WHEEL_RELEASE_MS } from "../offset-drag/wheel-session"
 import {
     OVERSCROLL_SPRING_MAX_MS,
@@ -139,6 +140,38 @@ describe("createOverscrollBounce", () => {
         expect(content.dataset.yorozuOverscroll).toBe("none")
         expect(content.style.transform).toBe("")
         bounce.destroy()
+    })
+
+    it("snaps the spring when the OS prefers reduced motion", () => {
+        let restore = stubPrefersReducedMotion()
+        try {
+            let { scroller, content, bounce } = mount()
+            scroller.scrollTop = 0
+            scroller.dispatchEvent(wheel({ deltaY: -80 }))
+            expect(content.dataset.yorozuOverscroll).toBe("top")
+            vi.advanceTimersByTime(WHEEL_RELEASE_MS)
+            expect(content.dataset.yorozuOverscroll).toBe("none")
+            expect(content.style.transform).toBe("")
+            bounce.destroy()
+        } finally {
+            restore()
+        }
+    })
+
+    it("getDurationMs still springs when the OS prefers reduced motion", async () => {
+        let restore = stubPrefersReducedMotion()
+        try {
+            let { scroller, content, bounce } = mount({ getDurationMs: () => OVERSCROLL_SPRING_MAX_MS })
+            scroller.scrollTop = 0
+            scroller.dispatchEvent(wheel({ deltaY: -80 }))
+            vi.advanceTimersByTime(WHEEL_RELEASE_MS)
+            expect(content.dataset.yorozuOverscroll).toBe("top")
+            await vi.advanceTimersByTimeAsync(OVERSCROLL_SPRING_MAX_MS + 32)
+            expect(content.dataset.yorozuOverscroll).toBe("none")
+            bounce.destroy()
+        } finally {
+            restore()
+        }
     })
 
     it("snaps immediately when getDurationMs returns 0", () => {

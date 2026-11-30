@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest"
+import { stubPrefersReducedMotion } from "../../animations/src/_test/reduced-motion"
 import {
     MENU_POPOVER_CLOSE_EASING,
     MENU_POPOVER_CLOSE_MS,
@@ -149,6 +150,20 @@ describe("createMenuPopover", () => {
             easing: MENU_POPOVER_OPEN_EASING,
         })
         expect(tweenFor("transform")!.frames).toEqual([{ transform: "scale(0.96)" }, { transform: "scale(1)" }])
+    })
+
+    it("omitted level follows reduced motion", () => {
+        let restore = stubPrefersReducedMotion()
+        try {
+            let el = createFakeEl()
+            let popover = createMenuPopover()
+            popover.playOpen(el as unknown as HTMLElement)
+            expect(el.style.getPropertyValue("transform")).toBe("scale(1)")
+            expect(tweenFor("transform")).toBeUndefined()
+            expect(tweenFor("opacity")!.opts.duration).toBe(MENU_POPOVER_OPEN_MS)
+        } finally {
+            restore()
+        }
     })
 
     it("level med fades opacity over 150ms and skips scale", () => {

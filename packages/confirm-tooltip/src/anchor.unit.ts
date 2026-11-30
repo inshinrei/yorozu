@@ -56,7 +56,7 @@ describe("confirm-tooltip-anchor", () => {
 
     it("resolveConfirmAnchor prefers MouseEvent, then rect center, then last", () => {
         setLastConfirmAnchor({ x: 5, y: 6 })
-        let mouse = new MouseEvent("click", { clientX: 11, clientY: 22 })
+        let mouse = new MouseEvent("click", { clientX: 11, clientY: 22, detail: 1 })
         expect(resolveConfirmAnchor(mouse)).toEqual({ x: 11, y: 22 })
         expect(resolveConfirmAnchor({ x: 3, y: 4 })).toEqual({ x: 3, y: 4 })
         expect(resolveConfirmAnchor()).toEqual({ x: 5, y: 6 })
@@ -80,5 +80,53 @@ describe("confirm-tooltip-anchor", () => {
         let ev = new Event("keydown")
         Object.defineProperty(ev, "currentTarget", { value: node })
         expect(resolveConfirmAnchor(ev)).toEqual({ x: 30, y: 30 })
+    })
+
+    it("pointer click on a button uses client coordinates", () => {
+        let button = document.createElement("button")
+        button.getBoundingClientRect = () =>
+            ({
+                left: 300,
+                top: 200,
+                width: 40,
+                height: 20,
+                right: 340,
+                bottom: 220,
+                x: 300,
+                y: 200,
+                toJSON() {
+                    return {}
+                },
+            }) as DOMRect
+        let seen = { x: -1, y: -1 }
+        button.addEventListener("click", (event) => {
+            seen = resolveConfirmAnchor(event)
+        })
+        button.dispatchEvent(new MouseEvent("click", { detail: 1, clientX: 12, clientY: 34, bubbles: true }))
+        expect(seen).toEqual({ x: 12, y: 34 })
+    })
+
+    it("keyboard click anchors at the button center", () => {
+        let button = document.createElement("button")
+        button.getBoundingClientRect = () =>
+            ({
+                left: 300,
+                top: 200,
+                width: 40,
+                height: 20,
+                right: 340,
+                bottom: 220,
+                x: 300,
+                y: 200,
+                toJSON() {
+                    return {}
+                },
+            }) as DOMRect
+        let seen = { x: -1, y: -1 }
+        button.addEventListener("click", (event) => {
+            seen = resolveConfirmAnchor(event)
+        })
+        button.dispatchEvent(new MouseEvent("click", { detail: 0, clientX: 0, clientY: 0, bubbles: true }))
+        expect(seen).toEqual({ x: 320, y: 210 })
     })
 })

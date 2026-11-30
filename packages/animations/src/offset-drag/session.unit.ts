@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { stubPrefersReducedMotion } from "../_test/reduced-motion"
 import { MOTION_SETTLE_MS } from "../core/motion-timing"
 import { createOffsetDrag } from "./session"
 
@@ -32,6 +33,7 @@ describe("createOffsetDrag", () => {
     afterEach(() => {
         vi.useRealTimers()
         vi.unstubAllGlobals()
+        vi.restoreAllMocks()
     })
 
     it("live-follows pointer and releases with from pointer; default bounce tweens to 0", async () => {
@@ -194,6 +196,55 @@ describe("createOffsetDrag", () => {
         expect(drag.offsetX()).toBe(0)
         expect(drag.settling()).toBe(false)
         drag.destroy()
+    })
+
+    it("settleTo snaps when the OS prefers reduced motion", () => {
+        let restore = stubPrefersReducedMotion()
+        try {
+            let drag = createOffsetDrag({ getEnabled: () => true })
+            drag.setOffset(-80, 0)
+            drag.settleTo(0, 0)
+            expect(drag.offsetX()).toBe(0)
+            expect(drag.settling()).toBe(false)
+            drag.destroy()
+        } finally {
+            restore()
+        }
+    })
+
+    it("pointer release snaps when the OS prefers reduced motion", () => {
+        let restore = stubPrefersReducedMotion()
+        try {
+            let drag = createOffsetDrag({ getEnabled: () => true })
+            drag.onPointerDown(pointer("pointerdown", { clientX: 400, clientY: 200 }))
+            drag.onPointerMove(pointer("pointermove", { clientX: 320, clientY: 200 }))
+            drag.onPointerUp(pointer("pointerup", { clientX: 320, clientY: 200 }))
+            expect(drag.offsetX()).toBe(0)
+            expect(drag.settling()).toBe(false)
+            drag.destroy()
+        } finally {
+            restore()
+        }
+    })
+
+    it("prefersReducedMotion false keeps the settle tween when the OS prefers reduced motion", async () => {
+        let restore = stubPrefersReducedMotion()
+        try {
+            let drag = createOffsetDrag({
+                getEnabled: () => true,
+                prefersReducedMotion: () => false,
+            })
+            drag.setOffset(-80, 0)
+            drag.settleTo(0, 0)
+            expect(drag.settling()).toBe(true)
+            expect(drag.offsetX()).not.toBe(0)
+            await vi.advanceTimersByTimeAsync(MOTION_SETTLE_MS + 32)
+            expect(drag.offsetX()).toBe(0)
+            expect(drag.settling()).toBe(false)
+            drag.destroy()
+        } finally {
+            restore()
+        }
     })
 
     it("settleTo without duration snaps when reduced motion", () => {
