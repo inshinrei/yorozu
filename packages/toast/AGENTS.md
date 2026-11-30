@@ -208,13 +208,14 @@ type TrackOpts<T, P = unknown> = {
 
 - `createToastSession`: `duration` `TOAST_DURATION_MS` (5000), `exitMs` `TOAST_EXIT_MS` (200), `placement` `TOAST_PLACEMENT_DEFAULT` (`"bottom-left"`). `generateId` uses `crypto.randomUUID` when present, otherwise `toast-N`.
 - `show(content, durationOrOpts)`: a number sets duration. `permanent: true` forces duration 0. `progress` defaults false. Omitted duration uses the session default.
-- `attachToastRoot`: `level`, when passed, wins over `prefersReducedMotion`. When `prefersReducedMotion` is passed, `true` is `"med"` and `false` is `"high"`. When both are omitted, level is `defaultLevel()` from `@yorozu/animations`. `"low"` motion duration is 0. `"med"` uses 150. `"high"` uses `TOAST_ENTER_MS` (150) for enter and the stack/exit fallbacks (`TOAST_EXIT_MS`, `STACK_LAYER_MS`).
+- `attachToastRoot`: `level`, when passed, wins over `prefersReducedMotion`. When `prefersReducedMotion` is passed, `true` is `"med"` and `false` is `"high"`. When both are omitted, level is `defaultLevel()` from `@yorozu/animations`, which reads `setLevelSource` first. `"low"` motion duration is 0. `"med"` uses 150. `"high"` uses `TOAST_ENTER_MS` (150) for enter and the stack/exit fallbacks (`TOAST_EXIT_MS`, `STACK_LAYER_MS`).
+- `:focus-visible` on `[data-yorozu-toast-action]` and `[data-yorozu-toast-close]` uses `--yorozu-toast-action-focus-bg` (default `transparent`) and `--yorozu-toast-action-focus-color` (default `initial`). `initial` makes the `var()` fallback apply: the action keeps `inherit`, the close button keeps `--yorozu-toast-close-color`. `--yorozu-toast-action-decoration` defaults to `underline`. The focus fill does not transition. `forced-colors: active` draws `outline: 2px solid CanvasText` on those buttons.
 - `TOAST_SCALE` is 0.85. `TOAST_STACK_MAX_BEHIND` follows `@yorozu/animations` `STACK_LAYER_MAX_BEHIND`. `TOAST_RESUME_MIN_MS` is 50.
 - `createOptimisticStore` has no timers of its own. `generateId` and `now` are optional.
 
 ## Reduced motion
 
-`attachToastRoot` is what reads motion. With no options, `prefers-reduced-motion: reduce` selects `"med"` (150ms opacity, no scale). The session object does not animate. Skipping `attachToastRoot` means no motion. Passing `prefersReducedMotion: () => true` forces `"med"` even when the OS query does not match. Passing `prefersReducedMotion: () => false` forces `"high"` even when the OS query matches. `level` wins when both are set. `"low"` only happens when `level` returns `"low"`.
+`attachToastRoot` is what reads motion. With no `level` and no `prefersReducedMotion`, level is `defaultLevel()`. That reads `setLevelSource` first. A null source, a null return, or any other non-level return follows the OS: `prefers-reduced-motion: reduce` selects `"med"` (150ms opacity, no scale). The session object does not animate. Skipping `attachToastRoot` means no motion. Passing `prefersReducedMotion: () => true` forces `"med"` even when the OS query does not match. Passing `prefersReducedMotion: () => false` forces `"high"` even when the OS query matches. `level` wins when both are set. `"low"` happens when `level` or the level source returns `"low"`.
 
 ## Rules
 

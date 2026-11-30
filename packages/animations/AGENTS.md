@@ -1026,9 +1026,9 @@ function zoomTransform(state: ZoomState): string
 ## Defaults
 
 - `prefersReducedMotion()` is false when `window` or `matchMedia` is missing. Otherwise it is `matchMedia("(prefers-reduced-motion: reduce)").matches`.
-- `DEFAULT_ANIMATION_LEVEL` is `"high"`. `defaultAnimationLevel(true)` is `"med"`. `defaultLevel()` returns the `setLevelSource` callback's level when that value is `"low"`, `"med"`, or `"high"`. `null`, any other return, or no source uses `defaultAnimationLevel(prefersReducedMotion())`. `setLevelSource(null)` clears the source. The callback is not called at import time.
+- `DEFAULT_ANIMATION_LEVEL` is `"high"`. `defaultAnimationLevel(true)` is `"med"`. `defaultLevel()` returns the `setLevelSource` callback's level when that value is `"low"`, `"med"`, or `"high"`. `null`, any other return, or no source uses `defaultAnimationLevel(prefersReducedMotion())`. The callback is one module-level value. It is not called at import. It stays until `setLevelSource(null)`. On the server, reset it between requests. A missing `window` with no source still yields `"high"`. A returned level does not read `matchMedia`.
 - `canAnimate` is false only for `"low"`. `canAnimateFull` is true only for `"high"`.
-- `createMotionPreference({ stored })`: `stored` defaults to `null`. `get()` returns `stored` when set, otherwise `defaultLevel()`. A stored level ignores later media-query changes. `watchReducedMotion` is a no-op without `matchMedia` or `addEventListener`.
+- `createMotionPreference({ stored })`: `stored` defaults to `null`. `get()` returns `stored` when set, otherwise `defaultLevel()`. Wire an app switch with `setLevelSource(() => motion.stored)`. Do not pass `motion.get`: `get()` calls `defaultLevel()`, so that source recurses. A stored level ignores later media-query changes. `watchReducedMotion` is a no-op without `matchMedia` or `addEventListener`.
 - `createFade`: `durationMs` defaults to `FADE_MS` (`MOTION_UI_MS`, 200), `easing` to `FADE_EASING` (`MOTION_EASE`). `level` defaults to `defaultLevel`. `"low"` sets the opacity duration to 0. `"med"` and `"high"` both use `durationMs`.
 - `createPopover`: `scale` `POPOVER_SCALE` (0.92), `origin` `POPOVER_ORIGIN` (`"center top"`), `durationMs` `POPOVER_MS` (200), `easing` `POPOVER_EASING` (`MOTION_EASE_OUT`). `level` defaults to `defaultLevel`. `"low"`: opacity and transform durations are 0. `"med"`: transform duration is 0, opacity uses the run duration. `"high"`: both use the run duration.
 - `staggerDelays`: `stepMs` 28, `max` 6, `startMs` 0.
@@ -1063,12 +1063,13 @@ With no source, `prefers-reduced-motion: reduce` changes `defaultLevel()` from `
 | `createOffsetDrag` | settle duration 0 | settle duration 0 |
 | `createOverscrollBounce` | settle duration 0 | settle duration 0 |
 
-Those five follow `defaultLevel` when their motion option is omitted. A passed `isReduced`, `isEnabled`, `prefersReducedMotion`, or `getDurationMs` replaces that default. `defaultLevel` itself is `"med"` or `"high"`; `"low"` reaches them only through that explicit callback.
+Those five follow `defaultLevel` when their motion option is omitted. A passed `isReduced`, `isEnabled`, `prefersReducedMotion`, or `getDurationMs` replaces that default. A source `"low"` reaches them through `defaultLevel` and counts as not `"high"`, the same as `"med"`. With no source, `defaultLevel` is `"med"` or `"high"`.
 
 ## Rules
 
-- Do call `setLevelSource` when the app has an animations switch. Omitted motion options follow that callback. Pass `null` to follow the OS again.
-- Do pass `level: defaultLevel` (or `createMotionPreference`) into primitives that take `level` when the screen should follow that same default.
+- Do call `setLevelSource(() => motion.stored)` when the app stores a level on `createMotionPreference`. Omitted motion options follow that callback. A `null` `stored` still follows the OS. Call `setLevelSource(null)` to drop the source, including between server requests.
+- Don't pass `motion.get` to `setLevelSource`. `get()` calls `defaultLevel()`.
+- Do pass `level: defaultLevel` (or `motion.get`) into primitives that take `level` when the screen should follow that same default.
 - Do cancel a `Playback` you are replacing. `done` resolves `false` when cancelled, `true` when it finishes.
 - Don't treat `"med"` as "no motion". Opacity and crossfades still run.
 - Don't assume every primitive reads `prefersReducedMotion()`. Most timing helpers (`playRipple`, `playDigitFlip`, `createDock`, `createSpoiler`, `createSwipeReveal`, `createStackLayer`, `playScrollTween`, `playSendFlight`, `createPinchZoom`) use their duration constants unless you pass a shorter `durationMs`.
@@ -1205,10 +1206,10 @@ import {
     setLevelSource,
 } from "@yorozu/animations"
 
-setLevelSource(() => "med")
+let motion = createMotionPreference()
+setLevelSource(() => motion.stored)
 
 createCancelGroup()
-createMotionPreference()
 createHeavyAnimationLock()
 createStackLayer()
 createDock({ getMode: () => "slide" })
