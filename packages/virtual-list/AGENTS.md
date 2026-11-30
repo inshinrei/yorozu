@@ -172,7 +172,7 @@ type VirtualListRange = {
 
 ## Defaults
 
-- `createVirtualList` requires `getItems` and `itemSize` (number or `(index) => number`). `listSlice` defaults to `DEFAULT_LIST_SLICE` (30). `sensitiveArea` defaults to `DEFAULT_SENSITIVE_AREA_PX` (800). `edgeDebounceMs` defaults to `DEFAULT_EDGE_DEBOUNCE_MS` (150). `idleTrimMs` defaults to `DEFAULT_IDLE_TRIM_MS` (150). `nearEndThreshold` defaults to 10. `scheduleIdle` defaults to `setTimeout` and returns `{ cancel() }`.
+- `createVirtualList` requires `getItems` and `itemSize` (number or `(index) => number`). `listSlice` defaults to `DEFAULT_LIST_SLICE` (30). `sensitiveArea` defaults to `DEFAULT_SENSITIVE_AREA_PX` (800). `edgeDebounceMs` defaults to `DEFAULT_EDGE_DEBOUNCE_MS` (150). `idleTrimMs` defaults to `DEFAULT_IDLE_TRIM_MS` (150). `nearEndThreshold` defaults to 10. `scheduleIdle` defaults to `setTimeout` and returns `{ cancel() }`. Idle trim raises the mounted window above `LIST_SLICE_MAX` when the viewport needs more rows. A jump past the mounted window still calls `onNearEnd`.
 - `ViewportIdSliceController` uses `DEFAULT_LIST_SLICE` and `DEFAULT_MAX_MOUNTED_FACTOR` (3) when those options are omitted.
 - `getViewportSlice` does not read the document. You pass ids and a direction `"forwards"` | `"backwards"`.
 

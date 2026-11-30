@@ -57,9 +57,9 @@ export function listSliceForViewport(
     opts?: { min?: number; max?: number; overscanRows?: number },
 ): number {
     let min = opts?.min ?? LIST_SLICE_MIN
-    let max = opts?.max ?? LIST_SLICE_MAX
     let overscanRows = opts?.overscanRows ?? LIST_SLICE_OVERSCAN_ROWS
     if (viewportHeight <= 0 || itemHeight <= 0) return min
     let raw = Math.ceil(viewportHeight / itemHeight) + overscanRows
+    let max = opts?.max ?? Math.max(LIST_SLICE_MAX, raw)
     return Math.max(min, Math.min(max, raw))
 }

@@ -97,7 +97,8 @@ describe("listSliceForViewport", () => {
     it("clamps ceil(vh/item) + overscan into [min, max]", () => {
         expect(listSliceForViewport(300, 72)).toBe(16)
         expect(listSliceForViewport(800, 48)).toBe(21)
-        expect(listSliceForViewport(2000, 40)).toBe(48)
+        expect(listSliceForViewport(2000, 40)).toBe(54)
+        expect(listSliceForViewport(2000, 40, { max: LIST_SLICE_MAX })).toBe(48)
         expect(listSliceForViewport(800, 48, { min: 8, max: 20, overscanRows: 2 })).toBe(19)
     })
 })

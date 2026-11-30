@@ -193,7 +193,7 @@ describe("createVirtualList", () => {
         list.onScroll({ scrollTop: 0, viewportHeight: 2000 })
         expect(list.viewportIds()?.length).toBe(DEFAULT_LIST_SLICE)
         vi.advanceTimersByTime(DEFAULT_IDLE_TRIM_MS)
-        expect(list.viewportIds()?.length).toBe(48)
+        expect(list.viewportIds()?.length).toBe(54)
         list.destroy()
     })
 
@@ -211,7 +211,51 @@ describe("createVirtualList", () => {
         list.onScroll({ scrollTop: 0, viewportHeight: 2000 })
         expect(list.viewportIds()?.length).toBe(mountedBeforeIdle)
         vi.advanceTimersByTime(DEFAULT_IDLE_TRIM_MS)
-        expect(list.viewportIds()?.length).toBe(48)
+        expect(list.viewportIds()?.length).toBe(54)
+        list.destroy()
+    })
+
+    it("idle trim covers a tall viewport of short rows", () => {
+        let items = ids(80)
+        let list = createVirtualList({
+            getItems: () => items,
+            itemSize: 20,
+        })
+        list.sync()
+        list.onScroll({ scrollTop: 0, viewportHeight: 1200 })
+        vi.advanceTimersByTime(DEFAULT_IDLE_TRIM_MS)
+        let end = list.fromOffset() + (list.viewportIds()?.length ?? 0)
+        expect(end).toBeGreaterThan(59)
+        list.destroy()
+    })
+
+    it("idle trim covers a tall viewport when itemSize is a function", () => {
+        let items = ids(80)
+        let list = createVirtualList({
+            getItems: () => items,
+            itemSize: () => 20,
+        })
+        list.sync()
+        list.onScroll({ scrollTop: 0, viewportHeight: 1200 })
+        vi.advanceTimersByTime(DEFAULT_IDLE_TRIM_MS)
+        let end = list.fromOffset() + (list.viewportIds()?.length ?? 0)
+        expect(end).toBeGreaterThan(59)
+        list.destroy()
+    })
+
+    it("fires onNearEnd when one scroll jumps past the mounted window", () => {
+        let items = ids(500)
+        let near = vi.fn()
+        let list = createVirtualList({
+            getItems: () => items,
+            itemSize: 40,
+            onNearEnd: near,
+        })
+        list.sync()
+        let viewportHeight = 400
+        let scrollTop = list.totalSize() - viewportHeight
+        list.onScroll({ scrollTop, viewportHeight })
+        expect(near).toHaveBeenCalledTimes(1)
         list.destroy()
     })
 

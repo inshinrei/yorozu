@@ -671,6 +671,28 @@ describe("attachMediaViewer", () => {
         )
     })
 
+    it("virtual filmstrip snapshot count does not grow once per row", () => {
+        let calls = 0
+        let orig = viewer.snapshot.bind(viewer)
+        viewer.snapshot = () => {
+            calls += 1
+            return orig()
+        }
+        viewer.open({
+            items: Array.from({ length: 8 }, (_, i) => img(`s${i}`)),
+            index: 0,
+            filmstrip: { virtualize: true, itemSizePx: 40 },
+        })
+        let small = calls
+        calls = 0
+        viewer.open({
+            items: Array.from({ length: 48 }, (_, i) => img(`l${i}`)),
+            index: 0,
+            filmstrip: { virtualize: true, itemSizePx: 40 },
+        })
+        expect(calls - small).toBeLessThan(20)
+    })
+
     it("virtual filmstrip does not pin CSS item-size to the current pitch", () => {
         let items = Array.from({ length: 8 }, (_, i) => img(`id-${i}`))
         viewer.open({ items, index: 0, filmstrip: { virtualize: true } })

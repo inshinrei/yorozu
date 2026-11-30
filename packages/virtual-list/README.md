@@ -12,7 +12,7 @@ pnpm add @yorozu/virtual-list
 
 Use `createVirtualList` from a scroll handler. Number `itemSize` is O(1). Pass a function for two-height rows; the engine rebuilds a prefix on `sync` and lower-bounds it on scroll.
 
-`onVisibleRange` is the mounted window. `onPaintedRange` is the rows intersecting the viewport (use this for presence / warm). Edge growth is math-only. Idle trim recenters to ~2× `listSlice` after `DEFAULT_IDLE_TRIM_MS` (150). `listSliceForViewport` is applied on idle, not mid-fling.
+`onVisibleRange` is the mounted window. `onPaintedRange` is the rows intersecting the viewport (use this for presence / warm). Edge growth is math-only. Idle trim recenters to ~2× `listSlice` after `DEFAULT_IDLE_TRIM_MS` (150). `listSliceForViewport` is applied on idle, not mid-fling. The default cap is `LIST_SLICE_MAX` (48) unless `ceil(viewportHeight / itemHeight) + overscan` is larger. A function `itemSize` uses the shortest positive row in the prefix. A scroll that jumps past the mounted window still calls `onNearEnd` when the new window reaches the end.
 
 Pass `getFromTranslateY` through to `@yorozu/animations` `createListReorder`. Snap `itemSize` during a density tween; do not feed fractional height into `rowTop` until settle.
 
