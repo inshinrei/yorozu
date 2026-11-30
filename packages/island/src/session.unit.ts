@@ -312,6 +312,33 @@ describe("createIsland", () => {
         expect(history.go).not.toHaveBeenCalled()
     })
 
+    it("pushes a new history entry when reopened during a history close", async () => {
+        island = mount()
+        await island.open().done
+        expect(history.pushState).toHaveBeenCalledTimes(1)
+        window.dispatchEvent(new PopStateEvent("popstate"))
+        expect(island.phase).toBe("closing")
+        island.open()
+        expect(history.pushState).toHaveBeenCalledTimes(2)
+    })
+
+    it("releases the reopened history entry on destroy after back", async () => {
+        island = mount()
+        await island.open().done
+        Object.defineProperty(history, "state", {
+            configurable: true,
+            get: () => ISLAND_HISTORY_STATE,
+        })
+        window.dispatchEvent(new PopStateEvent("popstate"))
+        await Promise.resolve()
+        expect(island.phase).toBe("closed")
+        expect(history.go).not.toHaveBeenCalled()
+        await island.open().done
+        island.destroy()
+        expect(history.go).toHaveBeenCalledTimes(1)
+        expect(history.go).toHaveBeenCalledWith(-1)
+    })
+
     it("marks inertTarget inert while opening or open", async () => {
         island = mount({ inertTarget })
         await island.open().done
@@ -410,6 +437,45 @@ describe("createIsland", () => {
         island = mount()
         expect(root.getAttribute("role")).toBe("dialog")
         expect(root.getAttribute("aria-modal")).toBe("true")
+    })
+
+    it("sets aria-label from label when the root has no name", () => {
+        root.removeAttribute("role")
+        root.removeAttribute("aria-modal")
+        island = mount({ label: "Commands" })
+        expect(root.getAttribute("role")).toBe("dialog")
+        expect(root.getAttribute("aria-label")).toBe("Commands")
+        expect(root.hasAttribute("aria-labelledby")).toBe(false)
+    })
+
+    it("sets aria-labelledby from labelledBy and removes aria-label", () => {
+        root.setAttribute("aria-label", "Old")
+        island = mount({ labelledBy: "island-title" })
+        expect(root.getAttribute("aria-labelledby")).toBe("island-title")
+        expect(root.hasAttribute("aria-label")).toBe(false)
+    })
+
+    it("does not set aria-label when the host already set aria-labelledby", () => {
+        root.setAttribute("aria-labelledby", "island-title")
+        island = mount({ label: "Commands" })
+        expect(root.getAttribute("aria-labelledby")).toBe("island-title")
+        expect(root.hasAttribute("aria-label")).toBe(false)
+    })
+
+    it("leaves a host aria-label in place when label is omitted", () => {
+        root.setAttribute("aria-label", "Host name")
+        island = mount()
+        expect(root.getAttribute("aria-label")).toBe("Host name")
+        expect(root.hasAttribute("aria-labelledby")).toBe(false)
+    })
+
+    it("does not invent a dialog name", () => {
+        root.removeAttribute("role")
+        root.removeAttribute("aria-modal")
+        island = mount()
+        expect(root.getAttribute("role")).toBe("dialog")
+        expect(root.hasAttribute("aria-label")).toBe(false)
+        expect(root.hasAttribute("aria-labelledby")).toBe(false)
     })
 
     it("does not overwrite a host-provided role", () => {

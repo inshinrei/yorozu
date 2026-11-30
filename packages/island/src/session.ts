@@ -37,6 +37,8 @@ export type IslandConfig = {
     timing?: Partial<IslandTiming>
     springs?: { open?: SpringEasing; panel?: SpringEasing; close?: SpringEasing }
     lock?: HeavyAnimationLock
+    label?: string
+    labelledBy?: string
     onPhaseChange?: (phase: IslandPhase, prev: IslandPhase) => void
     onClose?: (reason: IslandCloseReason) => void
 }
