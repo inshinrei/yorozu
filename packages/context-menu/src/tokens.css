@@ -24,6 +24,9 @@
     --yorozu-menu-icon-size: 1.25rem;
     --yorozu-menu-icon-color: #707579;
     --yorozu-menu-destructive: #e53935;
+    --yorozu-menu-destructive-hover: var(--yorozu-menu-item-hover);
+    --yorozu-menu-destructive-focus: var(--yorozu-menu-item-focus, var(--yorozu-menu-item-hover));
+    --yorozu-menu-destructive-focus-color: var(--yorozu-menu-destructive, #e53935);
     --yorozu-menu-divider: #0000001a;
     --yorozu-menu-disabled-opacity: 0.5;
     --yorozu-menu-divider-margin: 0.25rem 0.5rem;

@@ -125,15 +125,84 @@ test("destructive text keeps its color on keyboard focus", async ({ page }) => {
     await openMenu(page)
     let menu = page.locator("[data-yorozu-menu]").first()
     let stay = page.locator("#item-stay")
+    let close = page.locator("#item-close")
     await stay.evaluate((el) => {
         el.classList.add("destructive")
     })
     await menu.evaluate((el) => {
+        el.style.setProperty("--yorozu-menu-item-focus", "rgb(10, 20, 30)")
         el.style.setProperty("--yorozu-menu-item-focus-color", "rgb(255, 255, 255)")
     })
     await page.keyboard.press("ArrowDown")
     await expect(stay).toBeFocused()
     await expect(stay).toHaveCSS("color", "rgb(229, 57, 53)")
+    await expect(stay).toHaveCSS("background-color", "rgb(10, 20, 30)")
+    await page.keyboard.press("ArrowDown")
+    await expect(close).toBeFocused()
+    await expect(close).toHaveCSS("background-color", "rgb(10, 20, 30)")
+})
+
+test("destructive focus tokens paint the same static fill with and without reduced motion", async ({ page }) => {
+    const focusDestructive = async (): Promise<{ background: string; color: string }> => {
+        await openMenu(page)
+        let menu = page.locator("[data-yorozu-menu]").first()
+        let stay = page.locator("#item-stay")
+        await stay.evaluate((el) => {
+            el.classList.add("destructive")
+        })
+        await menu.evaluate((el) => {
+            el.style.setProperty("--yorozu-menu-destructive-focus", "rgb(198, 40, 40)")
+            el.style.setProperty("--yorozu-menu-destructive-focus-color", "rgb(255, 255, 255)")
+        })
+        await page.keyboard.press("ArrowDown")
+        await expect(stay).toBeFocused()
+        return stay.evaluate((el) => {
+            let style = getComputedStyle(el)
+            return { background: style.backgroundColor, color: style.color }
+        })
+    }
+    let painted = { background: "rgb(198, 40, 40)", color: "rgb(255, 255, 255)" }
+    await page.emulateMedia({ reducedMotion: "no-preference" })
+    expect(await focusDestructive()).toEqual(painted)
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    expect(await focusDestructive()).toEqual(painted)
+})
+
+test("destructive hover token paints hover and the focus fill wins once focused", async ({ page }) => {
+    await openMenu(page)
+    let menu = page.locator("[data-yorozu-menu]").first()
+    let stay = page.locator("#item-stay")
+    await stay.evaluate((el) => {
+        el.classList.add("destructive")
+    })
+    await menu.evaluate((el) => {
+        el.style.setProperty("--yorozu-menu-destructive-hover", "rgb(253, 236, 234)")
+        el.style.setProperty("--yorozu-menu-destructive-focus", "rgb(198, 40, 40)")
+    })
+    await stay.hover()
+    await expect(stay).not.toBeFocused()
+    await expect(stay).toHaveCSS("background-color", "rgb(253, 236, 234)")
+    await page.keyboard.press("ArrowDown")
+    await expect(stay).toBeFocused()
+    await expect(stay).toHaveCSS("background-color", "rgb(198, 40, 40)")
+})
+
+test("a disabled destructive item stays transparent with destructive tokens set", async ({ page }) => {
+    await openMenu(page)
+    let menu = page.locator("[data-yorozu-menu]").first()
+    let disabled = page.locator("#item-disabled")
+    await disabled.evaluate((el) => {
+        el.classList.add("destructive")
+    })
+    await menu.evaluate((el) => {
+        el.style.setProperty("--yorozu-menu-destructive-hover", "rgb(253, 236, 234)")
+        el.style.setProperty("--yorozu-menu-destructive-focus", "rgb(198, 40, 40)")
+    })
+    await page.keyboard.press("ArrowDown")
+    await expect(page.locator("#item-stay")).toBeFocused()
+    await page.keyboard.press("ArrowDown")
+    await expect(page.locator("#item-close")).toBeFocused()
+    await expect(disabled).toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
 })
 
 test("forced colors outlines the keyboard-focused item", async ({ page }) => {
