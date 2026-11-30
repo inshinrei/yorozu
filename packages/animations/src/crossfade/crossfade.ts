@@ -37,7 +37,7 @@ export type CrossfadeOptions<T extends Readonly<Record<string, HTMLElement>>> = 
     width?: boolean
     durationMs?: number
     widthMs?: number
-    widthDelayMs?: number
+    widthDelayMs?: number | ((from: keyof T & string, to: keyof T & string) => number)
     staggerMs?: number
     reducedMs?: number
     level?: () => AnimationLevel
@@ -73,6 +73,11 @@ function readOpacity(el: HTMLElement): number {
 }
 
 function readPx(el: HTMLElement): number {
+    let raw = getComputedStyle(el).width
+    if (raw !== "auto") {
+        let value = Number.parseFloat(raw)
+        if (Number.isFinite(value)) return value
+    }
     return el.getBoundingClientRect().width
 }
 
@@ -116,7 +121,11 @@ export function createCrossfade<T extends Readonly<Record<string, HTMLElement>>>
     let widthEnabled = opts.width ?? true
     let inMs = opts.durationMs ?? CROSSFADE_IN_MS
     let widthMs = opts.widthMs ?? CROSSFADE_WIDTH_MS
-    let widthDelayMs = opts.widthDelayMs ?? 0
+    let widthDelayOf = (from: ItemKey, to: ItemKey): number => {
+        let specified = opts.widthDelayMs
+        if (typeof specified === "function") return specified(from, to)
+        return specified ?? 0
+    }
     let staggerMs = opts.staggerMs ?? CROSSFADE_STAGGER_MS
     let reducedMs = opts.reducedMs ?? CROSSFADE_REDUCED_MS
     let getLevel = opts.level ?? defaultLevel
@@ -214,6 +223,7 @@ export function createCrossfade<T extends Readonly<Record<string, HTMLElement>>>
             if (target) targetWidth = naturalInline(target)
             tweenWidth = Math.abs(targetWidth - fromWidth) > WIDTH_EPSILON_PX
         }
+        let widthDelay = widthEnabled ? widthDelayOf(activeKey, key) : 0
 
         gen += 1
         let my = gen
@@ -269,7 +279,7 @@ export function createCrossfade<T extends Readonly<Record<string, HTMLElement>>>
             pending.push(
                 trackOf(cell).to("width", px(targetWidth), {
                     durationMs: widthMs,
-                    delayMs: widthDelayMs,
+                    delayMs: widthDelay,
                     easing: CROSSFADE_WIDTH_EASING,
                     from: px(fromWidth),
                 }),

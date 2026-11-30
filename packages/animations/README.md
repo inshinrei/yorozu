@@ -111,7 +111,7 @@ const titles = createCrossfade({
     cell,
     items: { chats, archive },
     active: "chats",
-    widthDelayMs: 40,
+    widthDelayMs: (from, to) => (from === "archive" && to === "chats" ? 40 : 0),
 })
 
 titles.show("archive")
@@ -127,11 +127,11 @@ The cell becomes an `inline-grid` with `position: relative` and `overflow: hidde
 | `med`  | Opacity crossfade 120ms `linear`. Width snaps.                                                                                                                                                                                                           |
 | `low`  | Instant swap.                                                                                                                                                                                                                                            |
 
-`med` still snaps the width and `low` is still instant, so `widthDelayMs` does nothing there.
+`widthDelayMs` is a number or a function of the previous key and the next key, resolved on each `show`. `show` takes no per-call options. `med` still snaps the width and `low` is still instant, so the delay does nothing there.
 
 `durationMs` changes the incoming fade at `high`. The outgoing fade stays 100ms. `show` of the active key starts no new run. While a run is in flight it returns that playback. When the key is already showing and nothing is running, `done` is `true`. A key that is not in `items` also resolves `true` and leaves the active item. A `show` during a transition resolves the previous playback `false` and starts from the current opacity and width. The 40ms incoming delay applies only when that item's opacity is at or below 0.01. `destroy` cancels the run (`done` is `false`), destroys the property tracks, and removes the styles and attributes the primitive added on the cell and on every item, including opacity. Hidden items are not left at opacity `0`. A later `show` resolves `false`.
 
-The from width is the cell's `getBoundingClientRect().width`. The width target is the incoming item's `getBoundingClientRect().width` while its inline width is `max-content`. After a finished `"high"` run the inline width is cleared, and the active item is back in flow, so a later font load reflows the cell. For a single-line title, set `white-space: nowrap` on the items. Pass `width: false` to fade opacity and leave the cell's inline size alone. `med` and `low` also clear an inline width instead of tweening it.
+The from width and the width target use the same measure. It is `parseFloat(getComputedStyle(el).width)`, the used inline size, so `content-box` and `border-box` write back the value the layout used, and a scaled ancestor does not shrink it. The target is measured while the incoming item's inline width is `max-content`. When the computed width is `auto` or not a number, the measure uses `getBoundingClientRect().width`. After a finished `"high"` run the inline width is cleared, and the active item is back in flow, so a later font load reflows the cell. For a single-line title, set `white-space: nowrap` on the items. Pass `width: false` to fade opacity and leave the cell's inline size alone. `med` and `low` also clear an inline width instead of tweening it.
 
 If the cell has `max-inline-size`, an item ellipsis needs `max-inline-size: 100%`, `overflow: hidden`, and `text-overflow: ellipsis` on the item. Without `max-inline-size: 100%` the text hard-clips.
 

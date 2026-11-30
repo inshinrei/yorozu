@@ -13,7 +13,7 @@ type AnimCall = {
 
 let calls: AnimCall[]
 let widths: WeakMap<HTMLElement, number>
-let computed: WeakMap<HTMLElement, { opacity?: string }>
+let computed: WeakMap<HTMLElement, { opacity?: string; width?: string }>
 let hold: boolean
 let originalAnimate: typeof HTMLElement.prototype.animate
 
@@ -26,7 +26,7 @@ function setWidth(el: HTMLElement, width: number): void {
     el.getBoundingClientRect = () => ({ width: widths.get(el) ?? 0 }) as DOMRect
 }
 
-function setComputed(el: HTMLElement, values: { opacity?: string }): void {
+function setComputed(el: HTMLElement, values: { opacity?: string; width?: string }): void {
     computed.set(el, { ...computed.get(el), ...values })
 }
 
@@ -37,7 +37,7 @@ function callsFor(el: HTMLElement, prop: string): AnimCall[] {
 function mount(extra?: {
     level?: () => "low" | "med" | "high"
     width?: boolean
-    widthDelayMs?: number
+    widthDelayMs?: number | ((from: "chats" | "archive", to: "chats" | "archive") => number)
     active?: "chats" | "archive"
 }): {
     cell: HTMLElement
@@ -87,7 +87,7 @@ describe("createCrossfade", () => {
             let el = node as HTMLElement
             let over = computed.get(el)
             let opacity = over?.opacity ?? (el.style.opacity === "" ? "1" : el.style.opacity)
-            return { opacity } as CSSStyleDeclaration
+            return { opacity, width: over?.width ?? "" } as CSSStyleDeclaration
         })
     })
 
@@ -199,6 +199,29 @@ describe("createCrossfade", () => {
         expect(width[0]!.opts).toMatchObject({ duration: 220, easing: MOTION_SPRING_EASE, delay: 40 })
     })
 
+    it("widthDelayMs function uses a different delay per direction", () => {
+        let seen: ["chats" | "archive", "chats" | "archive"][] = []
+        let { cell, titles } = mount({
+            widthDelayMs: (from, to) => {
+                seen.push([from, to])
+                return from === "archive" && to === "chats" ? 40 : 0
+            },
+        })
+        titles.show("archive")
+        expect(seen).toEqual([["chats", "archive"]])
+        expect(callsFor(cell, "width")[0]!.opts.delay).toBe(0)
+        setComputed(cell, { width: "72px" })
+        titles.show("chats")
+        expect(seen).toEqual([
+            ["chats", "archive"],
+            ["archive", "chats"],
+        ])
+        let width = callsFor(cell, "width")
+        expect(width).toHaveLength(2)
+        expect(width[1]!.frames).toEqual([{ width: "72px" }, { width: "48px" }])
+        expect(width[1]!.opts.delay).toBe(40)
+    })
+
     it("med ignores widthDelayMs and snaps the width", () => {
         let { cell, chats, archive, titles } = mount({ level: () => "med", widthDelayMs: 40 })
         cell.style.width = "48px"
@@ -282,6 +305,26 @@ describe("createCrossfade", () => {
         archive.getBoundingClientRect = () => ({ width: archive.style.width === "max-content" ? 90 : 10 }) as DOMRect
         titles.show("archive")
         expect(callsFor(cell, "width")[0]!.frames).toEqual([{ width: "48px" }, { width: "90px" }])
+    })
+
+    it("measures used width, not a border box shrunk by an ancestor scale", () => {
+        let { cell, archive, titles } = mount()
+        setComputed(cell, { width: "44px" })
+        setComputed(archive, { width: "57px" })
+        cell.getBoundingClientRect = () => ({ width: 21.8 }) as DOMRect
+        archive.getBoundingClientRect = () => ({ width: 28.6 }) as DOMRect
+        titles.show("archive")
+        expect(callsFor(cell, "width")[0]!.frames).toEqual([{ width: "44px" }, { width: "57px" }])
+    })
+
+    it("falls back to the border box when computed width is auto", () => {
+        let { cell, archive, titles } = mount()
+        setComputed(cell, { width: "auto" })
+        setComputed(archive, { width: "auto" })
+        setWidth(cell, 56.98)
+        setWidth(archive, 72.28)
+        titles.show("archive")
+        expect(callsFor(cell, "width")[0]!.frames).toEqual([{ width: "56.98px" }, { width: "72.28px" }])
     })
 
     it("springs between fractional border widths, not rounded offsetWidth", () => {
