@@ -2,8 +2,7 @@ import {
     canAnimate,
     canAnimateFull,
     createPropertyTrack,
-    defaultAnimationLevel,
-    prefersReducedMotion,
+    defaultLevel,
     staggerDelays,
     springEasing,
     type AnimationLevel,
@@ -107,12 +106,8 @@ function fullClip(radiusPx: number): string {
     return `inset(0px 0px 0px 0px round ${radiusPx}px)`
 }
 
-function osAnimationLevel(): AnimationLevel {
-    return defaultAnimationLevel(prefersReducedMotion())
-}
-
 function levelOf(level?: () => AnimationLevel): AnimationLevel {
-    return (level ?? osAnimationLevel)()
+    return (level ?? defaultLevel)()
 }
 
 function go(el: HTMLElement, prop: string, to: string, options: PropertyTweenOptions): Playback {
