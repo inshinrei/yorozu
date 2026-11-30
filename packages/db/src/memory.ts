@@ -89,9 +89,26 @@ class MemoryCollection<T extends Record<string, unknown>> implements Collection<
         return out
     }
 
+    protected _assertUnique(pk: string, row: T): void {
+        for (let index of this._indexes.values()) {
+            if (index.unique !== true) continue
+            let key = projectIndexKey(row, index.keyPath)
+            if (key === undefined) continue
+            for (let [otherPk, other] of this._rows) {
+                if (otherPk === pk) continue
+                let otherKey = projectIndexKey(other, index.keyPath)
+                if (otherKey === undefined) continue
+                if (compareIndexKey(key, otherKey) === 0) {
+                    throw new Error(`unique index conflict: ${index.name}`)
+                }
+            }
+        }
+    }
+
     async put(row: T, _opts?: PutOpts): Promise<void> {
         let pk = primaryKeyOf(row, this._keyPath)
         let stored = cloneRow(withStringPk(row, this._keyPath, pk))
+        this._assertUnique(pk, stored)
         this._rows.set(pk, stored)
     }
 
@@ -99,6 +116,7 @@ class MemoryCollection<T extends Record<string, unknown>> implements Collection<
         for (let row of rows) {
             let pk = primaryKeyOf(row, this._keyPath)
             let stored = cloneRow(withStringPk(row, this._keyPath, pk))
+            this._assertUnique(pk, stored)
             this._rows.set(pk, stored)
         }
     }

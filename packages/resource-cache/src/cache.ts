@@ -130,11 +130,16 @@ export function createResourceCache<Meta = unknown>(opts: {
         },
         async put(record: Omit<ResourceRow<Meta>, "bytes"> & { bytes?: number }): Promise<void> {
             let bytes = record.blob?.size ?? record.bytes ?? 0
-            if (caps.maxBytes != null && bytes > caps.maxBytes) return
+            if (caps.maxBytes != null && bytes > caps.maxBytes) {
+                await items.delete([record.key])
+                generation++
+                l1?.delete(record.key)
+                return
+            }
             let rec: ResourceRow<Meta> = { ...record, bytes }
             await items.put(rec)
             generation++
-            l1?.set(rec.key, rec)
+            if (l1 != null && l1.set(rec.key, rec) === false) l1.delete(rec.key)
             if (bytes > 0 && caps.maxBytes != null) await evict("bytes")
             if (evictMetaEveryNPuts != null && evictMetaEveryNPuts > 0) {
                 putsSinceEvict++

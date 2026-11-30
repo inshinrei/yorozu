@@ -129,6 +129,7 @@ No reduced-motion API.
 - Do put the primary key on `keyPath` as a string. `get` / `delete` take that string, not the raw index key.
 - Do use `scan(index, bound)` for range reads. `getAll` materializes every value.
 - Don't call `transact` with a collection name missing from `schema.collections`.
+- Don't put a second row on an index with `unique: true` when another primary key already holds that index key. The put throws. The same primary key may change its own key. A missing index key is not a conflict.
 
 ## Examples
 

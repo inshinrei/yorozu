@@ -36,6 +36,7 @@ No reduced-motion API.
 - Do pass the same `DbSchema` you would pass to `openMemoryDb`. This package does not define collections.
 - Do pass `indexedDB` in tests that cannot touch the global factory.
 - Don't open two drivers on the same `dbName` with different schemas without a version bump.
+- Do call `db.flush()` from inside `transact` when a batch must hit IndexedDB before the callback returns. That flush does not take the connection queue a second time.
 
 ## Examples
 

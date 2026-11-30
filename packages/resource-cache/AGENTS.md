@@ -121,7 +121,7 @@ No reduced-motion API.
 
 ## Rules
 
-- Do set `bytes` on `put`, or let the cache measure `blob`. Eviction uses those bytes.
+- Do set `bytes` on `put`, or let the cache measure `blob`. Eviction uses those bytes. A put larger than `caps.maxBytes` deletes that key.
 - Do pass `dropDelete` unless you need the row to survive without its blob.
 - Don't call `getAll` on this collection from `@yorozu/db` to evict. Use `listEvictItems` / `evict`.
 

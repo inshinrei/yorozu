@@ -284,26 +284,69 @@ function boundSql(cols: string[], storedIsArray: boolean, bound: ScanBound): { s
     return { sql: rest.join(" AND "), params }
 }
 
-function applySchema(handle: SqliteHandle, schema: DbSchema): void {
-    for (let col of schema.collections) {
-        let table = quoteIdent(col.name)
-        let extra: string[] = []
-        for (let id of allIndexColIds(col)) extra.push(quoteIdent(id))
-        let extraSql = extra.length === 0 ? "" : extra.map((c) => `,\n  ${c}`).join("")
-        handle.exec(
-            `CREATE TABLE IF NOT EXISTS ${table} (\n  pk TEXT PRIMARY KEY NOT NULL,\n  payload TEXT NOT NULL${extraSql}\n)`,
-        )
-        handle.exec(
-            `CREATE TABLE IF NOT EXISTS ${quoteIdent(`${col.name}__blobs`)} (\n  pk TEXT NOT NULL,\n  field TEXT NOT NULL,\n  data BLOB NOT NULL,\n  PRIMARY KEY (pk, field)\n)`,
-        )
-        for (let idx of col.indexes ?? []) {
-            let cols = indexFields(idx.keyPath).map((_, i) => quoteIdent(indexColId(idx.name, i)))
-            let unique = idx.unique === true ? "UNIQUE " : ""
-            handle.exec(
-                `CREATE ${unique}INDEX IF NOT EXISTS ${quoteIdent(`${col.name}_${idx.name}`)} ON ${table} (${cols.join(", ")})`,
-            )
-        }
+function readUserVersion(handle: SqliteHandle): number {
+    let row = handle.prepare("PRAGMA user_version").get() as { user_version: number } | undefined
+    return Number(row?.user_version ?? 0)
+}
+
+function tableColumnNames(handle: SqliteHandle, table: string): Set<string> {
+    let rows = handle.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>
+    let names = new Set<string>()
+    for (let row of rows) names.add(String(row.name))
+    return names
+}
+
+function backfillIndexColumns(handle: SqliteHandle, col: CollectionDef): void {
+    let ids = allIndexColIds(col)
+    if (ids.length === 0) return
+    let table = quoteIdent(col.name)
+    let rows = handle.prepare(`SELECT pk, payload FROM ${table}`).all() as Array<{ pk: string; payload: string }>
+    if (rows.length === 0) return
+    let assigns = ids.map((id) => `${quoteIdent(id)} = ?`).join(", ")
+    let update = handle.prepare(`UPDATE ${table} SET ${assigns} WHERE pk = ?`)
+    for (let row of rows) {
+        let parsed = JSON.parse(row.payload) as Row
+        update.run([...indexBinds(parsed, col), row.pk])
     }
+}
+
+function applySchema(handle: SqliteHandle, schema: DbSchema): void {
+    let version = schema.version
+    if (!Number.isInteger(version) || version < 0) throw new Error(`invalid schema version: ${String(version)}`)
+    handle.transaction(() => {
+        let stored = readUserVersion(handle)
+        if (stored > version) {
+            throw new Error(`schema version ${version} is older than stored user_version ${stored}`)
+        }
+        for (let col of schema.collections) {
+            let table = quoteIdent(col.name)
+            let ids = allIndexColIds(col)
+            let extra = ids.map((id) => quoteIdent(id))
+            let extraSql = extra.length === 0 ? "" : extra.map((c) => `,\n  ${c}`).join("")
+            handle.exec(
+                `CREATE TABLE IF NOT EXISTS ${table} (\n  pk TEXT PRIMARY KEY NOT NULL,\n  payload TEXT NOT NULL${extraSql}\n)`,
+            )
+            handle.exec(
+                `CREATE TABLE IF NOT EXISTS ${quoteIdent(`${col.name}__blobs`)} (\n  pk TEXT NOT NULL,\n  field TEXT NOT NULL,\n  data BLOB NOT NULL,\n  PRIMARY KEY (pk, field)\n)`,
+            )
+            let have = tableColumnNames(handle, table)
+            let added = false
+            for (let id of ids) {
+                if (have.has(id)) continue
+                handle.exec(`ALTER TABLE ${table} ADD COLUMN ${quoteIdent(id)}`)
+                added = true
+            }
+            if (added) backfillIndexColumns(handle, col)
+            for (let idx of col.indexes ?? []) {
+                let cols = indexFields(idx.keyPath).map((_, i) => quoteIdent(indexColId(idx.name, i)))
+                let unique = idx.unique === true ? "UNIQUE " : ""
+                handle.exec(
+                    `CREATE ${unique}INDEX IF NOT EXISTS ${quoteIdent(`${col.name}_${idx.name}`)} ON ${table} (${cols.join(", ")})`,
+                )
+            }
+        }
+        handle.exec(`PRAGMA user_version = ${version}`)
+    })
 }
 
 async function unlinkIfExists(path: string): Promise<void> {
@@ -541,8 +584,11 @@ class SqliteCollection<T extends Row> implements Collection<T> {
     insertWrite(write: PendingWrite): void {
         let cols = ["pk", "payload", ...this._indexColIds.map(quoteIdent)]
         let ph = cols.map(() => "?").join(", ")
+        let assignments = cols.filter((col) => col !== "pk").map((col) => `${col} = excluded.${col}`)
         this._handle
-            .prepare(`INSERT OR REPLACE INTO ${this._table} (${cols.join(", ")}) VALUES (${ph})`)
+            .prepare(
+                `INSERT INTO ${this._table} (${cols.join(", ")}) VALUES (${ph}) ON CONFLICT(pk) DO UPDATE SET ${assignments.join(", ")}`,
+            )
             .run([write.pk, write.payloadJson, ...write.indexBinds])
         this._handle.prepare(`DELETE FROM ${this._blobTable} WHERE pk = ?`).run([write.pk])
         if (write.blobs.size === 0) return

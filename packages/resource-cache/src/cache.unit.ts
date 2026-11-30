@@ -370,4 +370,34 @@ describe("createResourceCache", () => {
         expect(await col.get("orig")).toBeNull()
         expect(await col.get("thumb")).not.toBeNull()
     })
+
+    it("put larger than maxBytes deletes the previous row", async () => {
+        let col = await filesCol()
+        let cache = createResourceCache({
+            collection: col,
+            drop: dropDelete,
+            caps: { maxBytes: 5 },
+        })
+        await cache.put({ key: "a", storedAt: 1, blob: blobOf(4), meta: {} })
+        await cache.put({ key: "a", storedAt: 2, blob: blobOf(10), meta: {} })
+        expect(await cache.get("a")).toBeNull()
+        expect(await col.get("a")).toBeNull()
+    })
+
+    it("drops the previous L1 value when the replacement does not fit", async () => {
+        let col = await filesCol()
+        let l1 = new BytesLruMap<string, ResourceRow>({ maxBytes: 5, sizeOf: (row) => row.bytes })
+        let cache = createResourceCache({
+            collection: col,
+            drop: dropDelete,
+            l1,
+            caps: { maxBytes: 100 },
+        })
+        await cache.put({ key: "a", storedAt: 1, blob: blobOf(4), meta: {} })
+        expect(cache.peekL1("a")?.bytes).toBe(4)
+        await cache.put({ key: "a", storedAt: 2, blob: blobOf(9), meta: {} })
+        expect(cache.peekL1("a")).toBeUndefined()
+        expect((await cache.get("a"))?.bytes).toBe(9)
+        expect((await col.get("a"))?.bytes).toBe(9)
+    })
 })

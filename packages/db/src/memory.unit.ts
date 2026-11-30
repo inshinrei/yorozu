@@ -280,4 +280,25 @@ describe("openMemoryDb", () => {
         hits[0]!.value!.storedAt = 7
         expect(await col.get("a")).toMatchObject({ storedAt: 1 })
     })
+
+    it("unique index rejects a second primary key and keeps the first row", async () => {
+        let db = await openMemoryDb({
+            name: "t",
+            version: 1,
+            collections: [
+                {
+                    name: "users",
+                    keyPath: "id",
+                    indexes: [{ name: "by-email", keyPath: "email", unique: true }],
+                },
+            ],
+        })
+        let col = db.collection<{ id: string; email: string }>("users")
+        await col.put({ id: "1", email: "a@b.c" })
+        await expect(col.put({ id: "2", email: "a@b.c" })).rejects.toThrow(/unique/)
+        expect(await col.get("1")).toEqual({ id: "1", email: "a@b.c" })
+        expect(await col.get("2")).toBeNull()
+        await col.put({ id: "1", email: "c@d.e" })
+        expect(await col.get("1")).toEqual({ id: "1", email: "c@d.e" })
+    })
 })

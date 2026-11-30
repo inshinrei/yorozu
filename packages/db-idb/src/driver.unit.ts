@@ -831,4 +831,85 @@ describe("createIdbDriver", () => {
             vi.unstubAllGlobals()
         }
     })
+
+    it("flush from inside transact settles and does not take the lock twice", async () => {
+        let name = nextName()
+        let names: string[] = []
+        let db = await createIdbDriver({ dbName: name }).open(schema)
+        vi.stubGlobal("navigator", {
+            locks: {
+                request: async (lockName: string, callback: () => Promise<unknown>) => {
+                    names.push(lockName)
+                    return callback()
+                },
+            },
+        })
+        let result = await Promise.race([
+            db
+                .transact(["files"], "rw", async () => {
+                    await db.flush()
+                })
+                .then(
+                    () => "ok" as const,
+                    (err: unknown) => err,
+                ),
+            new Promise<"timeout">((resolve) => setTimeout(() => resolve("timeout"), 500)),
+        ])
+        expect(result).toBe("ok")
+        expect(names).toEqual([`yorozu-db:${name}`])
+        await db.close()
+    })
+
+    it("flush from outside waits until the in-flight transact finishes", async () => {
+        let db = await createIdbDriver({ dbName: nextName() }).open(schema)
+        let order: string[] = []
+        let started!: () => void
+        let startedP = new Promise<void>((resolve) => {
+            started = resolve
+        })
+        let release!: () => void
+        let gate = new Promise<void>((resolve) => {
+            release = resolve
+        })
+        let txP = db.transact(["files"], "rw", async () => {
+            order.push("tx")
+            started()
+            await gate
+            order.push("tx-end")
+        })
+        await startedP
+        let flushP = db.flush().then(() => {
+            order.push("flush")
+        })
+        await new Promise((r) => setTimeout(r, 20))
+        expect(order).toEqual(["tx"])
+        release()
+        await Promise.all([txP, flushP])
+        expect(order).toEqual(["tx", "tx-end", "flush"])
+        await db.close()
+    })
+
+    it("unique index rejects a second primary key and keeps the first row", async () => {
+        let name = nextName()
+        let uniqueSchema: DbSchema = {
+            name,
+            version: 1,
+            collections: [
+                {
+                    name: "users",
+                    keyPath: "id",
+                    indexes: [{ name: "by-email", keyPath: "email", unique: true }],
+                },
+            ],
+        }
+        let db = await createIdbDriver({ dbName: name }).open(uniqueSchema)
+        let col = db.collection<{ id: string; email: string }>("users")
+        await col.put({ id: "1", email: "a@b.c" })
+        await expect(col.put({ id: "2", email: "a@b.c" })).rejects.toThrow()
+        expect(await col.get("1")).toEqual({ id: "1", email: "a@b.c" })
+        expect(await col.get("2")).toBeNull()
+        await col.put({ id: "1", email: "c@d.e" })
+        expect(await col.get("1")).toEqual({ id: "1", email: "c@d.e" })
+        await db.close()
+    })
 })

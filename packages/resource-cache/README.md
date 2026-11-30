@@ -79,5 +79,5 @@ Default `resourceSchema` version is **2** so hosts that call it pick up `by-evic
 - `listEvictItems` is the keysOnly covering-index walk for hosts that map a collection. Byte totals, the ledger decorator, and oldest-over-cap pickers stay inside `createResourceCache`.
 - Covering index `by-evict` is `["storedAt", "bytes"]`. Side index `by-evict-class` is `["storedAt", "bytes", "class"]`. TTL/count eviction walks `scan("by-evict", { keysOnly: true, limit?: n })`. Count trim passes `limit: extra`; seed / ledger rebuild omit `limit`. Bytes trim is always keysOnly; with `preferDrop` it also keysOnly-scans `by-evict-class` and joins class by primary key. Never `getAll()` on blob collections.
 - Bytes: `getBytesTotal` then ordered pick. Under cap: do not scan for the pick.
-- `put` bytes come from `blob.size`. If `maxBytes` is set and `bytes > maxBytes`, put is a no-op.
+- `put` bytes come from `blob.size`. If `maxBytes` is set and `bytes > maxBytes`, put deletes that key and does not write the new blob. If the new value does not fit in L1, the previous L1 entry for that key is dropped.
 - Tests in this package use `openMemoryDb` only. Do not import `@yorozu/db-idb` or `@yorozu/db-sqlite` here.
