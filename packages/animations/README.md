@@ -71,6 +71,27 @@ group.take("overlay-fade", fade.setVisible(true))
 // fade.destroy() cancels the in-flight fade without throwing when idle
 ```
 
+## Fade
+
+`createFade` fades opacity. `offset` adds a slide, and only level `high` runs it. `med` fades opacity for the resolved duration. `low` snaps. `offset.x` and `offset.y` are physical pixels. Positive x is right and positive y is down. The package does not mirror `offset` when the document is RTL.
+
+A `durationMs` number is used for both directions. A function is called on each `setVisible` with the current level and `"in"` or `"out"`, so show and hide can differ. Opacity and the slide share that duration and `easing`.
+
+```ts
+import { createFade } from "@yorozu/animations"
+
+const fade = createFade(backButton, {
+    durationMs: (level, direction) => {
+        if (level !== "high") return 120
+        return direction === "in" ? 160 : 120
+    },
+    offset: { x: -6, y: 0 },
+})
+fade.setVisible(true)
+```
+
+The slide writes the CSS `translate` property. That write is removed when the playback finishes and on `destroy`. `transform` is left as the caller set it.
+
 ## Property track
 
 Tween one CSS camelCase property (`width`, `opacity`, `transform`, `clipPath`) from the current computed value. The inline style holds the rest value, so a later `to` on the same property starts from the live visual.
@@ -378,7 +399,7 @@ Classifier helpers `buildOrderDiff` and `classifyReorderAnim` are public if the 
 | Layout grow       | `createLayoutGrow`                          | Chrome block-size FLIP invert; observer; onDelta                                                               |
 | List shift        | `createListShift`                           | Variable-height translateY FLIP                                                                                |
 | Dock              | `createDock`                                | Edge open/close + backdrop fade                                                                                |
-| Fade              | `createFade`                                | Opacity-only show/hide                                                                                         |
+| Fade              | `createFade`                                | Opacity show/hide. Optional physical px offset at high.                                                       |
 | Property track    | `animateFrom` / `createPropertyTrack`       | Per-prop tween from computed; inline rest; retarget                                                            |
 | Springs           | `springEasing` / `SPRING_*`                 | Damped spring sampled into CSS `linear()`; no JS per frame                                                     |
 | Popover           | `createPopover`                             | Scale + fade from an origin                                                                                    |

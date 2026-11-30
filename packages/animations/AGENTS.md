@@ -265,9 +265,10 @@ const FADE_EASING: string = MOTION_EASE
 const FADE_MS: number = MOTION_UI_MS
 
 type FadeOptions = {
-    durationMs?: number
+    durationMs?: number | ((level: AnimationLevel, direction: "in" | "out") => number)
     easing?: string
     level?: () => AnimationLevel
+    offset?: { x: number; y: number }
 }
 
 function fitContain(natural: Size, box: Size): Size | null
@@ -1029,7 +1030,7 @@ function zoomTransform(state: ZoomState): string
 - `DEFAULT_ANIMATION_LEVEL` is `"high"`. `defaultAnimationLevel(true)` is `"med"`. `defaultLevel()` returns the `setLevelSource` callback's level when that value is `"low"`, `"med"`, or `"high"`. `null`, any other return, or no source uses `defaultAnimationLevel(prefersReducedMotion())`. The callback is one module-level value. It is not called at import. It stays until `setLevelSource(null)`. On the server, reset it between requests. A missing `window` with no source still yields `"high"`. A returned level does not read `matchMedia`. If the source calls `defaultLevel` again, that inner call returns the OS level.
 - `canAnimate` is false only for `"low"`. `canAnimateFull` is true only for `"high"`.
 - `createMotionPreference({ stored })`: `stored` defaults to `null`. `get()` returns `stored` when set, otherwise `defaultLevel()`. Wire an app switch with `setLevelSource(() => motion.get())` or `setLevelSource(() => motion.stored)`. A stored level ignores later media-query changes. `watchReducedMotion` is a no-op without `matchMedia` or `addEventListener`.
-- `createFade`: `durationMs` defaults to `FADE_MS` (`MOTION_UI_MS`, 200), `easing` to `FADE_EASING` (`MOTION_EASE`). `level` defaults to `defaultLevel`. `"low"` sets the opacity duration to 0. `"med"` and `"high"` both use `durationMs`.
+- `createFade`: `durationMs` defaults to `FADE_MS` (`MOTION_UI_MS`, 200), `easing` to `FADE_EASING` (`MOTION_EASE`). `level` defaults to `defaultLevel`. A number is used on every `setVisible`. A function is called on every `setVisible` with the current level and `"in"` or `"out"`. `"low"` forces duration 0. `"med"` fades opacity for the resolved duration and ignores `offset`. `"high"` fades opacity and, when `offset` is set, translates from that point to `0px 0px` on `"in"` and back on `"out"`, with the same duration and easing. `offset.x` and `offset.y` are physical pixels. Positive x is right. Positive y is down. They are not mirrored for RTL. The run writes CSS `translate` and removes that write when the playback finishes and on `destroy`. It does not write `transform`.
 - `createPopover`: `scale` `POPOVER_SCALE` (0.92), `origin` `POPOVER_ORIGIN` (`"center top"`), `durationMs` `POPOVER_MS` (200), `easing` `POPOVER_EASING` (`MOTION_EASE_OUT`). `level` defaults to `defaultLevel`. `"low"`: opacity and transform durations are 0. `"med"`: transform duration is 0, opacity uses the run duration. `"high"`: both use the run duration.
 - `staggerDelays`: `stepMs` 28, `max` 6, `startMs` 0.
 - `playStagger`: `level` defaults to `defaultLevel`. `easing` defaults to `MOTION_EASE`. `"low"` writes the last keyframe and resolves. `"med"` uses opacity 0→1 frames and zero delays. `"high"` uses the given keyframes and `staggerDelays`. Elements with `offsetParent === null` are skipped.
@@ -1052,7 +1053,7 @@ With no source, `prefers-reduced-motion: reduce` changes `defaultLevel()` from `
 
 | caller | `"med"` (the OS reduced default) | `"low"` |
 | --- | --- | --- |
-| `createFade` | full opacity duration | duration 0 |
+| `createFade` | resolved opacity duration, no offset | duration 0 |
 | `createPopover` | opacity animates, transform duration 0 | both durations 0 |
 | `playStagger` | opacity frames, no stagger delay | snaps to the last keyframe |
 | `createAnchoredExpand` | geometry snaps, opacity fades 150ms linear | geometry and opacity snap |
