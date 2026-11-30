@@ -6,7 +6,7 @@ Import `@yorozu/toast/tokens.css`. Import `@yorozu/toast/default.css` when you w
 
 ## Action and close buttons
 
-Undo, Retry, and close paint a focus fill and no ring. The fill is a static background in both motion settings. Forced colors add a `CanvasText` outline.
+Undo, Retry, and close show focus as a fill. Default styles draw no focus outline. Set `--yorozu-toast-action-focus-outline` to opt into a ring. The fill is a static background in both motion settings. Forced-colors mode keeps a `CanvasText` outline.
 
 ```css
 [data-yorozu-toast] {

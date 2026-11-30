@@ -70,7 +70,7 @@ Host either virtualizes the package strip **or** keeps `filmstrip: false` and vi
 
 `filmstripThumbSrc` defaults to `poster ?? src`.
 
-A keyboard-focused thumb paints `--yorozu-media-thumb-focus` over the image and sets outline to `--yorozu-media-thumb-focus-outline`. The wash does not transition. Under `forced-colors: active` the thumb draws a 2px `CanvasText` outline.
+A keyboard-focused thumb shows focus as `--yorozu-media-thumb-focus` over the image. Default styles draw no focus outline. Set `--yorozu-media-thumb-focus-outline` to opt into a ring. The `:focus-visible` rule reads that token with no second fallback. The wash does not transition. Under `forced-colors: active` the thumb keeps a 2px `CanvasText` outline.
 
 ```css
 [data-yorozu-media-viewer] {

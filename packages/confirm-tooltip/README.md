@@ -6,7 +6,7 @@ Import `@yorozu/confirm-tooltip/tokens.css` for the variables. Import `@yorozu/c
 
 ## Danger button focus
 
-The danger button darkens on keyboard focus and draws no ring. The fill is a static background in both motion settings. Forced colors add a `CanvasText` outline.
+The danger button darkens on keyboard focus. Default styles draw no focus outline. Focus shows as that fill. Set `--yorozu-confirm-danger-focus-outline` to opt into a ring. The fill is a static background in both motion settings. Forced-colors mode keeps a `CanvasText` outline.
 
 ```css
 [data-yorozu-confirm] {
