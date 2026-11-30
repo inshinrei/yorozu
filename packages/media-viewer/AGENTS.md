@@ -572,7 +572,7 @@ function zoomStatesNearlyEqual(a: MediaZoomState, b: MediaZoomState, epsilon: nu
 
 ## Reduced motion
 
-This package does not call `matchMedia`. Pass `prefersReducedMotion` if the OS setting should apply.
+This package does not call `matchMedia` and does not read `defaultLevel` or `setLevelSource`. Omitting `prefersReducedMotion` leaves `reducedMotion()` false, including when an app level source is set. Pass `prefersReducedMotion` if the OS setting should apply.
 
 When `reducedMotion()` is true:
 

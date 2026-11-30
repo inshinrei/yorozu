@@ -178,14 +178,14 @@ function trapTab(root: HTMLElement, event: KeyboardEvent): void
 
 - `createIsland`: `escape` `"clear-then-close"`, `closeOnOutside` true, `restoreFocus` true, `history` true, `shortcut` `{ key: "k", meta: true, ctrl: true }`. Pass `shortcut: false` to disable. `level` defaults to `defaultLevel` from `@yorozu/animations`. `getTargetWidth` defaults to `computeIslandWidth` with `maxWidth` 560 and the trigger rect. Sets `role="dialog"` and `aria-modal="true"` when `root` has no role. Back drops the history layer before close. `open()` after that, including while the island is still closing, pushes a new entry. `destroy()` releases that entry.
 - `label` sets `aria-label` when `root` has no `aria-labelledby`. `labelledBy` sets `aria-labelledby` and removes `aria-label`. Omit both to leave a host name, or to leave the dialog unnamed.
-- `createActionIsland`: `level` defaults to `defaultLevel` from `@yorozu/animations` (same OS rule). `history` defaults on. Dock shift uses `ISLAND_OPEN_MS` only when `canAnimateFull` is true.
+- `createActionIsland`: `level` defaults to `defaultLevel` from `@yorozu/animations`. `history` defaults on. Dock shift uses `ISLAND_OPEN_MS` only when `canAnimateFull` is true.
 - `growFromRect` / `shrinkToRect`: `level` defaults to `defaultLevel`.
 - `ISLAND_OPEN_MS` 360, `ISLAND_CLOSE_MS` 270, `ISLAND_REDUCED_MS` 150, `ISLAND_REST_PX` 40. `ISLAND_HISTORY_STATE` is `{ yorozuIsland: 1 }`.
 - `placeActionIsland` uses the exported `ACTION_ISLAND_*` pixel constants when the matching input field is omitted.
 
 ## Reduced motion
 
-`prefers-reduced-motion: reduce` makes the default level `"med"`, not `"low"`.
+Omitting `level` uses `defaultLevel`. That reads `setLevelSource` first. With no source, a null return, or any other non-level return, `prefers-reduced-motion: reduce` makes the level `"med"`, not `"low"`. A passed `level` replaces that.
 
 - `"low"`: `createAnchoredExpand` (used by `createIsland`) snaps geometry and opacity. `growFromRect` / `shrinkToRect` snap.
 - `"med"`: island expand snaps geometry and fades opacity over `timing.reducedMs` (150, linear). Grow/shrink fade opacity for `ISLAND_REDUCED_MS` (150, linear) and skip the spring. Action-island dock translation snaps (`canAnimateFull` is false).

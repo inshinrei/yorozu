@@ -22,7 +22,7 @@ Undo, Retry, and close keep the browser focus ring. The focus fill is a static b
 
 `attachToastRoot` takes `level` and `prefersReducedMotion`.
 
-`level` wins when both are set. When only `prefersReducedMotion` is set, `true` selects `"med"`. `false` selects `"high"`. When both are omitted, the toast uses `defaultLevel` from `@yorozu/animations`. That default follows the OS `prefers-reduced-motion` setting.
+`level` wins when both are set. When only `prefersReducedMotion` is set, `true` selects `"med"`. `false` selects `"high"`. When both are omitted, the toast uses `defaultLevel` from `@yorozu/animations`. That reads `setLevelSource` first. A null source, a null return, or any other non-level return follows the OS `prefers-reduced-motion` setting.
 
 ## Track a send
 

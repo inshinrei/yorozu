@@ -257,9 +257,9 @@ type ViewportBox = {
 
 ## Reduced motion
 
-`createMenuPopover`'s default level follows the OS query. `reduce` selects `"med"`: opacity animates, transform duration is 0. `"low"` sets both durations to 0. `createMenuSession` forwards `opts.level` into that popover, so omitting `level` uses the OS default.
+`createMenuPopover` uses `opts.level` or `defaultLevel`. `defaultLevel` reads `setLevelSource` first. A null source, a null return, or any other non-level return follows the OS: `reduce` selects `"med"` (opacity animates, transform duration is 0). `"low"` sets both durations to 0. `createMenuSession` forwards `opts.level` into that popover. A passed `level` replaces the default.
 
-Under `prefers-reduced-motion: reduce` the item press transform is `scale(1)`. `--yorozu-menu-item-active-scale` stays 0.98.
+`:focus-visible` on a menuitem uses `--yorozu-menu-item-focus` (default `var(--yorozu-menu-item-hover)`) and `--yorozu-menu-item-focus-color` (default `var(--yorozu-menu-color)`). Hover stays `--yorozu-menu-item-hover`. `.destructive` keeps `--yorozu-menu-destructive` on keyboard focus. A `.disabled` or `aria-disabled="true"` item keeps a transparent background on hover and `:focus-visible`. Under `prefers-reduced-motion: reduce` the press transform is `scale(1)`. `--yorozu-menu-item-active-scale` stays 0.98. Under `forced-colors: active`, a `:focus-visible` item draws `outline: 2px solid CanvasText`.
 
 ## Rules
 
