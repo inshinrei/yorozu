@@ -1033,8 +1033,11 @@ function zoomTransform(state: ZoomState): string
 - `playStagger`: `level` defaults to `defaultLevel`. `easing` defaults to `MOTION_EASE`. `"low"` writes the last keyframe and resolves. `"med"` uses opacity 0→1 frames and zero delays. `"high"` uses the given keyframes and `staggerDelays`. Elements with `offsetParent === null` are skipped.
 - `createAnchoredExpand`: `level` defaults to `defaultLevel`. `"low"` writes open/close geometry and opacity and settles. `"med"` writes geometry immediately and fades opacity over `timing.reducedMs` (default 150) with easing `"linear"`. `"high"` runs the shape/panel/content timing. `retarget` uses `SPRING_SMOOTH`.
 - `resolveViewSlideMode(level, kind)`: `"low"` → `"none"`, `"med"` → `"crossfade"`, `"high"` → `"cover"` when `kind` is `"layer"`, otherwise `"push"`. It does not read the media query; pass `defaultLevel()` if you want that.
-- `createListReorder`: `durationMs` `LIST_REORDER_MS` (250), `easing` `LIST_REORDER_EASING`. `isEnabled` defaults to true. `isReduced` defaults to `() => false` (does not read the media query). `isSuppressed` defaults to false. While `isReduced()` or not enabled, sync drops the baseline and does not animate.
-- `createOffsetDrag`: `prefersReducedMotion` is optional and is not defaulted to `prefersReducedMotion()`. When the callback returns true, `settleTo` without an explicit duration uses 0 instead of `MOTION_SETTLE_MS` (250). `lockPx` / `lockRatio` / wheel timings default to the exported `DRAG_*` and `WHEEL_*` constants.
+- `createListReorder`: `durationMs` `LIST_REORDER_MS` (250), `easing` `LIST_REORDER_EASING`. `isEnabled` defaults to true. `isReduced` defaults to `() => defaultLevel() !== "high"`. A passed `isReduced` replaces that. `isSuppressed` defaults to false. While `isReduced()` or not enabled, sync drops the baseline and does not animate. `"med"` and `"low"` both count as reduced.
+- `createLayoutGrow`: `axis` `"block"`, `observe` true, `durationMs` `LAYOUT_GROW_MS` (250). `isEnabled` defaults to `() => defaultLevel() === "high"`. A passed `isEnabled` replaces that. When it is false, or the duration is 0, `play` snaps and the observer rebases. `"med"` and `"low"` snap.
+- `createListShift`: `observe` true, `durationMs` `LIST_SHIFT_MS` (250), `easing` `LIST_SHIFT_EASING`. `isEnabled` defaults to `() => defaultLevel() === "high"`. A passed `isEnabled` replaces that. When it is false, or the duration is 0, `play` rebases and does not FLIP. `"med"` and `"low"` rebase.
+- `createOffsetDrag`: a passed `prefersReducedMotion` decides reduced settle. Omitting it uses `defaultLevel() !== "high"`. When that is true, `settleTo` without an explicit duration uses 0 instead of `MOTION_SETTLE_MS` (250). `"med"` and `"low"` both settle in 0. `lockPx` / `lockRatio` / wheel timings default to the exported `DRAG_*` and `WHEEL_*` constants.
+- `createOverscrollBounce`: `coeff` defaults to `OVERSCROLL_COEFF`. `getDurationMs` defaults to 0 unless `defaultLevel()` is `"high"`, then `OVERSCROLL_SPRING_MAX_MS` (500). A passed `getDurationMs` replaces that. A cap `<= 0` paints rest immediately. `"med"` and `"low"` use 0.
 - `tween` requires `from`, `to`, `durationMs`, and `onUpdate`. `easing` defaults to `easeOutCubic`. `durationMs <= 0` writes `to` and resolves.
 - `createCancelGroup()` starts empty. `animateFrom` / `createPropertyTrack` take the element you pass; they do not read reduced motion.
 - Spring presets: `SPRING_SMOOTH` bounce 0, `SPRING_SNAPPY` bounce 0.15, `SPRING_BOUNCY` bounce 0.3, each `duration` 0.5. `springEasing` `samples` defaults to 40. Omitted `durationMs` is the simulated settle time. If `linear()` easing is unsupported, `easing` falls back to `options.fallback` or `MOTION_EASE`.
@@ -1052,16 +1055,20 @@ Exports other than the ones named in this section and in Reduced motion do not r
 | `playStagger` | opacity frames, no stagger delay | snaps to the last keyframe |
 | `createAnchoredExpand` | geometry snaps, opacity fades 150ms linear | geometry and opacity snap |
 | `resolveViewSlideMode` | `"crossfade"` | `"none"` |
-| `createOffsetDrag` | only if `prefersReducedMotion()` callback is true: settle duration 0 | same callback, not the level |
+| `createListReorder` | no FLIP; baseline dropped | same; both are not `"high"` |
+| `createLayoutGrow` | snap | snap |
+| `createListShift` | rebase, no FLIP | rebase, no FLIP |
+| `createOffsetDrag` | settle duration 0 | settle duration 0 |
+| `createOverscrollBounce` | settle duration 0 | settle duration 0 |
 
-`createListReorder` ignores the media query until you pass `isReduced`.
+Those five follow `defaultLevel` when their motion option is omitted. A passed `isReduced`, `isEnabled`, `prefersReducedMotion`, or `getDurationMs` replaces that default. `defaultLevel` itself is `"med"` or `"high"`; `"low"` reaches them only through that explicit callback.
 
 ## Rules
 
 - Do pass `level: defaultLevel` (or `createMotionPreference`) into primitives that take `level` when the screen should follow the OS setting.
 - Do cancel a `Playback` you are replacing. `done` resolves `false` when cancelled, `true` when it finishes.
 - Don't treat `"med"` as "no motion". Opacity and crossfades still run.
-- Don't assume every primitive reads `prefersReducedMotion()`. Most timing helpers (`playRipple`, `playDigitFlip`, `createDock`, `createSpoiler`, `createSwipeReveal`, `createStackLayer`, `playScrollTween`, `playSendFlight`, `createPinchZoom`, `createOverscrollBounce`) use their duration constants unless you pass a shorter `durationMs`.
+- Don't assume every primitive reads `prefersReducedMotion()`. Most timing helpers (`playRipple`, `playDigitFlip`, `createDock`, `createSpoiler`, `createSwipeReveal`, `createStackLayer`, `playScrollTween`, `playSendFlight`, `createPinchZoom`) use their duration constants unless you pass a shorter `durationMs`.
 
 ## Examples
 
@@ -1126,7 +1133,6 @@ import { createListReorder } from "@yorozu/animations"
 let reorder = createListReorder({
     getItemHeight: () => 32,
     getKey: (item: { id: string }) => item.id,
-    isReduced: () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
 })
 reorder.sync([{ id: "a" }])
 ```
@@ -1134,11 +1140,10 @@ reorder.sync([{ id: "a" }])
 ### offset drag
 
 ```ts
-import { createOffsetDrag, prefersReducedMotion } from "@yorozu/animations"
+import { createOffsetDrag } from "@yorozu/animations"
 
 let drag = createOffsetDrag({
     getEnabled: () => true,
-    prefersReducedMotion,
 })
 void drag.offsetX
 ```

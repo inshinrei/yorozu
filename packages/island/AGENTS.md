@@ -176,7 +176,7 @@ function trapTab(root: HTMLElement, event: KeyboardEvent): void
 
 ## Defaults
 
-- `createIsland`: `escape` `"clear-then-close"`, `closeOnOutside` true, `restoreFocus` true, `history` true, `shortcut` `{ key: "k", meta: true, ctrl: true }`. Pass `shortcut: false` to disable. `level` defaults to `defaultLevel` from `@yorozu/animations`. `getTargetWidth` defaults to `computeIslandWidth` with `maxWidth` 560 and the trigger rect. Sets `role="dialog"` and `aria-modal="true"` when `root` has no role.
+- `createIsland`: `escape` `"clear-then-close"`, `closeOnOutside` true, `restoreFocus` true, `history` true, `shortcut` `{ key: "k", meta: true, ctrl: true }`. Pass `shortcut: false` to disable. `level` defaults to `defaultLevel` from `@yorozu/animations`. `getTargetWidth` defaults to `computeIslandWidth` with `maxWidth` 560 and the trigger rect. Sets `role="dialog"` and `aria-modal="true"` when `root` has no role. Back drops the history layer before close. `open()` after that, including while the island is still closing, pushes a new entry. `destroy()` releases that entry.
 - `label` sets `aria-label` when `root` has no `aria-labelledby`. `labelledBy` sets `aria-labelledby` and removes `aria-label`. Omit both to leave a host name, or to leave the dialog unnamed.
 - `createActionIsland`: `level` defaults to `defaultLevel` from `@yorozu/animations` (same OS rule). `history` defaults on. Dock shift uses `ISLAND_OPEN_MS` only when `canAnimateFull` is true.
 - `growFromRect` / `shrinkToRect`: `level` defaults to `defaultLevel`.

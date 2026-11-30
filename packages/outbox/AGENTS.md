@@ -166,6 +166,7 @@ No reduced-motion API.
 ## Rules
 
 - Do `start()` the worker. Constructing it does not drain.
+- Two IndexedDB connections on the same database name cannot both claim one id. Two tabs share that exclusion when `navigator.locks` exists.
 - Do define `onExhausted` when a failed job must stay for a manual retry. Without it, exhaustion runs `rollback` (if any) and deletes the entry.
 - Don't prune by calling `deleteAll` for hygiene. `pruneOutboxFailed` deletes only `failed` rows.
 
