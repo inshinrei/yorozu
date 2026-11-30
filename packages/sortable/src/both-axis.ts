@@ -23,6 +23,7 @@ export type SortableBothAxisOptions<T> = {
     onDragEnd?: (reason: "pointerup" | "cancel") => void
     reducedMotion?: () => boolean
     feel?: Partial<SortableFeel>
+    handleSelector?: string
     announce?: SortableAnnounce
 }
 
@@ -471,6 +472,7 @@ export function createSortableBothAxis<T>(options: SortableBothAxisOptions<T>): 
         drop: dropKeyboard,
         cancel,
         srcAndInsert,
+        handleSelector: options.handleSelector,
         announce: options.announce,
     })
 

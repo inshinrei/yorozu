@@ -49,6 +49,7 @@ export type SortableKeyboardSession = {
     drop(): void
     cancel(): void
     srcAndInsert(): { srcIdx: number; insertIndex: number; length: number; key: string | number } | null
+    handleSelector?: string
     announce?: SortableAnnounce
 }
 
@@ -149,12 +150,22 @@ export function attachSortableKeyboard(session: SortableKeyboardSession): {
             return
         }
         if (key !== " " && key !== "Enter") return
+        if (event.defaultPrevented) return
         let active = document.activeElement
         let found: string | number | null = null
-        for (let [itemKey, node] of session.itemEls) {
-            if (node === active || (active instanceof Node && node.contains(active))) {
-                found = itemKey
-                break
+        if (active instanceof Element) {
+            for (let [itemKey, node] of session.itemEls) {
+                if (active === node) {
+                    found = itemKey
+                    break
+                }
+                let selector = session.handleSelector
+                if (selector == null || selector === "") continue
+                let handle = active.closest(selector)
+                if (handle != null && node.contains(handle)) {
+                    found = itemKey
+                    break
+                }
             }
         }
         if (found == null || !session.canDragKey(found)) return

@@ -104,7 +104,7 @@ Pass `activation` on `createSortableSession` or `createSortableBothAxis` (same t
 
 The session listens on `document` once any item is registered. Hosts set `tabindex` on rows (the package does not).
 
-- Space / Enter on a focused registered item (or a descendant) lifts it.
+- Space / Enter lifts a registered item when that item is focused. A descendant lifts it only when it matches `handleSelector`. A keydown that is already `defaultPrevented` does not start a grab. Buttons and links inside the row keep their own action.
 - ArrowUp / ArrowLeft move one slot earlier in `getItems()` order; ArrowDown / ArrowRight move one later. Same map on `createSortableSession` and `createSortableBothAxis`.
 - Space / Enter drops (`onReorder` when the destination changed).
 - Escape cancels a pointer or keyboard drag and restores transforms.
