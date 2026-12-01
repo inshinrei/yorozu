@@ -225,7 +225,7 @@ function withTime(day: Date, hours: number, minutes: number): Date
 - `level`: `defaultLevel` from `@yorozu/animations`
 - `toBlob`: `size` 512, `type` `"image/jpeg"`, `quality` 0.9, `upscale` false. JPEG fills `#ffffff` unless `background` is set.
 - `createCalendar`: `weekStartsOn` 1. `now` is `() => new Date()`.
-- `createDatePicker`: `theme` `"auto"`, `size` `"compact"`. `time` omitted is on with `step` 5, `quick` `["09:00", "13:00", "18:00"]`, `initial` `"09:00"`. `reducedMotion` defaults to `matchMedia("(prefers-reduced-motion: reduce)").matches`. `DATE_PICKER_MONTH_MS` 220.
+- `createDatePicker`: `theme` `"auto"`, `size` `"compact"`. `time` omitted is off. `time: true` or a `DatePickerTimeOpts` object uses `step` 5, `quick` `["09:00", "13:00", "18:00"]`, `initial` `"09:00"`. `reducedMotion` defaults to `matchMedia("(prefers-reduced-motion: reduce)").matches`. `DATE_PICKER_MONTH_MS` 220.
 
 ## Rules
 
