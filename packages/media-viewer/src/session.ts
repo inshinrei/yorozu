@@ -255,6 +255,7 @@ export function createMediaViewer(opts?: MediaViewerSessionOpts): MediaViewerAtt
 
     function open(openOpts: MediaViewerOpenOpts): void {
         if (!alive) return
+        itemsRev += 1
         items = openOpts.items.slice()
         index = clampIndex(openOpts.index ?? 0, items.length)
         origin = openOpts.origin ?? null

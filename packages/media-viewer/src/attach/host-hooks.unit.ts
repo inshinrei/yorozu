@@ -97,6 +97,17 @@ describe("host hooks", () => {
         expect(events.slice(afterError).some((e) => e.state === "loading")).toBe(false)
         expect(pane.hasAttribute("data-yorozu-media-error")).toBe(true)
     })
+
+    it("open again on a failed item retries the pane", () => {
+        let events: MediaPaneStateEvent[] = []
+        mount = setup({ onPaneState: (e) => events.push(e) })
+        mount.viewer.open({ items: [img("a")] })
+        ;(mount.root.querySelector("img[data-yorozu-media-stage]") as HTMLImageElement).onerror?.(new Event("error"))
+        expect(events.at(-1)?.state).toBe("error")
+        let afterError = events.length
+        mount.viewer.open({ items: [img("a")] })
+        expect(events.slice(afterError).some((e) => e.state === "loading")).toBe(true)
+    })
 })
 
 describe("thumbLabel (G7)", () => {

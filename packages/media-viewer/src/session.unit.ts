@@ -257,13 +257,15 @@ describe("createMediaViewer", () => {
         expect(viewer!.snapshot().canNewer).toBe(true)
     })
 
-    it("setItems bumps itemsRev; setCanNav does not", () => {
+    it("setItems and open bump itemsRev; setCanNav does not", () => {
         viewer!.open({ items: [img("a")] })
         let rev = viewer!.itemsRev()
         viewer!.setCanNav({ older: true })
         expect(viewer!.itemsRev()).toBe(rev)
         viewer!.setItems([img("a")])
         expect(viewer!.itemsRev()).toBe(rev + 1)
+        viewer!.open({ items: [img("a")] })
+        expect(viewer!.itemsRev()).toBe(rev + 2)
     })
 
     it("subscribe notifies on open/nav/close and unsubscribes; destroy is terminal", () => {
