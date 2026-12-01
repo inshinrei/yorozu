@@ -46,6 +46,23 @@
                 touch-action: none;
                 background: #ddd;
             }
+            #list-pins {
+                display: flex;
+                flex-direction: column;
+                width: 160px;
+                margin: 0 0 16px;
+            }
+            #list-pins > button {
+                box-sizing: border-box;
+                height: 48px;
+                border: 0;
+                background: #ddd;
+                text-align: left;
+                touch-action: none;
+            }
+            #list-pins > button[data-pinned] {
+                background: #cdf;
+            }
         </style>
     </head>
     <body>
@@ -57,6 +74,9 @@
         <div id="order-both"></div>
         <div id="list-hold"></div>
         <div id="order-hold"></div>
+        <div id="list-pins" role="listbox"></div>
+        <div id="order-pins"></div>
+        <div id="clicks-pins"></div>
         <script type="module" src="/src/sortable.ts"></script>
     </body>
 </html>
