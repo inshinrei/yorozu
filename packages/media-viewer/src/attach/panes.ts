@@ -14,7 +14,15 @@ export function createPanes(opts: {
     isDetached: () => boolean
     reducedMotion: () => boolean
     measureZoom: () => void
+    nativeVideoControls?: () => boolean
+    onPaneState?: (event: { id: string; state: "loading" | "ready" | "error" }) => void
 }): AttachPanes {
+    function paneState(pane: HTMLElement, id: string, state: "loading" | "ready" | "error"): void {
+        if (state === "error") pane.setAttribute("data-yorozu-media-error", "")
+        else pane.removeAttribute("data-yorozu-media-error")
+        opts.onPaneState?.({ id, state })
+    }
+
     let paneKeys = new WeakMap<HTMLElement, string>()
     let paneIds: { older?: string; active?: string; newer?: string } = {}
 
@@ -135,10 +143,11 @@ export function createPanes(opts: {
     }
 
     function fillActive(pane: HTMLElement, item: MediaViewerItem | MediaViewerNeighbor): void {
+        pane.removeAttribute("data-yorozu-media-error")
         if (item.kind === "video") {
             let video = document.createElement("video")
             video.setAttribute("data-yorozu-media-stage", "")
-            video.controls = true
+            video.controls = opts.nativeVideoControls?.() ?? true
             video.autoplay = true
             video.playsInline = true
             video.setAttribute("playsinline", "")
@@ -159,6 +168,17 @@ export function createPanes(opts: {
             }
             video.addEventListener("loadedmetadata", restampClip)
             video.addEventListener("loadeddata", clearLoading)
+            paneState(pane, item.id, "loading")
+            video.addEventListener("loadeddata", (): void => paneState(pane, item.id, "ready"), { once: true })
+            video.addEventListener(
+                "error",
+                (): void => {
+                    if (opts.isDetached() || !pane.isConnected) return
+                    loading.remove()
+                    paneState(pane, item.id, "error")
+                },
+                { once: true },
+            )
             return
         }
         let src = activeBitmapSrc(item)
@@ -205,10 +225,19 @@ export function createPanes(opts: {
         image.alt = "alt" in item && item.alt ? item.alt : ""
         image.draggable = false
         let key = paneKeys.get(pane)
+        paneState(pane, item.id, "loading")
         image.onerror = (): void => {
             if (opts.isDetached() || !pane.isConnected || paneKeys.get(pane) !== key) return
             pane.replaceChildren()
+            paneState(pane, item.id, "error")
         }
+        image.addEventListener(
+            "load",
+            (): void => {
+                if (paneKeys.get(pane) === key) paneState(pane, item.id, "ready")
+            },
+            { once: true },
+        )
         host.append(image)
         image.src = src
         restampOnLoad(image)

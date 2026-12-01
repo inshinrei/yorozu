@@ -11,6 +11,7 @@ import { createMediaSwipe, type MediaSwipe } from "../swipe-controller"
 import type { MediaViewerAttach, MediaViewerNavFrom, MediaVisibleIds } from "../types"
 import { createMediaImageZoom, type MediaImageZoom } from "../zoom-controller"
 import { createChrome } from "./chrome"
+import { createChromeIdle, type ChromeIdle } from "../chrome-idle"
 import { isZoomable, readPadding, viewportFallback } from "./css"
 import { createFilmstripDom } from "./filmstrip-dom"
 import { createGhostFlight } from "./ghost-flight"
@@ -18,10 +19,18 @@ import { createOverlay, type AttachOverlayNodes } from "./overlay"
 import { createPanes } from "./panes"
 import { createZoomInput, type AttachZoomInput } from "./zoom-input"
 
+export type MediaPaneState = "loading" | "ready" | "error"
+
+export type MediaPaneStateEvent = { id: string; state: MediaPaneState }
+
 export type AttachMediaViewerOpts = {
     getGhostHost?: () => HTMLElement | null
     getHistoryClipRoot?: () => HTMLElement | null
     ariaLabel?: string
+    // G2: false hides the native <video> controls so the host can render its own bar (default true)
+    nativeVideoControls?: boolean
+    // G3: active pane lifecycle; on "error" the pane keeps data-yorozu-media-error so hosts can show a retry
+    onPaneState?: (event: MediaPaneStateEvent) => void
 }
 
 export function attachMediaViewer(
@@ -41,6 +50,49 @@ export function attachMediaViewer(
 
     let paintedOpenGen = -1
     let chromeHidden = false
+    let idle: ChromeIdle | null = null
+    let chromeListeners = new Set<(hidden: boolean) => void>()
+
+    function setChromeHiddenState(hidden: boolean): void {
+        if (hidden === chromeHidden) return
+        if (hidden && (shell?.openPhase() !== "open" || swipe.dismissing())) return
+        chromeHidden = hidden
+        let nodes = overlayNodes()
+        if (nodes) applyChromeHidden(nodes)
+        for (let listener of chromeListeners) listener(chromeHidden)
+    }
+
+    function startIdle(): void {
+        idle?.destroy()
+        idle = null
+        // without chromeAutoHideMs the tap toggle is the only control: pointer moves never change visibility
+        let delayMs = viewer.chromeAutoHideMs()
+        if (delayMs <= 0) return
+        idle = createChromeIdle({ delayMs, onChange: setChromeHiddenState })
+        idle.show()
+    }
+
+    const CHROME_SLOTS: string =
+        "[data-yorozu-media-header], [data-yorozu-media-footer], [data-yorozu-media-chrome], [data-yorozu-media-filmstrip-clip]"
+
+    function onIdlePointer(e: PointerEvent): void {
+        if (!idle) return
+        let onChrome = e.target instanceof Element && e.target.closest(CHROME_SLOTS) != null
+        if (e.pointerType === "touch") {
+            // taps toggle through the click handler; a touch only restarts the timer while the chrome is shown
+            if (!idle.hidden()) idle.poke("touch")
+            return
+        }
+        if (onChrome) idle.pin("hover")
+        else idle.unpin("hover")
+        // the click after a mouse press toggles; the press itself must not re-show hidden chrome first
+        if (e.type === "pointerdown" && idle.hidden()) return
+        idle.poke("pointer")
+    }
+
+    function onIdleKey(): void {
+        idle?.poke("key")
+    }
 
     function reducedMotion(): boolean {
         return viewer.reducedMotion()
@@ -134,6 +186,8 @@ export function attachMediaViewer(
         isDetached: (): boolean => detached,
         reducedMotion,
         measureZoom: (): void => zoomInput.measureZoom(),
+        nativeVideoControls: (): boolean => opts?.nativeVideoControls ?? true,
+        onPaneState: (event: { id: string; state: "loading" | "ready" | "error" }): void => opts?.onPaneState?.(event),
     })
 
     let filmstrip = createFilmstripDom({
@@ -158,6 +212,22 @@ export function attachMediaViewer(
         forceClose: forceViewerClose,
         scheduleRender,
         openPhase: (): "opening" | "open" | "closing" | null => shell?.openPhase() ?? null,
+        chromeVisibility: {
+            hidden: (): boolean => chromeHidden,
+            set: (hidden: boolean): void => {
+                if (!idle) return setChromeHiddenState(hidden)
+                if (hidden) idle.hide()
+                else idle.show()
+            },
+            pin: (reason: string): void => idle?.pin(reason),
+            unpin: (reason: string): void => idle?.unpin(reason),
+            subscribe: (listener: (hidden: boolean) => void): (() => void) => {
+                chromeListeners.add(listener)
+                return (): void => {
+                    chromeListeners.delete(listener)
+                }
+            },
+        },
     })
 
     function cancelRaf(): void {
@@ -313,9 +383,8 @@ export function attachMediaViewer(
     function toggleChromeHidden(): void {
         if (shell?.openPhase() !== "open") return
         if (swipe.dismissing()) return
-        chromeHidden = !chromeHidden
-        let nodes = overlayNodes()
-        if (nodes) applyChromeHidden(nodes)
+        if (idle) idle.toggle()
+        else setChromeHiddenState(!chromeHidden)
     }
 
     function onOverlayClick(e: MouseEvent): void {
@@ -426,6 +495,9 @@ export function attachMediaViewer(
         nodes.viewport.addEventListener("pointercancel", zoomInput.onPointerCancel, { signal })
         nodes.viewport.addEventListener("wheel", zoomInput.onWheel, { signal, passive: false })
         nodes.overlay.addEventListener("click", onOverlayClick, { signal })
+        nodes.overlay.addEventListener("pointermove", onIdlePointer, { signal, passive: true })
+        nodes.overlay.addEventListener("pointerdown", onIdlePointer, { signal, passive: true })
+        nodes.overlay.addEventListener("keydown", onIdleKey, { signal, capture: true })
     }
 
     function tearDownOverlay(unmountOpts?: { linger?: boolean }): void {
@@ -450,6 +522,8 @@ export function attachMediaViewer(
         }
         lastContentId = null
         startedOpen = false
+        idle?.destroy()
+        idle = null
         chromeHidden = false
         cancelRaf()
         overlayHandle.unmount({ linger })
@@ -504,6 +578,7 @@ export function attachMediaViewer(
                 filmstrip.centerCurrent("instant")
             })
             nodes.overlay.focus({ preventScroll: true })
+            startIdle()
         }
         emitVisible()
     }

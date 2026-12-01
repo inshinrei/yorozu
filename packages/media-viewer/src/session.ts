@@ -163,6 +163,11 @@ export function createMediaViewer(opts?: MediaViewerSessionOpts): MediaViewerAtt
         return opts?.swipeParallax !== false
     }
 
+    function chromeAutoHideMs(): number {
+        let ms = opts?.chromeAutoHideMs ?? 0
+        return Number.isFinite(ms) && ms > 0 ? ms : 0
+    }
+
     function currentItem(): MediaViewerItem | null {
         if (items.length === 0) return null
         return items[index] ?? null
@@ -467,6 +472,7 @@ export function createMediaViewer(opts?: MediaViewerSessionOpts): MediaViewerAtt
         setFilmstripMaxWidth,
         reducedMotion,
         swipeParallax,
+        chromeAutoHideMs,
         filmstripThumbSrc,
         chrome,
         lastNav,

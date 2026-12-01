@@ -80,3 +80,27 @@ A keyboard-focused thumb shows focus as `--yorozu-media-thumb-focus` over the im
 ```
 
 `--yorozu-media-thumb-focus` defaults to `rgba(255, 255, 255, 0.35)`. `--yorozu-media-thumb-focus-outline` defaults to `none`.
+
+Each thumb `aria-label` uses `item.alt` when set. Otherwise it is `Photo 3 of 10`, `Video 3 of 10`, or `GIF 3 of 10`.
+
+## Album layout
+
+`calculateAlbumLayoutByRatios` and `albumRatiosFromSizes` are exported from the package. They pack item ratios into absolute cells. One item fills `maxWidth`. Two or more use the multi-row packer. You paint the cells.
+
+## Chrome
+
+Pass `chromeAutoHideMs` on `createMediaViewer` to hide header, footer, overlay chrome, and the filmstrip after idle. `0` or omit leaves auto-hide off. `MEDIA_CHROME_IDLE_MS` is 2600. A stage click still toggles chrome.
+
+Mouse or pen movement shows chrome and restarts the timer. Hovering a chrome slot or the filmstrip pins it. Keyboard input pins until the next pointer input. Touch movement does not re-show hidden chrome.
+
+```ts
+import { createMediaViewer, MEDIA_CHROME_IDLE_MS } from "@yorozu/media-viewer"
+
+let viewer = createMediaViewer({ chromeAutoHideMs: MEDIA_CHROME_IDLE_MS })
+```
+
+In a chrome slot, `api.pinChrome(reason)` keeps chrome shown. `unpinChrome` restarts the timer. `setChromeHidden`, `chromeHidden`, and `onChromeChange` read and write visibility.
+
+## Attach
+
+`attachMediaViewer(viewer, root, opts)` paints the overlay. `nativeVideoControls: false` hides native `<video>` controls so you can render your own bar. Default is true. `onPaneState` reports `{ id, state }` for the active pane. `state` is `"loading"`, `"ready"`, or `"error"`. On error the pane keeps `[data-yorozu-media-error]`.

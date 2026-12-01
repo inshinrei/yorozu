@@ -277,7 +277,7 @@ describe("default media viewer styles", () => {
         let css = readFileSync(join(here, "default.css"), "utf8")
         expect(css).toContain("[data-yorozu-media-viewer]:has([data-yorozu-media-filmstrip]) [data-yorozu-media-pane]")
         expect(css).toContain(
-            "padding-bottom: calc(var(--yorozu-media-filmstrip-thumb-h) + var(--yorozu-media-filmstrip-stage-gap))",
+            "var(--yorozu-media-filmstrip-thumb-h) + var(--yorozu-media-filmstrip-stage-gap) +\n            var(--yorozu-media-footer-h, 0px)",
         )
     })
 
@@ -304,7 +304,7 @@ describe("default media viewer styles", () => {
         expect(css).not.toContain("height: var(--yorozu-media-filmstrip-current-h)")
         expect(css).toContain("bottom: var(--yorozu-media-filmstrip-thumb-h)")
         expect(css).toContain(
-            "padding-bottom: calc(var(--yorozu-media-filmstrip-thumb-h) + var(--yorozu-media-filmstrip-stage-gap))",
+            "var(--yorozu-media-filmstrip-thumb-h) + var(--yorozu-media-filmstrip-stage-gap) +\n            var(--yorozu-media-footer-h, 0px)",
         )
         expect(css).not.toContain("--yorozu-media-filmstrip-current-h")
     })

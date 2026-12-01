@@ -116,7 +116,7 @@ export type { MediaOpenClosePhase, MediaSwitchDirection, MediaShell } from "./sh
 export { bindMediaViewerKeys } from "./keyboard"
 export type { MediaViewerKeyHandlers } from "./keyboard"
 export { attachMediaViewer } from "./attach"
-export type { AttachMediaViewerOpts } from "./attach"
+export type { AttachMediaViewerOpts, MediaPaneState, MediaPaneStateEvent } from "./attach"
 export {
     applyCanvasImageSource,
     createMediaDecodePort,
@@ -125,3 +125,18 @@ export {
     DEFAULT_DECODE_BUDGET_THUMB,
 } from "./decode"
 export type { MediaDecodeBudget, MediaDecodePort, MediaDecodeRequest, MediaDecodeRole } from "./decode"
+export type {
+    AlbumCell,
+    AlbumLayout,
+    AlbumMediaDimensions,
+    AlbumRectPartValue,
+    CalculateAlbumLayoutOpts,
+} from "./album-layout"
+export {
+    AlbumRectPart,
+    albumRatiosFromSizes,
+    calculateAlbumLayoutByRatios,
+    DEFAULT_ALBUM_MAX_WIDTH,
+    DEFAULT_ALBUM_SPACING,
+} from "./album-layout"
+export { MEDIA_CHROME_IDLE_MS } from "./chrome-idle"
