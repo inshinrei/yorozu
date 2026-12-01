@@ -23,7 +23,6 @@ import type { MediaSwipe } from "../swipe-controller"
 import type { MediaFilmstripLayout, MediaViewerAttach, MediaViewerItem, MediaViewerSnapshot } from "../types"
 import { rootFontSizePx, tokenLengthPx, viewportFallback, type FilmstripMetrics } from "./css"
 
-// G7: thumbs are buttons; name them from alt, else by kind and position ("Video 3 of 10")
 export function thumbLabel(item: { kind?: string; alt?: string }, index: number, count: number): string {
     if (item.alt) return item.alt
     let kind = item.kind === "video" ? "Video" : item.kind === "gif" ? "GIF" : "Photo"

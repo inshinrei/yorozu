@@ -35,7 +35,7 @@ describe("date picker default.css", () => {
     })
 
     it("focus is a fill; outlines only under forced-colors; no borders", () => {
-        let main = css.slice(css.indexOf("/* ---------- date picker"))
+        let main = css.slice(css.indexOf("[data-yorozu-date-picker] {"))
         let forced = main.indexOf("@media (forced-colors: active)")
         expect(main).toMatch(
             /\[data-yorozu-date-picker-day\]:focus-visible[\s\S]*?background: var\(--yorozu-date-picker-focus-bg\)/,

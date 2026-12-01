@@ -1,24 +1,14 @@
-// "+N" overflow math for a single row of variable-width items (attachment tiles, avatars, chips) inside an island
-// or a shelf: show as many items as fit; when some don't, reserve room for the overflow tile ("+N") and drop
-// items from the end until it fits too. Pure; the host measures widths and renders.
-
 export type FitRowInput = {
-    // item widths in px, in display order
     widths: readonly number[]
-    // row width available to items + overflow tile, in px
     available: number
-    // gap between neighbours, in px
     gap?: number
-    // width of the overflow tile; a function gets the hidden count (e.g. "+9" vs "+12")
     overflow: number | ((hidden: number) => number)
-    // keep at least this many items visible even if the overflow tile then overflows (default 0)
     minVisible?: number
 }
 
 export type FitRowResult = {
     visible: number
     hidden: number
-    // px used by the visible items, gaps and the overflow tile (if any)
     used: number
 }
 

@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// G4: chromeAutoHideMs viewer option plus chrome api pin/unpin/setChromeHidden/onChromeChange
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { attachMediaViewer } from "./index"
 import { createMediaViewer } from "../session"

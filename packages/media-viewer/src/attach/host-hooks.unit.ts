@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// G2 nativeVideoControls, G3 onPaneState plus data-yorozu-media-error, G7 thumb names
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { attachMediaViewer, type MediaPaneStateEvent } from "./index"
 import { createMediaViewer } from "../session"

@@ -46,7 +46,6 @@ describe("createDatePicker", () => {
         expect(heads).toHaveLength(7)
         expect(picker.root.querySelectorAll('[role="gridcell"][tabindex="0"]')).toHaveLength(1)
         expect(focused(picker).textContent).toBe("29")
-        // November 2026 starts on a Sunday with Monday-first weeks: 6 rows, empty leading cells are hidden from AT
         expect(grid.querySelectorAll('[role="row"][data-yorozu-date-picker-row]')).toHaveLength(6)
         expect(grid.querySelector("[data-outside]")!.getAttribute("aria-hidden")).toBe("true")
     })
@@ -78,7 +77,6 @@ describe("createDatePicker", () => {
         key(document.activeElement!, "PageUp")
         expect(focused(picker).textContent).toBe("29")
         key(document.activeElement!, "ArrowLeft")
-        // clamps to min instead of landing on a disabled day
         expect(focused(picker).textContent).toBe("29")
         key(grid.querySelector('[tabindex="0"]')!, "Enter")
         expect(onChange).toHaveBeenCalledTimes(1)

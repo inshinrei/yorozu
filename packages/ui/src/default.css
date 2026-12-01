@@ -147,7 +147,6 @@
     }
 }
 
-/* ---------- date picker ---------- */
 [data-yorozu-date-picker] {
     display: flex;
     flex-direction: column;
@@ -310,7 +309,6 @@
     transform: scale(var(--yorozu-date-picker-press-scale));
 }
 
-/* focus is a fill: no ring, no outline, no border */
 [data-yorozu-date-picker-day]:focus-visible,
 [data-yorozu-date-picker-nav]:focus-visible,
 [data-yorozu-date-picker-chip]:focus-visible,

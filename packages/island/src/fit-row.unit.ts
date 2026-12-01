@@ -11,7 +11,6 @@ describe("fitRow", () => {
     })
 
     it("reserves room for the +N tile and drops items from the end", () => {
-        // 5 tiles of 64 + gaps 4 = 336 > 300; 3 tiles (200) + gap + 64 = 268 fits, 4 tiles (268) + 4 + 64 = 336 doesn't
         let r = fitRow({ widths: [64, 64, 64, 64, 64], available: 300, gap: 4, overflow: 64 })
         expect(r).toEqual({ visible: 3, hidden: 2, used: 268 })
     })
@@ -26,7 +25,6 @@ describe("fitRow", () => {
     it("sizes the overflow tile by hidden count", () => {
         let widths = Array.from({ length: 14 }, () => 40)
         let r = fitRow({ widths, available: 200, gap: 0, overflow: (h) => (h >= 10 ? 52 : 40) })
-        // 3 * 40 + 52 (+11) = 172 fits; 4 * 40 + 52 (+10) = 212 doesn't
         expect(r).toEqual({ visible: 3, hidden: 11, used: 172 })
     })
 

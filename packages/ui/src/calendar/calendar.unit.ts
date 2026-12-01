@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest"
 import { addMonths, createCalendar, dayKey, stepMinutes, withTime } from "./calendar"
 
-const NOW = new Date(2026, 10, 29, 16, 40) // Sun 29 Nov 2026 16:40
+const NOW = new Date(2026, 10, 29, 16, 40)
 
 function grid(cal: ReturnType<typeof createCalendar>): string[][] {
     return cal.weeks().map((w) => w.map((d) => dayKey(d.date)))

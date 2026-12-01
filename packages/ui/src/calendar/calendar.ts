@@ -1,6 +1,3 @@
-// Headless calendar for a date (and optional time) picker: month grid, min/max, today, selection,
-// roving focus and the W3C APG datepicker keyboard model. No DOM; hosts render the grid.
-
 export type CalendarWeekStart = 0 | 1 | 2 | 3 | 4 | 5 | 6
 
 export type CalendarDay = {
@@ -89,7 +86,6 @@ export function withTime(day: Date, hours: number, minutes: number): Date {
     return new Date(day.getFullYear(), day.getMonth(), day.getDate(), hours, minutes, 0, 0)
 }
 
-// Step a time by `step` minutes, wrapping inside the day (spinbutton behaviour).
 export function stepMinutes(hours: number, minutes: number, step: number): { hours: number; minutes: number } {
     let total = (((hours * 60 + minutes + step) % 1440) + 1440) % 1440
     return { hours: Math.floor(total / 60), minutes: total % 60 }
@@ -220,7 +216,6 @@ export function createCalendar(config: CalendarConfig = {}): Calendar {
         let first = new Date(y, m, 1)
         year = first.getFullYear()
         month = first.getMonth()
-        // keep the focused day in the visible month (same day number, clamped to month length and bounds)
         let last = new Date(year, month + 1, 0).getDate()
         focused = clamp(new Date(year, month, Math.min(focused.getDate(), last)))
         emit()

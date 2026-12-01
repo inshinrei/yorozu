@@ -1,7 +1,3 @@
-// Date (and optional time) picker component: renders a month grid on top of createCalendar, with default
-// markup, ARIA (APG date-picker grid + spinbuttons), light/dark default styles in default.css and theming via
-// --yorozu-date-picker-* custom properties in tokens.css. Focus is a fill; no outlines except under forced-colors.
-
 import {
     createCalendar,
     startOfDay,
@@ -12,11 +8,8 @@ import {
 } from "./calendar"
 
 export type DatePickerTimeOpts = {
-    // minute step for ArrowUp/ArrowDown on the minutes spinbutton (default 5)
     step?: number
-    // quick time chips as "HH:MM" (default 09:00, 13:00, 18:00); [] hides the chips
     quick?: readonly string[]
-    // time used before the user picks one, "HH:MM" (default 09:00)
     initial?: string
 }
 
@@ -39,7 +32,6 @@ export type DatePickerChangeReason = "day" | "time" | "quick" | "set"
 
 export type DatePickerConfig = {
     value?: Date | null
-    // bounds: days outside are disabled; with the time row the exact instant is validated too
     min?: Date | null
     max?: Date | null
     weekStartsOn?: CalendarWeekStart
@@ -47,14 +39,11 @@ export type DatePickerConfig = {
     locale?: string
     time?: boolean | DatePickerTimeOpts
     labels?: Partial<DatePickerLabels>
-    // "auto" follows prefers-color-scheme and any [data-theme] ancestor; "light"/"dark" pin the theme
     theme?: "auto" | "light" | "dark"
-    // "compact" = 40px cells (desktop/web), "touch" = 44px cells (iOS-style sheets)
     size?: "compact" | "touch"
     reducedMotion?: () => boolean
     ariaLabel?: string
     onChange?: (value: Date | null, reason: DatePickerChangeReason) => void
-    // Enter on a day (no time row) or Enter on a time spinbutton, when the value is valid
     onCommit?: (value: Date) => void
 }
 
@@ -105,7 +94,6 @@ export function defaultDatePickerLabels(locale?: string): DatePickerLabels {
     let dayFmt = new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" })
     let sumDay = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short" })
     let sumTime = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
-    // 2024-01-07 is a Sunday: day index 0..6 maps onto 7..13 January
     let ref = (day: number): Date => new Date(2024, 0, 7 + day)
     let fmt = (d: Date, withTime: boolean): string =>
         withTime ? `${sumDay.format(d)}, ${sumTime.format(d)}` : sumDay.format(d)

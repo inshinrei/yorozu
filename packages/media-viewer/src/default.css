@@ -189,7 +189,6 @@
     );
 }
 
-/* the dialog root takes programmatic focus (tabindex -1); controls inside carry the visible focus */
 [data-yorozu-media-viewer]:focus {
     outline: none;
 }
@@ -217,7 +216,6 @@
     transition-timing-function: var(--yorozu-media-chrome-ease);
 }
 
-/* once open, header popovers (tooltips, menus) may overflow below the header: drop the reveal clip and lift it over the pane */
 [data-yorozu-media-viewer][data-phase="open"]:not([data-swipe-dismiss]):not([data-chrome="hidden"])
     [data-yorozu-media-header] {
     clip-path: none;

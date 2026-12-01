@@ -1,10 +1,3 @@
-/**
- * Multi-media album grid layout (ratios → absolute cells).
- * Pure geometry — no DOM. Callers pass width/height ratios of image|video items.
- * n=1 full-width; n≥2 one multi-row packer (attempt/score).
- */
-
-/** Bit flags: which outer sides of the album container a cell touches. */
 export const AlbumRectPart: { None: 0; Top: 1; Right: 2; Bottom: 4; Left: 8 } = {
     None: 0,
     Top: 1,
@@ -44,10 +37,7 @@ const MAX_COMPLEX_LAYOUT_LAST_ROW_ITEMS = 4
 const EXTENDED_LAYOUT_EXTRA_ROW_COUNT = 2
 const MIN_EXTENDED_LAYOUT_ROW_COUNT = 5
 
-/** Default album spacing in px. */
 export const DEFAULT_ALBUM_SPACING: number = 2
-
-/** Default album max width in px. */
 export const DEFAULT_ALBUM_MAX_WIDTH: number = 450
 
 type Attempt = {
@@ -76,11 +66,6 @@ function getAverageRatio(ratios: number[]): number {
     return ratios.reduce((result, ratio) => ratio + result, 1) / ratios.length
 }
 
-/**
- * Candidate row partitions for the packer.
- * Single-row maxCounts [LAST] is required for n=2–4 so side-by-side layouts
- * remain reachable (multi-row-only templates yield only stacked [[1,1]] for n=2).
- */
 function buildBaseLineCounts(count: number, averageRatio: number): number[][] {
     return [
         [MAX_COMPLEX_LAYOUT_LAST_ROW_ITEMS],
@@ -196,10 +181,6 @@ function calculateContainerSize(layout: AlbumCell[]): { width: number; height: n
     return styles
 }
 
-/**
- * Compute absolute album cells from width/height ratios (width ÷ height).
- * Empty ratios → empty layout. n=1 full-width; n≥2 multi-row packer.
- */
 export function calculateAlbumLayoutByRatios(ratios: number[], opts?: CalculateAlbumLayoutOpts): AlbumLayout {
     if (!ratios.length) {
         return {
@@ -322,7 +303,6 @@ function layoutWithComplexLayouter({
         }
     }
 
-    // Fallback if no attempt (should not happen for reasonable counts)
     if (!optimalAttempt) {
         return layoutSingle({
             ratios: originalRatios,

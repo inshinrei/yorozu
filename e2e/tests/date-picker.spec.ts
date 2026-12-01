@@ -1,7 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
 
-// Resolves a CSS colour (any syntax the browser computes, incl. color-mix) to sRGB by painting it, optionally
-// composited over another colour, and returns the WCAG contrast ratio of fg over bg (bg over the picker surface).
 async function contrast(
     page: Page,
     fgSel: string,
@@ -76,7 +74,6 @@ for (let theme of ["light", "dark"] as const) {
             await page.keyboard.press("ArrowRight")
             let cell = page.locator('[role="gridcell"][tabindex="0"]')
             await expect(cell).toBeFocused()
-            // let the 120ms background transition settle before sampling colours
             await page.waitForTimeout(250)
             let style = await cell.evaluate((el) => {
                 let s = getComputedStyle(el)
@@ -92,7 +89,6 @@ for (let theme of ["light", "dark"] as const) {
             await page.locator(DAY(30)).focus()
             await page.keyboard.press("ArrowLeft")
             await page.keyboard.press("Enter")
-            // 29 Nov 09:00 is before min (16:40)
             await expect(page.locator("[data-yorozu-date-picker-summary][data-error]")).toBeVisible()
             expect(await contrast(page, "[data-yorozu-date-picker-summary]", ROOT)).toBeGreaterThanOrEqual(4.5)
         })

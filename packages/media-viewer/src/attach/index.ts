@@ -27,9 +27,7 @@ export type AttachMediaViewerOpts = {
     getGhostHost?: () => HTMLElement | null
     getHistoryClipRoot?: () => HTMLElement | null
     ariaLabel?: string
-    // G2: false hides the native <video> controls so the host can render its own bar (default true)
     nativeVideoControls?: boolean
-    // G3: active pane lifecycle; on "error" the pane keeps data-yorozu-media-error so hosts can show a retry
     onPaneState?: (event: MediaPaneStateEvent) => void
 }
 
@@ -65,7 +63,6 @@ export function attachMediaViewer(
     function startIdle(): void {
         idle?.destroy()
         idle = null
-        // without chromeAutoHideMs the tap toggle is the only control: pointer moves never change visibility
         let delayMs = viewer.chromeAutoHideMs()
         if (delayMs <= 0) return
         idle = createChromeIdle({ delayMs, onChange: setChromeHiddenState })
@@ -79,13 +76,11 @@ export function attachMediaViewer(
         if (!idle) return
         let onChrome = e.target instanceof Element && e.target.closest(CHROME_SLOTS) != null
         if (e.pointerType === "touch") {
-            // taps toggle through the click handler; a touch only restarts the timer while the chrome is shown
             if (!idle.hidden()) idle.poke("touch")
             return
         }
         if (onChrome) idle.pin("hover")
         else idle.unpin("hover")
-        // the click after a mouse press toggles; the press itself must not re-show hidden chrome first
         if (e.type === "pointerdown" && idle.hidden()) return
         idle.poke("pointer")
     }

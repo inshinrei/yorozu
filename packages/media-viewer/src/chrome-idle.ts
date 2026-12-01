@@ -1,8 +1,3 @@
-// Idle auto-hide for viewer chrome, separate from the tap toggle. Pure state + an injectable timer.
-// Rules: any pointer input shows the chrome and restarts the timer; keyboard input pins it (keyboard users
-// never lose their controls) until the next pointer input; hosts pin while a menu, scrub or expanded caption
-// is active; a tap toggles, and showing by tap restarts the timer.
-
 export type ChromeIdleInput = "pointer" | "touch" | "key"
 
 export type ChromeIdleTimers = {

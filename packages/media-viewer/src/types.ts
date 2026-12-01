@@ -44,7 +44,6 @@ export type MediaViewerChromeApi = {
     onZoomChange: (listener: () => void) => () => void
     isGesturing: () => boolean
     snapshot: () => MediaViewerSnapshot
-    // chrome visibility (tap toggle + chromeAutoHideMs idle hide). Pins keep the chrome shown, e.g. an open menu or an expanded caption.
     chromeHidden: () => boolean
     setChromeHidden: (hidden: boolean) => void
     pinChrome: (reason: string) => void
@@ -125,8 +124,6 @@ export type MediaViewerSessionOpts = {
     decode?: (req: MediaDecodeRequest) => Promise<CanvasImageSource | null>
     decodeBudget?: Partial<MediaDecodeBudget>
     onVisible?: (ids: MediaVisibleIds) => void
-    // hide header/footer/overlay chrome and the filmstrip after this many ms without pointer input (0 / unset = never).
-    // Keyboard input keeps the chrome until the next pointer input; hovering a chrome slot keeps it too.
     chromeAutoHideMs?: number
 }
 

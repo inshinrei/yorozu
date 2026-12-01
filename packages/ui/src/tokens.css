@@ -12,7 +12,6 @@
     --yorozu-avatar-crop-focus-tint: #ffffff38;
 }
 
-/* date picker: light by default, dark under prefers-color-scheme: dark, [data-theme] on the picker or an ancestor overrides */
 [data-yorozu-date-picker] {
     --yorozu-date-picker-font: inherit;
     --yorozu-date-picker-bg: #ffffff;
