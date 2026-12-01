@@ -74,7 +74,7 @@ for (let theme of ["light", "dark"] as const) {
             await page.keyboard.press("ArrowRight")
             let cell = page.locator('[role="gridcell"][tabindex="0"]')
             await expect(cell).toBeFocused()
-            await page.waitForTimeout(250)
+            await cell.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished.catch(() => undefined))))
             let style = await cell.evaluate((el) => {
                 let s = getComputedStyle(el)
                 return { outline: s.outlineStyle, border: s.borderStyle, shadow: s.boxShadow }
