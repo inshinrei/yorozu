@@ -56,6 +56,34 @@ test("slider reveals on hover and maps to zoom", async ({ page }) => {
     expect(s).toBeGreaterThan(0.6)
 })
 
+test("slider keyboard focus has no outline", async ({ page }) => {
+    let input = page.locator("[data-yorozu-avatar-crop-slider] input")
+    await page.locator("[data-yorozu-avatar-crop]").hover()
+    await input.focus()
+    await expect(input).toHaveCSS("outline-style", "none")
+})
+
+test("toBlob is null for a cross-origin image without CORS", async ({ page }) => {
+    let png = Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+        "base64",
+    )
+    await page.route("https://example.invalid/avatar.png", async (route) => {
+        await route.fulfill({ status: 200, contentType: "image/png", body: png })
+    })
+    let isNull = await page.evaluate(async () => {
+        let img = document.querySelector("img")!
+        await new Promise<void>((resolve, reject) => {
+            img.onload = (): void => resolve()
+            img.onerror = (): void => reject(new Error("image failed"))
+            img.src = "https://example.invalid/avatar.png"
+        })
+        window.__cropper.load()
+        return (await window.__cropper.toBlob()) === null
+    })
+    expect(isNull).toBe(true)
+})
+
 test("reduced motion: hard clamp, slider always visible", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" })
     await page.goto("/ui.html")

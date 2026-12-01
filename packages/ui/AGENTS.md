@@ -32,8 +32,16 @@ type AvatarCropper = {
     zoomBy(factor: number): Playback
     reset(): Playback
     rect(): CropRect
-    toBlob(opts?: { size?: number; type?: string; quality?: number }): Promise<Blob | null>
+    toBlob(opts?: AvatarCropToBlobOpts): Promise<Blob | null>
     destroy(): void
+}
+
+type AvatarCropToBlobOpts = {
+    size?: number
+    type?: string
+    quality?: number
+    background?: string
+    upscale?: boolean
 }
 
 type AvatarCropperConfig = {
@@ -81,7 +89,7 @@ function zoomCropAt(state: CropState, scale: number, point: CropPoint = { x: 0, 
 - `inset`: 8
 - `maxZoom`: `AVATAR_CROP_MAX_ZOOM`
 - `level`: `defaultLevel` from `@yorozu/animations`
-- `toBlob`: `size` 512, `type` `"image/jpeg"`, `quality` 0.9
+- `toBlob`: `size` 512, `type` `"image/jpeg"`, `quality` 0.9, `upscale` false. JPEG fills `#ffffff` unless `background` is set.
 
 ## Rules
 

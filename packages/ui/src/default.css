@@ -63,6 +63,64 @@
         transform var(--yorozu-avatar-crop-slider-reveal-ms) ease-out;
 }
 
+[data-yorozu-avatar-crop-slider] input {
+    -webkit-appearance: none;
+    appearance: none;
+    flex: 1;
+    min-width: 0;
+    height: 14px;
+    margin: 0;
+    background: transparent;
+    outline: none;
+    --yorozu-avatar-crop-slider-v: 0%;
+}
+
+[data-yorozu-avatar-crop-slider] input::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(
+        90deg,
+        var(--yorozu-avatar-crop-slider-fill) var(--yorozu-avatar-crop-slider-v),
+        var(--yorozu-avatar-crop-slider-track) var(--yorozu-avatar-crop-slider-v)
+    );
+}
+
+[data-yorozu-avatar-crop-slider] input::-moz-range-track {
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(
+        90deg,
+        var(--yorozu-avatar-crop-slider-fill) var(--yorozu-avatar-crop-slider-v),
+        var(--yorozu-avatar-crop-slider-track) var(--yorozu-avatar-crop-slider-v)
+    );
+}
+
+[data-yorozu-avatar-crop-slider] input::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--yorozu-avatar-crop-slider-fill);
+    margin-top: -5px;
+}
+
+[data-yorozu-avatar-crop-slider] input::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--yorozu-avatar-crop-slider-fill);
+    border: 0;
+}
+
+[data-yorozu-avatar-crop-slider] input:focus-visible::-webkit-slider-thumb {
+    background: var(--yorozu-avatar-crop-focus-tint);
+}
+
+[data-yorozu-avatar-crop-slider] input:focus-visible::-moz-range-thumb {
+    background: var(--yorozu-avatar-crop-focus-tint);
+}
+
 [data-yorozu-avatar-crop]:hover [data-yorozu-avatar-crop-slider],
 [data-yorozu-avatar-crop]:focus-within [data-yorozu-avatar-crop-slider],
 [data-yorozu-avatar-crop][data-yorozu-avatar-crop-dragging] [data-yorozu-avatar-crop-slider] {
@@ -86,6 +144,9 @@
         outline: 2px solid CanvasText;
     }
     [data-yorozu-avatar-crop]:focus-visible {
+        outline: 2px solid Highlight;
+    }
+    [data-yorozu-avatar-crop-slider] input:focus-visible {
         outline: 2px solid Highlight;
     }
 }

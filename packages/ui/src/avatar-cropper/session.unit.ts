@@ -31,8 +31,8 @@ function setup(): void {
     stage.append(image, slider)
     document.body.append(stage)
     stage.getBoundingClientRect = (): DOMRect => rect(184)
-    Object.defineProperty(image, "naturalWidth", { value: 1200 })
-    Object.defineProperty(image, "naturalHeight", { value: 900 })
+    Object.defineProperty(image, "naturalWidth", { value: 1200, configurable: true })
+    Object.defineProperty(image, "naturalHeight", { value: 900, configurable: true })
     cropper = createAvatarCropper({ stage, image, slider, inset: 18, level: () => level })
     cropper.load()
 }
@@ -160,5 +160,108 @@ describe("createAvatarCropper", () => {
         stage.dispatchEvent(new KeyboardEvent("keydown", { key: "+", bubbles: true }))
         await Promise.resolve()
         expect(percents).toEqual([125])
+    })
+
+    it("writes the slider fill stop from zoom", () => {
+        expect(slider.style.getPropertyValue("--yorozu-avatar-crop-slider-v")).toBe("0%")
+        slider.value = "1000"
+        slider.dispatchEvent(new Event("input"))
+        expect(slider.style.getPropertyValue("--yorozu-avatar-crop-slider-v")).toBe("100%")
+    })
+
+    it("clears drag capture and the dragging flag on destroy", () => {
+        let released: number[] = []
+        stage.setPointerCapture = (): void => {}
+        stage.releasePointerCapture = (id: number): void => {
+            released.push(id)
+        }
+        stage.dispatchEvent(pointer("pointerdown", 92, 92))
+        expect("yorozuAvatarCropDragging" in stage.dataset).toBe(true)
+        cropper.destroy()
+        expect("yorozuAvatarCropDragging" in stage.dataset).toBe(false)
+        expect(released).toEqual([1])
+    })
+
+    it("sets touch-action none and restores the previous value", () => {
+        cropper.destroy()
+        stage.style.touchAction = "pan-y"
+        cropper = createAvatarCropper({ stage, image, slider, inset: 18, level: () => level })
+        expect(stage.style.touchAction).toBe("none")
+        cropper.destroy()
+        expect(stage.style.touchAction).toBe("pan-y")
+        cropper = createAvatarCropper({ stage, image, slider, inset: 18, level: () => level })
+        cropper.load()
+    })
+
+    it("scales the pan when the stage size changes", () => {
+        stage.dispatchEvent(pointer("pointerdown", 92, 92))
+        stage.dispatchEvent(pointer("pointermove", 102, 92))
+        stage.dispatchEvent(pointer("pointerup", 102, 92))
+        expect(cropper.state.x).toBeCloseTo(10)
+        stage.getBoundingClientRect = (): DOMRect => rect(368)
+        cropper.relayout()
+        expect(cropper.state.x).toBeCloseTo(10 * (332 / 148))
+    })
+
+    it("load does nothing when the image has no width", () => {
+        let before = cropper.state
+        Object.defineProperty(image, "naturalWidth", { value: 0, configurable: true })
+        cropper.load()
+        expect(cropper.state).toEqual(before)
+    })
+
+    it("toBlob fills JPEG with white, skips upscale, and uses high smoothing", async () => {
+        Object.defineProperty(image, "naturalWidth", { value: 32, configurable: true })
+        Object.defineProperty(image, "naturalHeight", { value: 32, configurable: true })
+        cropper.load()
+        let sizes: number[] = []
+        let fill: string[] = []
+        let quality: string[] = []
+        let proto = HTMLCanvasElement.prototype
+        let prevContext = proto.getContext
+        let prevToBlob = proto.toBlob
+        let prevWidth = Object.getOwnPropertyDescriptor(proto, "width")
+        Object.defineProperty(proto, "width", {
+            configurable: true,
+            set(value: number) {
+                sizes.push(value)
+            },
+            get(): number {
+                return sizes.at(-1) ?? 0
+            },
+        })
+        proto.getContext = (() => ({
+            drawImage(): void {},
+            fillRect(): void {},
+            set fillStyle(value: string) {
+                fill.push(value)
+            },
+            set imageSmoothingEnabled(_value: boolean) {},
+            set imageSmoothingQuality(value: string) {
+                quality.push(value)
+            },
+        })) as unknown as typeof proto.getContext
+        proto.toBlob = ((cb: BlobCallback) => {
+            cb(new Blob(["x"]))
+        }) as unknown as typeof proto.toBlob
+        try {
+            expect(await cropper.toBlob()).not.toBeNull()
+            expect(sizes.at(-1)).toBe(32)
+            expect(fill).toContain("#ffffff")
+            expect(quality).toContain("high")
+            sizes = []
+            expect(await cropper.toBlob({ upscale: true, size: 64 })).not.toBeNull()
+            expect(sizes.at(-1)).toBe(64)
+            fill = []
+            expect(await cropper.toBlob({ type: "image/png" })).not.toBeNull()
+            expect(fill).toEqual([])
+            expect(await cropper.toBlob({ type: "image/png", background: "#00ff00" })).not.toBeNull()
+            expect(fill).toContain("#00ff00")
+        } finally {
+            proto.getContext = prevContext
+            proto.toBlob = prevToBlob
+            if (prevWidth) Object.defineProperty(proto, "width", prevWidth)
+            else delete (proto as { width?: unknown }).width
+        }
     })
 })
