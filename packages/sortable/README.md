@@ -146,7 +146,7 @@ Pass `reducedMotion: () => boolean` (stored product level, not OS MQ). `session.
 
 ## Rows that are also buttons (a pinned block)
 
-When the registered rows have their own primary action (a chat row that opens on Enter), the built-in Space/Enter grab would steal it. Turn the built-in keys off, keep the block inside its own span, and drive keyboard moves from your own shortcut:
+`keyboard` and `clampToItems` exist only on `createSortableSession`. When the registered rows have their own primary action (a chat row that opens on Enter), the built-in Space/Enter grab would steal it. Turn the built-in keys off, keep the block inside its own span, and drive keyboard moves from your own shortcut. Hosts set `touch-action: none` on the rows.
 
 ```ts
 let session = createSortableSession({
@@ -167,7 +167,7 @@ row.addEventListener("keydown", (e) => {
 })
 ```
 
-`keyboard: false` also removes the live region, so the host announces. `moveBy` is one step per call and does not fire `onDragEnd`.
+`keyboard: false` skips Space, Enter, and arrow grab, and it does not mount the live region, so the host announces. Escape still cancels a pointer drag. `moveBy` is one step per call and does not fire `onDragEnd`.
 
 ## Reorder mode
 

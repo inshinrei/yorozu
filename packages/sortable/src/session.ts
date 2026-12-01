@@ -478,12 +478,14 @@ export function createSortableSession<T>(options: SortableSessionOptions<T>): So
     }
 
     function moveBy(key: string | number, delta: number): number | null {
-        if (draggingKey != null || pendingKey != null || delta === 0) return null
+        if (draggingKey != null || pendingKey != null || !Number.isFinite(delta)) return null
+        let step = Math.trunc(delta)
+        if (step === 0) return null
         if (options.canDragKey && !options.canDragKey(key)) return null
         let items = options.getItems()
         let from = items.findIndex((item, i) => options.getKey(item, i) === key)
         if (from < 0) return null
-        let to = Math.max(0, Math.min(items.length - 1, from + delta))
+        let to = Math.max(0, Math.min(items.length - 1, from + step))
         if (to === from) return null
         options.onReorder?.(moveItem(items, from, to))
         return to
@@ -491,7 +493,7 @@ export function createSortableSession<T>(options: SortableSessionOptions<T>): So
 
     function registerItem(node: HTMLElement, key: string | number): SortableItemHandle {
         itemEls.set(key, node)
-        if (options.keyboard !== false) keyboard.onRegister()
+        keyboard.onRegister()
         return {
             update(nextKey: string | number) {
                 if (nextKey === key) return
@@ -501,7 +503,7 @@ export function createSortableSession<T>(options: SortableSessionOptions<T>): So
             },
             destroy() {
                 if (itemEls.get(key) === node) itemEls.delete(key)
-                if (options.keyboard !== false) keyboard.onUnregister()
+                keyboard.onUnregister()
             },
         }
     }
@@ -519,6 +521,7 @@ export function createSortableSession<T>(options: SortableSessionOptions<T>): So
         srcAndInsert,
         handleSelector: options.handleSelector,
         announce: options.announce,
+        escapeOnly: options.keyboard === false,
     })
 
     return {

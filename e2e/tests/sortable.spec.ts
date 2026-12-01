@@ -254,6 +254,18 @@ test("pinned block: a drag past the last pinned row stays inside the block", asy
     expect((await u1.boundingBox())!.y).toBe(u1Before!.y)
 })
 
+test("pinned block: Escape cancels a pointer drag", async ({ page }) => {
+    await page.goto("/sortable.html")
+    let list = page.locator("#list-pins")
+    let from = boxCenter((await list.locator('[data-key="p1"]').boundingBox())!)
+    await page.mouse.move(from.x, from.y)
+    await page.mouse.down()
+    await page.mouse.move(from.x, from.y + 14)
+    await page.mouse.move(from.x, from.y + 80, { steps: 8 })
+    await page.keyboard.press("Escape")
+    await expect(page.locator("#order-pins")).toHaveText("p1,p2,p3,u1,u2")
+})
+
 test("pinned block: Enter on a row button still clicks it, Alt+Arrow moves it with moveBy", async ({ page }) => {
     await page.goto("/sortable.html")
     let list = page.locator("#list-pins")

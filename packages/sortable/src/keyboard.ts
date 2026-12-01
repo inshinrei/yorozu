@@ -51,6 +51,7 @@ export type SortableKeyboardSession = {
     srcAndInsert(): { srcIdx: number; insertIndex: number; length: number; key: string | number } | null
     handleSelector?: string
     announce?: SortableAnnounce
+    escapeOnly?: boolean
 }
 
 export function attachSortableKeyboard(session: SortableKeyboardSession): {
@@ -125,6 +126,7 @@ export function attachSortableKeyboard(session: SortableKeyboardSession): {
             if (grabbed) say("cancelled", info)
             return
         }
+        if (session.escapeOnly) return
         if (event.ctrlKey || event.metaKey || event.altKey) return
         if (isTypingField(event.target)) return
         if (session.getPending() || (session.getDraggingKey() != null && !session.getKeyboardGrab())) {
@@ -208,7 +210,7 @@ export function attachSortableKeyboard(session: SortableKeyboardSession): {
             if (session.itemEls.size >= 1 && !keydownBound) {
                 document.addEventListener("keydown", onKeyDown)
                 keydownBound = true
-                mountLiveRegion()
+                if (!session.escapeOnly) mountLiveRegion()
             }
         },
         onUnregister(): void {

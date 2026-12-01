@@ -992,6 +992,25 @@ describe("createSortableSession moveBy", () => {
         session.moveBy("a", 1)
         expect(onDragEnd).not.toHaveBeenCalled()
     })
+
+    it("truncates a fractional delta and rejects NaN and Infinity", () => {
+        let { session, onReorder } = setup({ items: ["a", "b", "c", "d"] })
+        expect(session.moveBy("a", 1.9)).toBe(1)
+        expect(onReorder.mock.calls[0]![0]).toEqual(["b", "a", "c", "d"])
+        expect(session.moveBy("d", -1.9)).toBe(2)
+        expect(onReorder.mock.calls[1]![0]).toEqual(["a", "b", "d", "c"])
+        expect(session.moveBy("b", Number.NaN)).toBeNull()
+        expect(session.moveBy("b", Number.POSITIVE_INFINITY)).toBeNull()
+        expect(session.moveBy("b", Number.NEGATIVE_INFINITY)).toBeNull()
+        expect(session.moveBy("b", 0.4)).toBeNull()
+        expect(onReorder).toHaveBeenCalledTimes(2)
+    })
+
+    it("onReorder keeps neighbors that canDragKey refuses", () => {
+        let { session, onReorder } = setup({ items: ["a", "b", "c"], canDragKey: (k) => k !== "c" })
+        expect(session.moveBy("a", 1)).toBe(1)
+        expect(onReorder.mock.calls[0]![0]).toEqual(["b", "a", "c"])
+    })
 })
 
 describe("createSortableSession keyboard: false", () => {
@@ -1017,6 +1036,41 @@ describe("createSortableSession keyboard: false", () => {
         expect(onReorder.mock.calls[0]![0]).toEqual(["b", "a", "c"])
         expect(session.moveBy("c", -1)).toBe(1)
     })
+
+    it("destroying the last registered item during a pointer drag cancels", () => {
+        let onDragEnd = vi.fn()
+        let { session, onReorder } = setup({ keyboard: false, onDragEnd, getItemSize: () => 40 })
+        let regs = registerKeys(session, ["a", "b", "c"])
+        session.pointerDown("a", pointer("pointerdown", 0, 20))
+        moveTo(0, 70)
+        expect(session.isActive).toBe(true)
+        for (let handle of regs) handle.destroy()
+        expect(session.isActive).toBe(false)
+        expect(onDragEnd).toHaveBeenCalledWith("cancel")
+        expect(onReorder).not.toHaveBeenCalled()
+        upAt(0, 70)
+        expect(onReorder).not.toHaveBeenCalled()
+    })
+
+    it("Escape cancels a pointer drag, and Space still does not grab", () => {
+        let onDragEnd = vi.fn()
+        let { session, onReorder } = setup({
+            items: ["a", "b", "c"],
+            keyboard: false,
+            onDragEnd,
+            getItemSize: () => 40,
+        })
+        let nodes = mountFocusable(session, ["a", "b", "c"])
+        session.pointerDown("a", pointer("pointerdown", 0, 20))
+        moveTo(0, 70)
+        expect(session.isActive).toBe(true)
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }))
+        expect(session.isActive).toBe(false)
+        expect(onReorder).not.toHaveBeenCalled()
+        expect(onDragEnd).toHaveBeenCalledWith("cancel")
+        press(nodes.get("a")!, " ")
+        expect(session.isActive).toBe(false)
+    })
 })
 
 describe("createSortableSession clampToItems", () => {
@@ -1041,6 +1095,20 @@ describe("createSortableSession clampToItems", () => {
         moveTo(0, 600)
         expect(session.getOffset("b")).toBe(540)
         expect(session.getOverlayOffset()).toBe(540)
+    })
+
+    it("clamps using each row's own start and end when heights differ", () => {
+        let { session } = setup({ clampToItems: true, items: ["a", "b", "c"] })
+        session.registerItem(fakeEl(0, 20), "a")
+        session.registerItem(fakeEl(20, 40), "b")
+        session.registerItem(fakeEl(60, 80), "c")
+        session.pointerDown("b", pointer("pointerdown", 0, 40))
+        moveTo(0, 600)
+        expect(session.getOffset("b")).toBe(80)
+        expect(session.getOverlayOffset()).toBe(80)
+        moveTo(0, -600)
+        expect(session.getOffset("b")).toBe(-20)
+        expect(session.getOverlayOffset()).toBe(-20)
     })
 
     it("the clamp follows auto-scroll: the overlay bound shrinks by the scrolled distance", () => {
