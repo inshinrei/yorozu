@@ -11,3 +11,130 @@
     --yorozu-avatar-crop-slider-reveal-ms: 160ms;
     --yorozu-avatar-crop-focus-tint: #ffffff38;
 }
+
+/* date picker: light by default, dark under prefers-color-scheme: dark, [data-theme] on the picker or an ancestor overrides */
+[data-yorozu-date-picker] {
+    --yorozu-date-picker-font: inherit;
+    --yorozu-date-picker-bg: #ffffff;
+    --yorozu-date-picker-fg: #0d0d0d;
+    --yorozu-date-picker-fg-secondary: #555555;
+    --yorozu-date-picker-fg-weekday: #636363;
+    --yorozu-date-picker-fg-disabled: #a6a6a6;
+    --yorozu-date-picker-accent: #111111;
+    --yorozu-date-picker-accent-on: #ffffff;
+    --yorozu-date-picker-today-fg: color-mix(
+        in oklab,
+        var(--yorozu-date-picker-accent) 80%,
+        var(--yorozu-date-picker-fg)
+    );
+    --yorozu-date-picker-selected-bg: color-mix(in oklab, var(--yorozu-date-picker-accent) 12%, transparent);
+    --yorozu-date-picker-selected-fg: color-mix(
+        in oklab,
+        var(--yorozu-date-picker-accent) 80%,
+        var(--yorozu-date-picker-fg)
+    );
+    --yorozu-date-picker-hover-bg: rgba(0, 0, 0, 0.045);
+    --yorozu-date-picker-pressed-bg: rgba(0, 0, 0, 0.08);
+    --yorozu-date-picker-focus-bg: var(--yorozu-date-picker-accent);
+    --yorozu-date-picker-focus-fg: var(--yorozu-date-picker-accent-on);
+    --yorozu-date-picker-field-bg: rgba(13, 13, 13, 0.05);
+    --yorozu-date-picker-chip-bg: rgba(0, 0, 0, 0.05);
+    --yorozu-date-picker-danger: #bf2433;
+    --yorozu-date-picker-radius: 18px;
+    --yorozu-date-picker-padding: 14px;
+    --yorozu-date-picker-cell: 40px;
+    --yorozu-date-picker-cell-gap: 2px;
+    --yorozu-date-picker-cell-radius: 50%;
+    --yorozu-date-picker-month-ms: 220ms;
+    --yorozu-date-picker-press-scale: 0.92;
+    color-scheme: light;
+}
+
+[data-yorozu-date-picker][data-size="touch"] {
+    --yorozu-date-picker-cell: 44px;
+}
+
+@media (prefers-color-scheme: dark) {
+    [data-yorozu-date-picker] {
+        --yorozu-date-picker-bg: #1b1b1b;
+        --yorozu-date-picker-fg: #f2f2f2;
+        --yorozu-date-picker-fg-secondary: #a6a6a6;
+        --yorozu-date-picker-fg-weekday: #8c8c8c;
+        --yorozu-date-picker-fg-disabled: #5c5c5c;
+        --yorozu-date-picker-accent: #f2f2f2;
+        --yorozu-date-picker-accent-on: #0d0d0d;
+        --yorozu-date-picker-selected-bg: color-mix(in oklab, var(--yorozu-date-picker-accent) 16%, transparent);
+        --yorozu-date-picker-selected-fg: color-mix(
+            in oklab,
+            var(--yorozu-date-picker-accent) 72%,
+            var(--yorozu-date-picker-fg)
+        );
+        --yorozu-date-picker-today-fg: color-mix(
+            in oklab,
+            var(--yorozu-date-picker-accent) 72%,
+            var(--yorozu-date-picker-fg)
+        );
+        --yorozu-date-picker-hover-bg: rgba(255, 255, 255, 0.05);
+        --yorozu-date-picker-pressed-bg: rgba(255, 255, 255, 0.09);
+        --yorozu-date-picker-field-bg: rgba(242, 242, 242, 0.07);
+        --yorozu-date-picker-chip-bg: rgba(255, 255, 255, 0.07);
+        --yorozu-date-picker-danger: #ff6b6f;
+        color-scheme: dark;
+    }
+}
+
+:where([data-theme="dark"]) [data-yorozu-date-picker],
+[data-yorozu-date-picker][data-theme="dark"] {
+    --yorozu-date-picker-bg: #1b1b1b;
+    --yorozu-date-picker-fg: #f2f2f2;
+    --yorozu-date-picker-fg-secondary: #a6a6a6;
+    --yorozu-date-picker-fg-weekday: #8c8c8c;
+    --yorozu-date-picker-fg-disabled: #5c5c5c;
+    --yorozu-date-picker-accent: #f2f2f2;
+    --yorozu-date-picker-accent-on: #0d0d0d;
+    --yorozu-date-picker-selected-bg: color-mix(in oklab, var(--yorozu-date-picker-accent) 16%, transparent);
+    --yorozu-date-picker-selected-fg: color-mix(
+        in oklab,
+        var(--yorozu-date-picker-accent) 72%,
+        var(--yorozu-date-picker-fg)
+    );
+    --yorozu-date-picker-today-fg: color-mix(
+        in oklab,
+        var(--yorozu-date-picker-accent) 72%,
+        var(--yorozu-date-picker-fg)
+    );
+    --yorozu-date-picker-hover-bg: rgba(255, 255, 255, 0.05);
+    --yorozu-date-picker-pressed-bg: rgba(255, 255, 255, 0.09);
+    --yorozu-date-picker-field-bg: rgba(242, 242, 242, 0.07);
+    --yorozu-date-picker-chip-bg: rgba(255, 255, 255, 0.07);
+    --yorozu-date-picker-danger: #ff6b6f;
+    color-scheme: dark;
+}
+
+:where([data-theme="light"]) [data-yorozu-date-picker],
+[data-yorozu-date-picker][data-theme="light"] {
+    --yorozu-date-picker-bg: #ffffff;
+    --yorozu-date-picker-fg: #0d0d0d;
+    --yorozu-date-picker-fg-secondary: #555555;
+    --yorozu-date-picker-fg-weekday: #636363;
+    --yorozu-date-picker-fg-disabled: #a6a6a6;
+    --yorozu-date-picker-accent: #111111;
+    --yorozu-date-picker-accent-on: #ffffff;
+    --yorozu-date-picker-selected-bg: color-mix(in oklab, var(--yorozu-date-picker-accent) 12%, transparent);
+    --yorozu-date-picker-selected-fg: color-mix(
+        in oklab,
+        var(--yorozu-date-picker-accent) 80%,
+        var(--yorozu-date-picker-fg)
+    );
+    --yorozu-date-picker-today-fg: color-mix(
+        in oklab,
+        var(--yorozu-date-picker-accent) 80%,
+        var(--yorozu-date-picker-fg)
+    );
+    --yorozu-date-picker-hover-bg: rgba(0, 0, 0, 0.045);
+    --yorozu-date-picker-pressed-bg: rgba(0, 0, 0, 0.08);
+    --yorozu-date-picker-field-bg: rgba(13, 13, 13, 0.05);
+    --yorozu-date-picker-chip-bg: rgba(0, 0, 0, 0.05);
+    --yorozu-date-picker-danger: #bf2433;
+    color-scheme: light;
+}

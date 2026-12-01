@@ -1,13 +1,13 @@
 {
     "name": "@yorozu/ui",
-    "version": "1.1.61",
+    "version": "1.1.62",
     "type": "module",
     "sideEffects": [
         "*.css"
     ],
     "author": "inshinrei",
     "license": "MIT",
-    "description": "framework-agnostic interactive UI components: avatar cropper",
+    "description": "framework-agnostic interactive UI components: avatar cropper, calendar / date picker",
     "exports": {
         ".": "./src/index.ts",
         "./tokens.css": "./src/tokens.css",

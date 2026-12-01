@@ -24,6 +24,7 @@ export default defineConfig({
         { name: "smoke", testMatch: /smoke\.spec\.ts/ },
         { name: "confirm-tooltip", testMatch: /confirm-tooltip\.spec\.ts/ },
         { name: "context-menu", testMatch: /context-menu.*\.spec\.ts/ },
+        { name: "date-picker", testMatch: /date-picker\.spec\.ts/ },
         { name: "island", testMatch: /island\.spec\.ts/ },
         { name: "media-viewer", testMatch: /media-viewer.*\.spec\.ts/ },
         { name: "sortable", testMatch: /sortable\.spec\.ts/ },

@@ -1,8 +1,8 @@
 # @yorozu/ui
 
-Framework-agnostic interactive UI components. You own the DOM; each component is a session you attach to your markup.
+Framework-agnostic interactive UI components.
 
-v1 ships one component: the avatar cropper.
+v1 ships two components. The avatar cropper attaches to host-owned markup. The date picker ships its own markup under a host node.
 
 Import `@yorozu/ui/tokens.css` for the variables. Import `@yorozu/ui/default.css` when you want the layout rules (it imports `./tokens.css`).
 
@@ -88,3 +88,49 @@ The session writes `--yorozu-avatar-crop-diameter` on the stage and `--yorozu-av
 ### Export
 
 `rect()` returns the square crop in natural image pixels. `toBlob()` draws it to a canvas (default 512 px JPEG, quality 0.9). JPEG gets a white fill so transparent corners stay light. Pass `background` to override. The canvas is not larger than the crop unless `upscale: true`. A cross-origin image without CORS taints the canvas and `toBlob()` resolves `null`; use `rect()` and crop on the server, or load the file through `URL.createObjectURL`.
+
+## Date picker
+
+`createDatePicker(host, config)` appends `[data-yorozu-date-picker]` under `host`. You do not supply the grid markup.
+
+```ts
+import "@yorozu/ui/default.css"
+import { createDatePicker } from "@yorozu/ui"
+
+let picker = createDatePicker(host, {
+    value: new Date(2026, 10, 30, 9, 0),
+    min: new Date(),
+    weekStartsOn: 1,
+    locale: "en-GB",
+    time: { step: 15, quick: ["09:00", "13:00", "18:00"], initial: "09:00" },
+    theme: "auto",
+    size: "compact",
+})
+picker.value()
+picker.error()
+picker.setValue(d)
+picker.setBounds(min, max)
+picker.showMonth(year, month)
+picker.focus()
+picker.destroy()
+```
+
+`theme` is `"auto"`, `"light"`, or `"dark"`. `"auto"` follows `prefers-color-scheme` and a `[data-theme]` ancestor. `size` is `"compact"` (40px cells) or `"touch"` (44px cells). Override copy through `labels`. `defaultDatePickerLabels(locale)` supplies Intl month, weekday, and day names.
+
+`onChange(value, reason)` fires for `"day"`, `"time"`, `"quick"`, and `"set"`. `onCommit(value)` fires on Enter when the value is valid.
+
+`createCalendar` is headless. It returns `weeks()`, `weekdays()`, `key()`, and `clear()`. The date picker keeps that session on `picker.calendar`.
+
+### Keyboard
+
+Left and Right move one day. Up and Down move one week. Home and End jump to the week start or end. PageUp and PageDown move one month. Shift+PageUp and Shift+PageDown move one year. Enter or Space selects.
+
+On the time spinbuttons, Up and Down step hours by 1 and minutes by `step`. PageUp and PageDown step 6 hours or 15 minutes. Home, End, and two-digit typing work. Enter commits.
+
+### Tokens
+
+Custom properties `--yorozu-date-picker-*`: `bg`, `fg`, `fg-secondary`, `fg-weekday`, `fg-disabled`, `accent`, `accent-on`, `today-fg`, `selected-bg`, `selected-fg`, `hover-bg`, `pressed-bg`, `focus-bg`, `focus-fg`, `field-bg`, `chip-bg`, `danger`, `radius`, `padding`, `cell`, `cell-gap`, `cell-radius`, `month-ms`, `press-scale`, `font`.
+
+Setting `--yorozu-date-picker-accent` recolours selected, today, and focus through `color-mix`. Focus is a fill using `focus-bg` and `focus-fg`. Outlines appear only under `forced-colors: active`.
+
+A month change slides 14 px and fades over `--yorozu-date-picker-month-ms` (220 ms, `DATE_PICKER_MONTH_MS`). Reduced motion is instant.
