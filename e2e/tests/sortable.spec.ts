@@ -263,6 +263,7 @@ test("pinned block: Escape cancels a pointer drag", async ({ page }) => {
     await page.mouse.move(from.x, from.y + 14)
     await page.mouse.move(from.x, from.y + 80, { steps: 8 })
     await page.keyboard.press("Escape")
+    await page.mouse.up()
     await expect(page.locator("#order-pins")).toHaveText("p1,p2,p3,u1,u2")
 })
 
