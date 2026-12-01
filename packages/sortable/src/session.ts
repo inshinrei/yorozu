@@ -36,6 +36,8 @@ export type SortableSessionOptions<T> = {
     feel?: Partial<SortableFeel>
     handleSelector?: string
     announce?: SortableAnnounce
+    keyboard?: boolean
+    clampToItems?: boolean
 }
 
 export type SortableItemHandle = {
@@ -57,6 +59,7 @@ export type SortableSession = {
     pointerDown(key: string | number, e: PointerEvent): void
     activate(key: string | number, clientX: number, clientY: number): void
     cancel(): void
+    moveBy(key: string | number, delta: number): number | null
 }
 
 export function findScrollParent(el: HTMLElement | null, axis: SortableAxis = "y"): HTMLElement | null {
@@ -210,7 +213,7 @@ export function createSortableSession<T>(options: SortableSessionOptions<T>): So
                 if (!from || !to) return 0
                 return to.start - from.start
             }
-            return pointerDelta() + autoScroll.scrollDelta
+            return clampDelta(pointerDelta() + autoScroll.scrollDelta, a, 0)
         }
         let o = toTargetIndex(a, insertIndex)
         let shift = getShift()
@@ -221,7 +224,14 @@ export function createSortableSession<T>(options: SortableSessionOptions<T>): So
 
     function getOverlayOffset(): number {
         if (draggingKey == null) return 0
-        return pointerDelta()
+        return clampDelta(pointerDelta(), baseKeys.indexOf(draggingKey), autoScroll.scrollDelta)
+    }
+
+    function clampDelta(delta: number, a: number, scrolled: number): number {
+        if (!options.clampToItems || a < 0 || snapshots.length === 0) return delta
+        let min = snapshots[0]!.start - snapshots[a]!.start - scrolled
+        let max = snapshots[snapshots.length - 1]!.end - snapshots[a]!.end - scrolled
+        return Math.max(min, Math.min(max, delta))
     }
 
     function reset(): void {
@@ -467,6 +477,20 @@ export function createSortableSession<T>(options: SortableSessionOptions<T>): So
         return { srcIdx, insertIndex, length: baseKeys.length, key: draggingKey }
     }
 
+    function moveBy(key: string | number, delta: number): number | null {
+        if (draggingKey != null || pendingKey != null || !Number.isFinite(delta)) return null
+        let step = Math.trunc(delta)
+        if (step === 0) return null
+        if (options.canDragKey && !options.canDragKey(key)) return null
+        let items = options.getItems()
+        let from = items.findIndex((item, i) => options.getKey(item, i) === key)
+        if (from < 0) return null
+        let to = Math.max(0, Math.min(items.length - 1, from + step))
+        if (to === from) return null
+        options.onReorder?.(moveItem(items, from, to))
+        return to
+    }
+
     function registerItem(node: HTMLElement, key: string | number): SortableItemHandle {
         itemEls.set(key, node)
         keyboard.onRegister()
@@ -497,6 +521,7 @@ export function createSortableSession<T>(options: SortableSessionOptions<T>): So
         srcAndInsert,
         handleSelector: options.handleSelector,
         announce: options.announce,
+        escapeOnly: options.keyboard === false,
     })
 
     return {
@@ -532,5 +557,6 @@ export function createSortableSession<T>(options: SortableSessionOptions<T>): So
         pointerDown,
         activate,
         cancel,
+        moveBy,
     }
 }

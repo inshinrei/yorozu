@@ -143,3 +143,58 @@ mountWithReorder(
     HOLD_KEYS,
     false,
 )
+
+{
+    let list = requireEl("list-pins")
+    let order = requireEl("order-pins")
+    let clicks = requireEl("clicks-pins")
+    let pinned = ["p1", "p2", "p3"]
+    let rest = ["u1", "u2"]
+    let nodes = new Map<string, HTMLElement>()
+    let handles: SortableItemHandle[] = []
+    let count = 0
+    let session: SortableSession = createSortableSession({
+        axis: "y",
+        getItems: () => pinned,
+        getKey: (item) => item,
+        keyboard: false,
+        clampToItems: true,
+        onReorder: (next) => {
+            pinned = next
+            render()
+        },
+    })
+    session.subscribe(() => paintSortableTransforms(session, nodes))
+    const render = (): void => {
+        for (let handle of handles) handle.destroy()
+        handles = []
+        nodes.clear()
+        list.replaceChildren()
+        for (let key of [...pinned, ...rest]) {
+            let node = document.createElement("button")
+            node.dataset.key = key
+            node.textContent = key
+            node.addEventListener("click", () => {
+                count += 1
+                clicks.textContent = String(count)
+            })
+            list.append(node)
+            if (!pinned.includes(key)) continue
+            node.dataset.pinned = ""
+            handles.push(session.registerItem(node, key))
+            nodes.set(key, node)
+            node.addEventListener("pointerdown", (event: PointerEvent) => session.pointerDown(key, event))
+            node.addEventListener("keydown", (event: KeyboardEvent) => {
+                if (!event.altKey || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return
+                event.preventDefault()
+                if (session.moveBy(key, event.key === "ArrowUp" ? -1 : 1) != null) {
+                    list.querySelector<HTMLElement>(`[data-key="${key}"]`)?.focus()
+                }
+            })
+        }
+        order.textContent = [...pinned, ...rest].join(",")
+        clicks.textContent = String(count)
+        paintSortableTransforms(session, nodes)
+    }
+    render()
+}

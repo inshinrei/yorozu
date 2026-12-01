@@ -200,6 +200,7 @@ type SortableSession = {
     pointerDown(key: string | number, e: PointerEvent): void
     activate(key: string | number, clientX: number, clientY: number): void
     cancel(): void
+    moveBy(key: string | number, delta: number): number | null
 }
 
 type SortableSessionOptions<T> = {
@@ -219,6 +220,8 @@ type SortableSessionOptions<T> = {
     feel?: Partial<SortableFeel>
     handleSelector?: string
     announce?: SortableAnnounce
+    keyboard?: boolean
+    clampToItems?: boolean
 }
 
 function toTargetIndex(srcIdx: number, visualIdx: number): number
@@ -227,12 +230,14 @@ type ViewportRect = { top: number; bottom: number }
 
 ```
 
-
 ## Defaults
 
 - `createSortableSession` requires `axis`, `getItems`, and `getKey`. `activation` defaults to `POINTER_ACTIVATION` (`delayMs` 0, `moveThresholdPx` 10, `delayFailPx` 4). `HOLD_ACTIVATION` is the 200ms hold preset. `autoScrollZonePx` defaults to `AUTO_SCROLL_ZONE_PX`, `autoScrollMaxPxPerFrame` to `AUTO_SCROLL_MAX_PX_PER_FRAME`. `canDragKey` defaults to allowing every key. `feel` overlays `SORTABLE_FEEL` (`liftScale` 1.05, `siblingMs` 250, `siblingEase` `cubic-bezier(0.42, 0, 0.58, 1)`).
 - `createSortableBothAxis` uses the same activation, feel, and `reducedMotion` rules, without a single `axis`.
 - Space or Enter starts a keyboard grab when the focused node is the registered row. `handleSelector` also allows a matching descendant. Other descendants, including buttons and links, do not grab, and a keydown that is already `defaultPrevented` does not grab.
+- `keyboard` and `clampToItems` exist only on `createSortableSession`. `keyboard` defaults to `true`. `false` skips Space, Enter, and arrow grab, and it does not mount the live region, so Space, Enter, and arrows keep their native meaning on the rows. Escape still cancels a pointer drag. `moveBy` is unaffected.
+- `clampToItems` defaults to `false`. `true` clamps `getOffset(draggingKey)` and `getOverlayOffset()` to the span of the keys in `getItems()` (measured at drag start; the overlay bound shifts by the auto-scrolled distance).
+- `moveBy(key, delta)` moves one key inside `getItems()` order, truncates a fractional `delta`, clamps the target index to the ends, calls `onReorder` with the new array and returns the new index. The array still includes items that `canDragKey` refuses. It returns `null`, without calling `onReorder`, for an unknown key, `canDragKey` false on the moved key, `NaN` or non-finite `delta`, `delta` that truncates to 0, no movement left, or a drag in progress. It is not a gesture: `onDragEnd` does not fire.
 - `findScrollParent(el, axis = "y")` walks parents for `overflow` `auto` | `scroll` | `overlay` that actually overflow.
 
 ## Reduced motion
