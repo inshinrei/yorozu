@@ -27,7 +27,7 @@ type AvatarCropChangeReason = "load" | "drag" | "pinch" | "wheel" | "slider" | "
 
 type AvatarCropper = {
     readonly state: CropState
-    load(): void
+    load(): boolean
     relayout(): void
     zoomBy(factor: number): Playback
     reset(): Playback
@@ -53,6 +53,7 @@ type AvatarCropperConfig = {
     level?: () => AnimationLevel
     onChange?: (state: CropState, reason: AvatarCropChangeReason) => void
     announce?: (percent: number) => void
+    valueText?: (percent: number) => string
 }
 
 type CropFrame = { imageWidth: number; imageHeight: number; diameter: number; maxZoom?: number }

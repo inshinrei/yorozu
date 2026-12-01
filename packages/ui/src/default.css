@@ -113,12 +113,8 @@
     border: 0;
 }
 
-[data-yorozu-avatar-crop-slider] input:focus-visible::-webkit-slider-thumb {
-    background: var(--yorozu-avatar-crop-focus-tint);
-}
-
-[data-yorozu-avatar-crop-slider] input:focus-visible::-moz-range-thumb {
-    background: var(--yorozu-avatar-crop-focus-tint);
+[data-yorozu-avatar-crop-slider]:has(input:focus-visible) {
+    background: color-mix(in oklab, var(--yorozu-avatar-crop-slider-bg), var(--yorozu-avatar-crop-focus-tint));
 }
 
 [data-yorozu-avatar-crop]:hover [data-yorozu-avatar-crop-slider],

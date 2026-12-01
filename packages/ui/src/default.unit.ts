@@ -17,8 +17,9 @@ describe("avatar cropper default.css", () => {
     })
 
     it("focus on the slider is a fill, with outline only under forced-colors", () => {
-        expect(css).toContain("[data-yorozu-avatar-crop-slider] input:focus-visible")
-        expect(css).toContain("var(--yorozu-avatar-crop-focus-tint)")
+        expect(css).toContain("[data-yorozu-avatar-crop-slider]:has(input:focus-visible)")
+        expect(css).not.toMatch(/input:focus-visible::-webkit-slider-thumb/)
+        expect(css).not.toMatch(/input:focus-visible::-moz-range-thumb/)
         let inputBlock = css.slice(css.indexOf("[data-yorozu-avatar-crop-slider] input {"))
         expect(inputBlock).toContain("outline: none")
         expect(css).toMatch(/forced-colors: active[\s\S]*\[data-yorozu-avatar-crop-slider\] input:focus-visible/)

@@ -28,6 +28,7 @@ let cropper = createAvatarCropper({
     slider,
     inset: 18,
     announce: (percent) => (live.textContent = `Zoom ${percent} %`),
+    valueText: (percent) => `Zoom ${percent} %`,
 })
 image.onload = () => cropper.load()
 image.src = URL.createObjectURL(file)
@@ -60,7 +61,7 @@ Under `prefers-reduced-motion: reduce`, default.css keeps the slider shown with 
 
 ### Focus
 
-No outline. Keyboard focus tints the dim area (`--yorozu-avatar-crop-focus-tint`). The zoom slider thumb uses the same fill. Under `forced-colors: active` the window, the stage, and the slider get system outlines.
+No outline. Keyboard focus tints the dim area (`--yorozu-avatar-crop-focus-tint`). The zoom slider bar uses the same fill. The thumb stays `--yorozu-avatar-crop-slider-fill`. Under `forced-colors: active` the window, the stage, and the slider get system outlines.
 
 ### Tokens
 
@@ -80,7 +81,9 @@ No outline. Keyboard focus tints the dim area (`--yorozu-avatar-crop-focus-tint`
 }
 ```
 
-The session writes `--yorozu-avatar-crop-diameter` on the stage.
+The session writes `--yorozu-avatar-crop-diameter` on the stage and `--yorozu-avatar-crop-slider-v` on the range input (0%–100% of the log zoom). Pass `valueText` to set `aria-valuetext` from the zoom percent.
+
+`load()` returns `false` when the image has no `naturalWidth` (broken decode, or an SVG with no intrinsic size).
 
 ### Export
 

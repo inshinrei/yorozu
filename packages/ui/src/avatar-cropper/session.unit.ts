@@ -206,8 +206,25 @@ describe("createAvatarCropper", () => {
     it("load does nothing when the image has no width", () => {
         let before = cropper.state
         Object.defineProperty(image, "naturalWidth", { value: 0, configurable: true })
-        cropper.load()
+        expect(cropper.load()).toBe(false)
         expect(cropper.state).toEqual(before)
+    })
+
+    it("sets aria-valuetext from valueText", async () => {
+        cropper.destroy()
+        cropper = createAvatarCropper({
+            stage,
+            image,
+            slider,
+            inset: 18,
+            level: () => level,
+            valueText: (percent) => `Zoom ${percent} %`,
+        })
+        expect(cropper.load()).toBe(true)
+        expect(slider.getAttribute("aria-valuetext")).toBe("Zoom 100 %")
+        stage.dispatchEvent(new KeyboardEvent("keydown", { key: "+", bubbles: true }))
+        await Promise.resolve()
+        expect(slider.getAttribute("aria-valuetext")).toBe("Zoom 125 %")
     })
 
     it("toBlob fills JPEG with white, skips upscale, and uses high smoothing", async () => {

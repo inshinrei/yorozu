@@ -31,12 +31,14 @@ export type AvatarCropperConfig = {
     onChange?: (state: CropState, reason: AvatarCropChangeReason) => void
     /** Zoom percent relative to cover-fit, e.g. 125. Host owns the copy. */
     announce?: (percent: number) => void
+    /** Host-owned `aria-valuetext` for the slider, from the same percent. */
+    valueText?: (percent: number) => string
 }
 
 export type AvatarCropper = {
     readonly state: CropState
-    /** Call after the image has decoded (or changed). Resets to cover-fit, centred. */
-    load(): void
+    /** Call after the image has decoded (or changed). Resets to cover-fit, centred. False when the image has no width. */
+    load(): boolean
     /** Re-measure the stage, keep the relative zoom. */
     relayout(): void
     zoomBy(factor: number): Playback
@@ -92,6 +94,7 @@ export function createAvatarCropper(config: AvatarCropperConfig): AvatarCropper 
         if (slider) {
             if (!sliderActive) slider.value = String(Math.round(scaleToSlider(frame, s.scale) * SLIDER_MAX))
             slider.style.setProperty("--yorozu-avatar-crop-slider-v", `${(Number(slider.value) / SLIDER_MAX) * 100}%`)
+            if (config.valueText) slider.setAttribute("aria-valuetext", config.valueText(zoomPercent(s.scale)))
         }
     }
 
@@ -169,8 +172,12 @@ export function createAvatarCropper(config: AvatarCropperConfig): AvatarCropper 
         return running && target ? target : legalizeCrop(frame, state)
     }
 
+    function zoomPercent(scale: number): number {
+        return Math.round((scale / minCropScale(frame)) * 100)
+    }
+
     function announceZoom(scale: number): void {
-        config.announce?.(Math.round((scale / minCropScale(frame)) * 100))
+        config.announce?.(zoomPercent(scale))
     }
 
     function relative(e: { clientX: number; clientY: number }): { x: number; y: number } {
@@ -308,11 +315,12 @@ export function createAvatarCropper(config: AvatarCropperConfig): AvatarCropper 
         get state(): CropState {
             return { ...state }
         },
-        load(): void {
-            if (!image.naturalWidth) return
+        load(): boolean {
+            if (!image.naturalWidth) return false
             stop()
             measure()
             commit({ scale: minCropScale(frame), x: 0, y: 0 }, "load")
+            return true
         },
         relayout(): void {
             let d0 = frame.diameter
