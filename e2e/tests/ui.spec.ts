@@ -34,6 +34,17 @@ test("keyboard: + zooms, arrows pan, 0 resets", async ({ page }) => {
     expect(await page.evaluate(() => window.__cropper.state.scale)).toBeCloseTo(s0, 3)
 })
 
+test("slider arrows move zoom, not the photo", async ({ page }) => {
+    let input = page.locator("[data-yorozu-avatar-crop-slider] input")
+    await page.locator("[data-yorozu-avatar-crop]").hover()
+    await input.focus()
+    let before = await input.inputValue()
+    let x0 = await page.evaluate(() => window.__cropper.state.x)
+    await page.keyboard.press("ArrowRight")
+    expect(await input.inputValue()).not.toBe(before)
+    expect(await page.evaluate(() => window.__cropper.state.x)).toBe(x0)
+})
+
 test("slider reveals on hover and maps to zoom", async ({ page }) => {
     let bar = page.locator("[data-yorozu-avatar-crop-slider]")
     await page.mouse.move(5, 5)

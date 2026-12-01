@@ -29,8 +29,8 @@ export type AvatarCropperConfig = {
     maxZoom?: number
     level?: () => AnimationLevel
     onChange?: (state: CropState, reason: AvatarCropChangeReason) => void
-    /** Polite announcement text, e.g. "Zoom 140 %". */
-    announce?: (text: string) => void
+    /** Zoom percent relative to cover-fit, e.g. 125. Host owns the copy. */
+    announce?: (percent: number) => void
 }
 
 export type AvatarCropper = {
@@ -145,7 +145,7 @@ export function createAvatarCropper(config: AvatarCropperConfig): AvatarCropper 
     }
 
     function announceZoom(scale: number): void {
-        config.announce?.(`Zoom ${Math.round((scale / minCropScale(frame)) * 100)} %`)
+        config.announce?.(Math.round((scale / minCropScale(frame)) * 100))
     }
 
     function relative(e: { clientX: number; clientY: number }): { x: number; y: number } {
@@ -229,6 +229,7 @@ export function createAvatarCropper(config: AvatarCropperConfig): AvatarCropper 
     }
 
     function onKeyDown(e: KeyboardEvent): void {
+        if (e.target !== stage) return
         let n = e.shiftKey ? 32 : 8
         let pan: Record<string, [number, number]> = {
             ArrowLeft: [n, 0],
@@ -303,15 +304,25 @@ export function createAvatarCropper(config: AvatarCropperConfig): AvatarCropper 
             return cropRect(frame, state)
         },
         toBlob(opts?: { size?: number; type?: string; quality?: number }): Promise<Blob | null> {
-            let size = opts?.size ?? 512
-            let r = cropRect(frame, state)
-            let canvas = document.createElement("canvas")
-            canvas.width = size
-            canvas.height = size
-            let ctx = canvas.getContext("2d")
-            if (!ctx) return Promise.resolve(null)
-            ctx.drawImage(image, r.x, r.y, r.size, r.size, 0, 0, size, size)
-            return new Promise((resolve) => canvas.toBlob(resolve, opts?.type ?? "image/jpeg", opts?.quality ?? 0.9))
+            try {
+                let size = opts?.size ?? 512
+                let r = cropRect(frame, state)
+                let canvas = document.createElement("canvas")
+                canvas.width = size
+                canvas.height = size
+                let ctx = canvas.getContext("2d")
+                if (!ctx) return Promise.resolve(null)
+                ctx.drawImage(image, r.x, r.y, r.size, r.size, 0, 0, size, size)
+                return new Promise((resolve) => {
+                    try {
+                        canvas.toBlob(resolve, opts?.type ?? "image/jpeg", opts?.quality ?? 0.9)
+                    } catch {
+                        resolve(null)
+                    }
+                })
+            } catch {
+                return Promise.resolve(null)
+            }
         },
         destroy(): void {
             stop()

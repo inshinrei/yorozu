@@ -44,7 +44,7 @@ type AvatarCropperConfig = {
     maxZoom?: number
     level?: () => AnimationLevel
     onChange?: (state: CropState, reason: AvatarCropChangeReason) => void
-    announce?: (text: string) => void
+    announce?: (percent: number) => void
 }
 
 type CropFrame = { imageWidth: number; imageHeight: number; diameter: number; maxZoom?: number }

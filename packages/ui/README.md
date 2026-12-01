@@ -22,7 +22,13 @@ A square stage with a round (or squircle) crop window. Drag to move the image, p
 import "@yorozu/ui/default.css"
 import { createAvatarCropper } from "@yorozu/ui"
 
-let cropper = createAvatarCropper({ stage, image, slider, inset: 18, announce: (t) => (live.textContent = t) })
+let cropper = createAvatarCropper({
+    stage,
+    image,
+    slider,
+    inset: 18,
+    announce: (percent) => (live.textContent = `Zoom ${percent} %`),
+})
 image.onload = () => cropper.load()
 image.src = URL.createObjectURL(file)
 
