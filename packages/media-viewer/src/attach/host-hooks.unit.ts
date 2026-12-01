@@ -82,6 +82,21 @@ describe("host hooks", () => {
         expect(events.at(-1)?.state).toBe("ready")
         expect(pane.hasAttribute("data-yorozu-media-error")).toBe(false)
     })
+
+    it("after an error, setCanNav and setFilmstrip keep the pane and fire no new loading", () => {
+        let events: MediaPaneStateEvent[] = []
+        mount = setup({ onPaneState: (e) => events.push(e) })
+        mount.viewer.open({ items: [img("a")] })
+        let pane = mount.root.querySelector('[data-yorozu-media-pane][data-side="active"]') as HTMLElement
+        ;(mount.root.querySelector("img[data-yorozu-media-stage]") as HTMLImageElement).onerror?.(new Event("error"))
+        expect(events.at(-1)?.state).toBe("error")
+        let afterError = events.length
+        mount.viewer.setCanNav({ older: true })
+        mount.viewer.setFilmstrip(false)
+        expect(mount.root.querySelector('[data-yorozu-media-pane][data-side="active"]')).toBe(pane)
+        expect(events.slice(afterError).some((e) => e.state === "loading")).toBe(false)
+        expect(pane.hasAttribute("data-yorozu-media-error")).toBe(true)
+    })
 })
 
 describe("thumbLabel (G7)", () => {
