@@ -28,6 +28,7 @@ let cropper = createAvatarCropper({
     slider,
     inset: 18,
     announce: (percent) => (live.textContent = `Zoom ${percent} %`),
+    valueText: (percent) => `Zoom ${percent} %`,
 })
 image.onload = () => cropper.load()
 image.src = URL.createObjectURL(file)
@@ -60,7 +61,7 @@ Under `prefers-reduced-motion: reduce`, default.css keeps the slider shown with 
 
 ### Focus
 
-No outline. Keyboard focus tints the dim area (`--yorozu-avatar-crop-focus-tint`). Under `forced-colors: active` the window and the stage get system outlines.
+No outline. Keyboard focus tints the dim area (`--yorozu-avatar-crop-focus-tint`). The zoom slider bar uses the same fill. The thumb stays `--yorozu-avatar-crop-slider-fill`. Under `forced-colors: active` the window, the stage, and the slider get system outlines.
 
 ### Tokens
 
@@ -80,8 +81,10 @@ No outline. Keyboard focus tints the dim area (`--yorozu-avatar-crop-focus-tint`
 }
 ```
 
-The session writes `--yorozu-avatar-crop-diameter` on the stage.
+The session writes `--yorozu-avatar-crop-diameter` on the stage and `--yorozu-avatar-crop-slider-v` on the range input (0%–100% of the log zoom). Pass `valueText` to set `aria-valuetext` from the zoom percent.
+
+`load()` returns `false` when the image has no `naturalWidth` (broken decode, or an SVG with no intrinsic size).
 
 ### Export
 
-`rect()` returns the square crop in natural image pixels. `toBlob()` draws it to a canvas (default 512 px JPEG, quality 0.9). A cross-origin image without CORS taints the canvas and `toBlob()` resolves `null`; use `rect()` and crop on the server, or load the file through `URL.createObjectURL`.
+`rect()` returns the square crop in natural image pixels. `toBlob()` draws it to a canvas (default 512 px JPEG, quality 0.9). JPEG gets a white fill so transparent corners stay light. Pass `background` to override. The canvas is not larger than the crop unless `upscale: true`. A cross-origin image without CORS taints the canvas and `toBlob()` resolves `null`; use `rect()` and crop on the server, or load the file through `URL.createObjectURL`.

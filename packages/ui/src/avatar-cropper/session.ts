@@ -31,19 +31,29 @@ export type AvatarCropperConfig = {
     onChange?: (state: CropState, reason: AvatarCropChangeReason) => void
     /** Zoom percent relative to cover-fit, e.g. 125. Host owns the copy. */
     announce?: (percent: number) => void
+    /** Host-owned `aria-valuetext` for the slider, from the same percent. */
+    valueText?: (percent: number) => string
 }
 
 export type AvatarCropper = {
     readonly state: CropState
-    /** Call after the image has decoded (or changed). Resets to cover-fit, centred. */
-    load(): void
+    /** Call after the image has decoded (or changed). Resets to cover-fit, centred. False when the image has no width. */
+    load(): boolean
     /** Re-measure the stage, keep the relative zoom. */
     relayout(): void
     zoomBy(factor: number): Playback
     reset(): Playback
     rect(): CropRect
-    toBlob(opts?: { size?: number; type?: string; quality?: number }): Promise<Blob | null>
+    toBlob(opts?: AvatarCropToBlobOpts): Promise<Blob | null>
     destroy(): void
+}
+
+export type AvatarCropToBlobOpts = {
+    size?: number
+    type?: string
+    quality?: number
+    background?: string
+    upscale?: boolean
 }
 
 const SLIDER_MAX: number = 1000
@@ -63,6 +73,8 @@ export function createAvatarCropper(config: AvatarCropperConfig): AvatarCropper 
     let pinch: { d0: number; c0: { x: number; y: number }; s0: CropState } | null = null
     let wheelTimer = 0
     let sliderActive = false
+    let prevTouchAction = stage.style.touchAction
+    stage.style.touchAction = "none"
 
     function measure(): void {
         let r = stage.getBoundingClientRect()
@@ -79,7 +91,23 @@ export function createAvatarCropper(config: AvatarCropperConfig): AvatarCropper 
         image.style.width = `${frame.imageWidth}px`
         image.style.height = `${frame.imageHeight}px`
         image.style.transform = `translate(-50%, -50%) translate(${s.x}px, ${s.y}px) scale(${s.scale})`
-        if (slider && !sliderActive) slider.value = String(Math.round(scaleToSlider(frame, s.scale) * SLIDER_MAX))
+        if (slider) {
+            if (!sliderActive) slider.value = String(Math.round(scaleToSlider(frame, s.scale) * SLIDER_MAX))
+            slider.style.setProperty("--yorozu-avatar-crop-slider-v", `${(Number(slider.value) / SLIDER_MAX) * 100}%`)
+            if (config.valueText) slider.setAttribute("aria-valuetext", config.valueText(zoomPercent(s.scale)))
+        }
+    }
+
+    function releaseDrag(): void {
+        for (let id of pointers.keys()) {
+            try {
+                stage.releasePointerCapture?.(id)
+            } catch {}
+        }
+        pointers.clear()
+        drag = null
+        pinch = null
+        delete stage.dataset.yorozuAvatarCropDragging
     }
 
     function commit(s: CropState, reason: AvatarCropChangeReason): void {
@@ -144,8 +172,12 @@ export function createAvatarCropper(config: AvatarCropperConfig): AvatarCropper 
         return running && target ? target : legalizeCrop(frame, state)
     }
 
+    function zoomPercent(scale: number): number {
+        return Math.round((scale / minCropScale(frame)) * 100)
+    }
+
     function announceZoom(scale: number): void {
-        config.announce?.(Math.round((scale / minCropScale(frame)) * 100))
+        config.announce?.(zoomPercent(scale))
     }
 
     function relative(e: { clientX: number; clientY: number }): { x: number; y: number } {
@@ -283,15 +315,19 @@ export function createAvatarCropper(config: AvatarCropperConfig): AvatarCropper 
         get state(): CropState {
             return { ...state }
         },
-        load(): void {
+        load(): boolean {
+            if (!image.naturalWidth) return false
             stop()
             measure()
             commit({ scale: minCropScale(frame), x: 0, y: 0 }, "load")
+            return true
         },
         relayout(): void {
+            let d0 = frame.diameter
             let ratio = state.scale / minCropScale(frame)
             measure()
-            commit(legalizeCrop(frame, { ...state, scale: minCropScale(frame) * ratio }), "api")
+            let k = frame.diameter / d0
+            commit(legalizeCrop(frame, { scale: minCropScale(frame) * ratio, x: state.x * k, y: state.y * k }), "api")
         },
         zoomBy(factor: number): Playback {
             return step(factor)
@@ -303,19 +339,28 @@ export function createAvatarCropper(config: AvatarCropperConfig): AvatarCropper 
         rect(): CropRect {
             return cropRect(frame, state)
         },
-        toBlob(opts?: { size?: number; type?: string; quality?: number }): Promise<Blob | null> {
+        toBlob(opts?: AvatarCropToBlobOpts): Promise<Blob | null> {
             try {
-                let size = opts?.size ?? 512
+                let type = opts?.type ?? "image/jpeg"
+                let requested = opts?.size ?? 512
                 let r = cropRect(frame, state)
+                let size = Math.max(1, opts?.upscale ? requested : Math.min(requested, r.size))
                 let canvas = document.createElement("canvas")
                 canvas.width = size
                 canvas.height = size
                 let ctx = canvas.getContext("2d")
                 if (!ctx) return Promise.resolve(null)
+                ctx.imageSmoothingEnabled = true
+                ctx.imageSmoothingQuality = "high"
+                let fill = opts?.background ?? (type === "image/jpeg" ? "#ffffff" : undefined)
+                if (fill) {
+                    ctx.fillStyle = fill
+                    ctx.fillRect(0, 0, size, size)
+                }
                 ctx.drawImage(image, r.x, r.y, r.size, r.size, 0, 0, size, size)
                 return new Promise((resolve) => {
                     try {
-                        canvas.toBlob(resolve, opts?.type ?? "image/jpeg", opts?.quality ?? 0.9)
+                        canvas.toBlob(resolve, type, opts?.quality ?? 0.9)
                     } catch {
                         resolve(null)
                     }
@@ -326,7 +371,9 @@ export function createAvatarCropper(config: AvatarCropperConfig): AvatarCropper 
         },
         destroy(): void {
             stop()
+            releaseDrag()
             window.clearTimeout(wheelTimer)
+            stage.style.touchAction = prevTouchAction
             stage.removeEventListener("pointerdown", onPointerDown)
             stage.removeEventListener("pointermove", onPointerMove)
             stage.removeEventListener("pointerup", onPointerUp)

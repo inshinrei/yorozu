@@ -16,5 +16,10 @@ export {
     springBackProgress,
     zoomCropAt,
 } from "./avatar-cropper/geometry"
-export type { AvatarCropChangeReason, AvatarCropper, AvatarCropperConfig } from "./avatar-cropper/session"
+export type {
+    AvatarCropChangeReason,
+    AvatarCropper,
+    AvatarCropperConfig,
+    AvatarCropToBlobOpts,
+} from "./avatar-cropper/session"
 export { createAvatarCropper } from "./avatar-cropper/session"

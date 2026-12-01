@@ -56,6 +56,59 @@ test("slider reveals on hover and maps to zoom", async ({ page }) => {
     expect(s).toBeGreaterThan(0.6)
 })
 
+test("slider keyboard focus keeps a white thumb", async ({ page }) => {
+    await page.locator("[data-yorozu-avatar-crop]").focus()
+    await page.keyboard.press("Tab")
+    let input = page.locator("[data-yorozu-avatar-crop-slider] input")
+    let bar = page.locator("[data-yorozu-avatar-crop-slider]")
+    await expect(input).toBeFocused()
+    await expect(input).toHaveCSS("outline-style", "none")
+    await expect(bar).toHaveCSS("opacity", "1")
+    let png = await bar.screenshot()
+    let peak = await page.evaluate(async (b64) => {
+        let img = new Image()
+        await new Promise<void>((resolve, reject) => {
+            img.onload = (): void => resolve()
+            img.onerror = (): void => reject(new Error("png"))
+            img.src = `data:image/png;base64,${b64}`
+        })
+        let c = document.createElement("canvas")
+        c.width = img.width
+        c.height = img.height
+        let ctx = c.getContext("2d")!
+        ctx.drawImage(img, 0, 0)
+        let data = ctx.getImageData(0, 0, c.width, c.height).data
+        let n = 0
+        for (let i = 0; i < data.length; i += 4) {
+            if (data[i + 3] < 250) continue
+            n = Math.max(n, Math.min(data[i], data[i + 1], data[i + 2]))
+        }
+        return n
+    }, png.toString("base64"))
+    expect(peak).toBeGreaterThan(240)
+})
+
+test("toBlob is null for a cross-origin image without CORS", async ({ page }) => {
+    let png = Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+        "base64",
+    )
+    await page.route("https://example.invalid/avatar.png", async (route) => {
+        await route.fulfill({ status: 200, contentType: "image/png", body: png })
+    })
+    let isNull = await page.evaluate(async () => {
+        let img = document.querySelector("img")!
+        await new Promise<void>((resolve, reject) => {
+            img.onload = (): void => resolve()
+            img.onerror = (): void => reject(new Error("image failed"))
+            img.src = "https://example.invalid/avatar.png"
+        })
+        window.__cropper.load()
+        return (await window.__cropper.toBlob()) === null
+    })
+    expect(isNull).toBe(true)
+})
+
 test("reduced motion: hard clamp, slider always visible", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" })
     await page.goto("/ui.html")
