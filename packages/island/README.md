@@ -93,6 +93,26 @@ let island = createActionIsland({
 })
 ```
 
+## Fit row
+
+`fitRow` is a pure helper. You pass item widths, the available row width, an optional gap, and the overflow tile width. It returns how many items stay visible, how many hide, and the px used.
+
+When everything fits, there is no overflow tile. Otherwise it reserves the "+N" tile and drops items from the end until items, gaps, and the tile fit. The tile width can depend on the hidden count. `minVisible` keeps at least that many items even if the tile then overflows. You measure and render.
+
+```ts
+import { fitRow } from "@yorozu/island"
+
+fitRow({ widths: [64, 64, 176, 64], available: 360, gap: 6, overflow: 64 })
+// { visible, hidden, used }
+
+fitRow({
+    widths,
+    available,
+    overflow: (hidden) => (hidden >= 10 ? 52 : 44),
+    minVisible: 1,
+})
+```
+
 ## Install
 
 ```bash
