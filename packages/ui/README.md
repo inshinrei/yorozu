@@ -131,6 +131,6 @@ On the time spinbuttons, Up and Down step hours by 1 and minutes by `step`. Page
 
 Custom properties `--yorozu-date-picker-*`: `bg`, `fg`, `fg-secondary`, `fg-weekday`, `fg-disabled`, `accent`, `accent-on`, `today-fg`, `selected-bg`, `selected-fg`, `hover-bg`, `pressed-bg`, `focus-bg`, `focus-fg`, `field-bg`, `chip-bg`, `danger`, `radius`, `padding`, `cell`, `cell-gap`, `cell-radius`, `month-ms`, `press-scale`, `font`.
 
-Setting `--yorozu-date-picker-accent` recolours selected, today, and focus through `color-mix`. Focus is a fill using `focus-bg` and `focus-fg`. Outlines appear only under `forced-colors: active`.
+Set `--yorozu-date-picker-accent` on `[data-yorozu-date-picker]`. A parent rule does not apply. The token recolours selected, today, and focus through `color-mix`. Focus is a fill using `focus-bg` and `focus-fg`. Outlines appear only under `forced-colors: active`.
 
 A month change slides 14 px and fades over `--yorozu-date-picker-month-ms` (220 ms, `DATE_PICKER_MONTH_MS`). Reduced motion is instant.
