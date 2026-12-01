@@ -48,10 +48,14 @@ function overlay(root: HTMLElement): HTMLElement {
     return root.querySelector("[data-yorozu-media-viewer]") as HTMLElement
 }
 
-function move(el: Element, pointerType = "mouse"): void {
-    let e = new MouseEvent("pointermove", { bubbles: true, clientX: 200, clientY: 200 })
+function fire(el: Element, type: "pointermove" | "pointerdown", pointerType = "mouse"): void {
+    let e = new MouseEvent(type, { bubbles: true, clientX: 200, clientY: 200 })
     Object.defineProperty(e, "pointerType", { value: pointerType })
     el.dispatchEvent(e)
+}
+
+function move(el: Element, pointerType = "mouse"): void {
+    fire(el, "pointermove", pointerType)
 }
 
 describe("chromeAutoHideMs", () => {
@@ -144,6 +148,15 @@ describe("chromeAutoHideMs", () => {
         vi.advanceTimersByTime(1000)
         expect(ov.getAttribute("data-chrome")).toBe("hidden")
         move(mount.root.querySelector("[data-yorozu-media-viewport]")!, "touch")
+        expect(ov.getAttribute("data-chrome")).toBe("hidden")
+    })
+
+    it("pointerdown while hidden does not re-show", () => {
+        mount = setup({ chromeAutoHideMs: 1000 })
+        let ov = overlay(mount.root)
+        vi.advanceTimersByTime(1000)
+        expect(ov.getAttribute("data-chrome")).toBe("hidden")
+        fire(mount.root.querySelector("[data-yorozu-media-viewport]")!, "pointerdown")
         expect(ov.getAttribute("data-chrome")).toBe("hidden")
     })
 

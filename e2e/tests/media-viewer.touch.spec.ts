@@ -1,5 +1,14 @@
 import { expect, test, type Page } from "@playwright/test"
-import { expectIndex, openFromThumb, openViewer, viewportCenter, viewer } from "../helpers/media"
+import {
+    dispatchViewportPointer,
+    expectIndex,
+    MEDIA_CHROME_IDLE_E2E_MS,
+    openFromThumb,
+    openMediaViewer,
+    openViewer,
+    viewportCenter,
+    viewer,
+} from "../helpers/media"
 import { waitGone } from "../helpers/wait"
 
 test.use({ hasTouch: true })
@@ -101,4 +110,11 @@ test("touch horizontal swipe under 50px stays on the item", async ({ page }) => 
     await openFromThumb(page, "img-1")
     await touchSwipe(page, -20, 0)
     await expectIndex(page, 1)
+})
+
+test("touch move does not re-show auto-hidden chrome", async ({ page }) => {
+    await openMediaViewer(page, "img-0", { chromeIdleMs: MEDIA_CHROME_IDLE_E2E_MS })
+    await expect(viewer(page)).toHaveAttribute("data-chrome", "hidden")
+    await dispatchViewportPointer(page, "pointermove", "touch")
+    await expect(viewer(page)).toHaveAttribute("data-chrome", "hidden")
 })

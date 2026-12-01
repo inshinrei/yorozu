@@ -14,15 +14,24 @@ export async function waitOpen(page: Page): Promise<void> {
     await expect(openViewer(page)).toHaveCount(1)
 }
 
+export const MEDIA_CHROME_IDLE_E2E_MS: number = 80
+
 export async function openMediaViewer(
     page: Page,
     id: string,
-    opts?: { motion?: boolean; ghost?: boolean; strip?: "short"; viewport?: { width: number; height: number } },
+    opts?: {
+        motion?: boolean
+        ghost?: boolean
+        strip?: "short"
+        viewport?: { width: number; height: number }
+        chromeIdleMs?: number
+    },
 ): Promise<void> {
     let params = new URLSearchParams()
     if (opts?.motion) params.set("motion", "1")
     if (opts?.ghost) params.set("ghost", "1")
     if (opts?.strip === "short") params.set("strip", "short")
+    if (opts?.chromeIdleMs != null) params.set("chromeIdle", String(opts.chromeIdleMs))
     let qs = params.toString()
     if (opts?.viewport) await page.setViewportSize(opts.viewport)
     await page.emulateMedia({ reducedMotion: opts?.motion ? "no-preference" : "reduce" })
@@ -33,6 +42,31 @@ export async function openMediaViewer(
 
 export async function openFromThumb(page: Page, id: string, opts?: { motion?: boolean }): Promise<void> {
     await openMediaViewer(page, id, opts)
+}
+
+export async function dispatchViewportPointer(
+    page: Page,
+    type: "pointerdown" | "pointermove",
+    pointerType: "mouse" | "touch",
+): Promise<void> {
+    await page.locator("[data-yorozu-media-viewport]").evaluate(
+        (node, opts) => {
+            node.dispatchEvent(
+                new PointerEvent(opts.type, {
+                    bubbles: true,
+                    cancelable: true,
+                    pointerId: 1,
+                    pointerType: opts.pointerType,
+                    isPrimary: true,
+                    clientX: 200,
+                    clientY: 200,
+                    button: 0,
+                    buttons: opts.type === "pointerdown" ? 1 : 0,
+                }),
+            )
+        },
+        { type, pointerType },
+    )
 }
 
 export async function expectIndex(page: Page, index: number): Promise<void> {

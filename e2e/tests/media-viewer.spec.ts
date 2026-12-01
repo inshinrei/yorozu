@@ -3,8 +3,10 @@ import {
     activeStage,
     activeZoom,
     currentThumb,
+    dispatchViewportPointer,
     expectIndex,
     expectIndexNow,
+    MEDIA_CHROME_IDLE_E2E_MS,
     MEDIA_FILMSTRIP_CURRENT_GAP_PX,
     MEDIA_FILMSTRIP_MOBILE_MAX_PX,
     MEDIA_VIEWER_SETTLE_MS,
@@ -469,6 +471,30 @@ test("stage click fades chrome and a second click shows it", async ({ page }) =>
     expect(Number(headerOpacity)).toBe(1)
     await page.locator("#chrome-close").click()
     await waitGone(viewer(page))
+})
+
+test("chrome auto-hide hides after idle, pin keeps it, pointerdown stays hidden, mouse move shows it", async ({
+    page,
+}) => {
+    await openMediaViewer(page, "img-0", { chromeIdleMs: MEDIA_CHROME_IDLE_E2E_MS })
+    await expect(viewer(page)).toHaveAttribute("data-chrome", "hidden")
+    await dispatchViewportPointer(page, "pointerdown", "mouse")
+    await expect(viewer(page)).toHaveAttribute("data-chrome", "hidden")
+    await dispatchViewportPointer(page, "pointermove", "mouse")
+    await expect(viewer(page)).not.toHaveAttribute("data-chrome", "hidden")
+    await page.evaluate(() => {
+        let api = window.__mvChrome
+        if (!api) throw new Error("missing chrome api")
+        api.pinChrome("menu")
+    })
+    await waitMs(MEDIA_CHROME_IDLE_E2E_MS + 50)
+    await expect(viewer(page)).not.toHaveAttribute("data-chrome", "hidden")
+    await page.evaluate(() => {
+        let api = window.__mvChrome
+        if (!api) throw new Error("missing chrome api")
+        api.unpinChrome("menu")
+    })
+    await expect(viewer(page)).toHaveAttribute("data-chrome", "hidden")
 })
 
 test("640px overlay uses a full-width strip and zero stage pad-x", async ({ page }) => {
