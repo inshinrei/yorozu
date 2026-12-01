@@ -25,6 +25,7 @@ export function createPanes(opts: {
 
     let paneKeys = new WeakMap<HTMLElement, string>()
     let paneIds: { older?: string; active?: string; newer?: string } = {}
+    let paintedItemsRev = -1
 
     function placePane(el: HTMLElement, side: "older" | "active" | "newer"): void {
         let strip = opts.getStrip()
@@ -266,6 +267,7 @@ export function createPanes(opts: {
             placePane(existing, side)
         } else if (paneKeys.get(existing) === key) {
             if (!existing.hasAttribute("data-yorozu-media-error")) return
+            if (opts.viewer.itemsRev() === paintedItemsRev) return
         } else if (opts.viewer.decodeFn() && prevId && !keep.has(prevId)) {
             opts.decodePort.abort(prevId)
         }
@@ -285,11 +287,13 @@ export function createPanes(opts: {
         syncPane("older", snap.neighbors.older, keep)
         syncPane("active", snap.current, keep)
         syncPane("newer", snap.neighbors.newer, keep)
+        paintedItemsRev = opts.viewer.itemsRev()
     }
 
     function reset(): void {
         paneIds = {}
         paneKeys = new WeakMap()
+        paintedItemsRev = -1
     }
 
     return { paintPanes, reset }

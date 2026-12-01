@@ -144,6 +144,7 @@ export function createMediaViewer(opts?: MediaViewerSessionOpts): MediaViewerAtt
     let filmstripMaxWidth = MEDIA_FILMSTRIP_MAX_WIDTH_DEFAULT
     let gesturingFlag = false
     let lastVisible: MediaVisibleIds | undefined
+    let itemsRev = 0
     let listeners = new Set<() => void>()
     let decodeBudgetValue: MediaDecodeBudget = {
         active: opts?.decodeBudget?.active ?? DEFAULT_DECODE_BUDGET_ACTIVE,
@@ -305,6 +306,7 @@ export function createMediaViewer(opts?: MediaViewerSessionOpts): MediaViewerAtt
 
     function setItems(nextItems: readonly MediaViewerItem[], nextIndex?: number): void {
         if (!alive) return
+        itemsRev += 1
         let prevId = currentItem()?.id
         items = nextItems.slice()
         if (nextIndex !== undefined) {
@@ -484,6 +486,7 @@ export function createMediaViewer(opts?: MediaViewerSessionOpts): MediaViewerAtt
         isGesturing,
         setGesturing,
         notifyVisible,
+        itemsRev: (): number => itemsRev,
         destroy,
     }
 }

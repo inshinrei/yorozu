@@ -158,4 +158,5 @@ export type MediaViewerAttach = MediaViewer & {
     decodeBudget: () => MediaDecodeBudget
     setGesturing: (on: boolean) => void
     notifyVisible: (ids: MediaVisibleIds) => void
+    itemsRev: () => number
 }
