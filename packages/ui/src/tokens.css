@@ -1,0 +1,13 @@
+[data-yorozu-avatar-crop] {
+    --yorozu-avatar-crop-size: 184px;
+    --yorozu-avatar-crop-radius: 16px;
+    --yorozu-avatar-crop-window-radius: 50%;
+    --yorozu-avatar-crop-stage-bg: #0d0d0d;
+    --yorozu-avatar-crop-dim: #0000009e;
+    --yorozu-avatar-crop-slider-height: 28px;
+    --yorozu-avatar-crop-slider-bg: #1414148c;
+    --yorozu-avatar-crop-slider-fill: #ffffff;
+    --yorozu-avatar-crop-slider-track: #ffffff47;
+    --yorozu-avatar-crop-slider-reveal-ms: 160ms;
+    --yorozu-avatar-crop-focus-tint: #ffffff38;
+}

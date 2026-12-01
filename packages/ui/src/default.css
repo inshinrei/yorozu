@@ -1,0 +1,91 @@
+@import "./tokens.css";
+
+[data-yorozu-avatar-crop] {
+    position: relative;
+    width: var(--yorozu-avatar-crop-size);
+    height: var(--yorozu-avatar-crop-size);
+    border-radius: var(--yorozu-avatar-crop-radius);
+    overflow: hidden;
+    background: var(--yorozu-avatar-crop-stage-bg);
+    touch-action: none;
+    user-select: none;
+    cursor: grab;
+    outline: none;
+}
+
+[data-yorozu-avatar-crop][data-yorozu-avatar-crop-dragging] {
+    cursor: grabbing;
+}
+
+[data-yorozu-avatar-crop-image] {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    max-width: none;
+    transform-origin: center;
+    pointer-events: none;
+}
+
+[data-yorozu-avatar-crop-window] {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: var(--yorozu-avatar-crop-diameter, 148px);
+    height: var(--yorozu-avatar-crop-diameter, 148px);
+    transform: translate(-50%, -50%);
+    border-radius: var(--yorozu-avatar-crop-window-radius);
+    box-shadow: 0 0 0 100vmax var(--yorozu-avatar-crop-dim);
+    pointer-events: none;
+}
+
+[data-yorozu-avatar-crop]:focus-visible [data-yorozu-avatar-crop-window] {
+    box-shadow: 0 0 0 100vmax color-mix(in oklab, var(--yorozu-avatar-crop-dim), var(--yorozu-avatar-crop-focus-tint));
+}
+
+[data-yorozu-avatar-crop-slider] {
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    bottom: 6px;
+    height: var(--yorozu-avatar-crop-slider-height);
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 8px;
+    background: var(--yorozu-avatar-crop-slider-bg);
+    backdrop-filter: blur(12px);
+    opacity: 0;
+    transform: translateY(4px);
+    pointer-events: none;
+    transition:
+        opacity var(--yorozu-avatar-crop-slider-reveal-ms) ease-out,
+        transform var(--yorozu-avatar-crop-slider-reveal-ms) ease-out;
+}
+
+[data-yorozu-avatar-crop]:hover [data-yorozu-avatar-crop-slider],
+[data-yorozu-avatar-crop]:focus-within [data-yorozu-avatar-crop-slider],
+[data-yorozu-avatar-crop][data-yorozu-avatar-crop-dragging] [data-yorozu-avatar-crop-slider] {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-yorozu-avatar-crop-slider] {
+        opacity: 1;
+        transform: none;
+        pointer-events: auto;
+        transition: none;
+    }
+}
+
+@media (forced-colors: active) {
+    [data-yorozu-avatar-crop-window] {
+        box-shadow: none;
+        outline: 2px solid CanvasText;
+    }
+    [data-yorozu-avatar-crop]:focus-visible {
+        outline: 2px solid Highlight;
+    }
+}
