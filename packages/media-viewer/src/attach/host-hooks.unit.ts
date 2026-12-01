@@ -75,13 +75,12 @@ describe("host hooks", () => {
         mount.viewer.open({ items: [img("a")] })
         ;(mount.root.querySelector("img[data-yorozu-media-stage]") as HTMLImageElement).onerror?.(new Event("error"))
         mount.viewer.setItems([img("a")], 0)
-        let stage = mount.root.querySelector("img[data-yorozu-media-stage]") as HTMLImageElement | null
+        let stage = mount.root.querySelector("img[data-yorozu-media-stage]") as HTMLImageElement
         let pane = mount.root.querySelector('[data-yorozu-media-pane][data-side="active"]') as HTMLElement
-        if (stage) {
-            stage.dispatchEvent(new Event("load"))
-            expect(events.at(-1)?.state).toBe("ready")
-            expect(pane.hasAttribute("data-yorozu-media-error")).toBe(false)
-        }
+        expect(stage).toBeTruthy()
+        stage.dispatchEvent(new Event("load"))
+        expect(events.at(-1)?.state).toBe("ready")
+        expect(pane.hasAttribute("data-yorozu-media-error")).toBe(false)
     })
 })
 

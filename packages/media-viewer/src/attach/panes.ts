@@ -265,7 +265,7 @@ export function createPanes(opts: {
             existing.setAttribute("data-side", side)
             placePane(existing, side)
         } else if (paneKeys.get(existing) === key) {
-            return
+            if (!existing.hasAttribute("data-yorozu-media-error")) return
         } else if (opts.viewer.decodeFn() && prevId && !keep.has(prevId)) {
             opts.decodePort.abort(prevId)
         }
