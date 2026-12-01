@@ -1,0 +1,81 @@
+# @yorozu/ui
+
+Framework-agnostic interactive UI components. You own the DOM; each component is a session you attach to your markup.
+
+v1 ships one component: the avatar cropper.
+
+Import `@yorozu/ui/tokens.css` for the variables. Import `@yorozu/ui/default.css` when you want the layout rules (it imports `./tokens.css`).
+
+## Avatar cropper
+
+A square stage with a round (or squircle) crop window. Drag to move the image, pinch, wheel or use the slider to zoom. The image always covers the window once you let go.
+
+```html
+<div data-yorozu-avatar-crop tabindex="0" role="application" aria-roledescription="avatar crop" aria-label="Crop photo">
+    <img data-yorozu-avatar-crop-image alt="" />
+    <div data-yorozu-avatar-crop-window></div>
+    <div data-yorozu-avatar-crop-slider><input type="range" min="0" max="1000" aria-label="Zoom" /></div>
+</div>
+```
+
+```ts
+import "@yorozu/ui/default.css"
+import { createAvatarCropper } from "@yorozu/ui"
+
+let cropper = createAvatarCropper({ stage, image, slider, inset: 18, announce: (t) => (live.textContent = t) })
+image.onload = () => cropper.load()
+image.src = URL.createObjectURL(file)
+
+// on Save
+let blob = await cropper.toBlob({ size: 512 })
+```
+
+Call `load()` after every image decode. It resets to cover-fit, centred. Call `relayout()` when the stage size changes. `destroy()` removes every listener.
+
+### Input
+
+- Drag with one pointer. Pointer capture keeps the drag alive outside the stage.
+- Pinch with two pointers. The zoom anchors at the midpoint.
+- Wheel zooms at the pointer. Ctrl+wheel (trackpad pinch in Chromium and Firefox) zooms faster.
+- Arrow keys move the crop window by 8 px, or 32 px with Shift. `+` / `-` zoom by `AVATAR_CROP_ZOOM_STEP` (1.25×). Steps chain: pressing `+` twice while the first step animates lands on 1.25². `0` resets.
+- The slider is log-mapped, so each step looks the same size at any zoom.
+
+### Motion
+
+The session reads an `AnimationLevel` from `level` (default: `defaultLevel` from `@yorozu/animations`).
+
+| Level  | Past the edge while dragging                          | Release, zoom step, reset        | Slider                           |
+| ------ | ----------------------------------------------------- | -------------------------------- | -------------------------------- |
+| `high` | Rubber band (`rubberBandOverscroll`), capped at 40 px | Critically damped spring, 300 ms | Fades in on hover, focus or drag |
+| `med`  | Hard clamp                                            | 150 ms linear                    | Fades in, 160 ms                 |
+| `low`  | Hard clamp                                            | Instant                          | Fades in, 160 ms                 |
+
+Under `prefers-reduced-motion: reduce`, default.css keeps the slider shown with no transition, whatever `level` says. The spring does not overshoot. A bounce on a crop window reads as the image slipping.
+
+### Focus
+
+No outline. Keyboard focus tints the dim area (`--yorozu-avatar-crop-focus-tint`). Under `forced-colors: active` the window and the stage get system outlines.
+
+### Tokens
+
+```css
+[data-yorozu-avatar-crop] {
+    --yorozu-avatar-crop-size: 184px;
+    --yorozu-avatar-crop-radius: 16px;
+    --yorozu-avatar-crop-window-radius: 50%; /* 32% for a group squircle */
+    --yorozu-avatar-crop-stage-bg: #0d0d0d;
+    --yorozu-avatar-crop-dim: #0000009e;
+    --yorozu-avatar-crop-slider-height: 28px;
+    --yorozu-avatar-crop-slider-bg: #1414148c;
+    --yorozu-avatar-crop-slider-fill: #ffffff;
+    --yorozu-avatar-crop-slider-track: #ffffff47;
+    --yorozu-avatar-crop-slider-reveal-ms: 160ms;
+    --yorozu-avatar-crop-focus-tint: #ffffff38;
+}
+```
+
+The session writes `--yorozu-avatar-crop-diameter` on the stage.
+
+### Export
+
+`rect()` returns the square crop in natural image pixels. `toBlob()` draws it to a canvas (default 512 px JPEG, quality 0.9). A cross-origin image without CORS taints the canvas and `toBlob()` resolves `null`; use `rect()` and crop on the server, or load the file through `URL.createObjectURL`.

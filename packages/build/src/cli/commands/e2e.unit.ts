@@ -27,14 +27,17 @@ describe("mapChangedFilesToE2eProjects", () => {
             "context-menu",
             "island",
             "media-viewer",
+            "ui",
             "virtual-list",
         ])
+        expect(mapChangedFilesToE2eProjects(["packages/ui/src/avatar-cropper/session.ts"])).toEqual(["ui"])
     })
 
     it("maps e2e page files to that project", () => {
         expect(mapChangedFilesToE2eProjects(["e2e/tests/confirm-tooltip.spec.ts"])).toEqual(["confirm-tooltip"])
         expect(mapChangedFilesToE2eProjects(["e2e/src/context-menu.ts"])).toEqual(["context-menu"])
         expect(mapChangedFilesToE2eProjects(["e2e/sortable.html"])).toEqual(["sortable"])
+        expect(mapChangedFilesToE2eProjects(["e2e/tests/ui.spec.ts"])).toEqual(["ui"])
     })
 
     it("maps shared e2e infra to all projects", () => {

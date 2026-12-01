@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>ui e2e</title>
+        <style>
+            body {
+                margin: 0;
+                min-height: 100vh;
+                display: grid;
+                place-items: center;
+            }
+        </style>
+    </head>
+    <body>
+        <div
+            data-yorozu-avatar-crop
+            tabindex="0"
+            role="application"
+            aria-roledescription="avatar crop"
+            aria-label="Crop photo"
+        >
+            <img data-yorozu-avatar-crop-image alt="" />
+            <div data-yorozu-avatar-crop-window></div>
+            <div data-yorozu-avatar-crop-slider>
+                <input type="range" min="0" max="1000" value="0" aria-label="Zoom" />
+            </div>
+        </div>
+        <script type="module" src="./src/ui.ts"></script>
+    </body>
+</html>

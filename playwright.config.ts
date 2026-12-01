@@ -27,6 +27,7 @@ export default defineConfig({
         { name: "island", testMatch: /island\.spec\.ts/ },
         { name: "media-viewer", testMatch: /media-viewer.*\.spec\.ts/ },
         { name: "sortable", testMatch: /sortable\.spec\.ts/ },
+        { name: "ui", testMatch: /ui\.spec\.ts/ },
         { name: "virtual-list", testMatch: /virtual-list.*\.spec\.ts/ },
     ],
 })
