@@ -43,7 +43,17 @@ async function contrast(
 }
 
 const DAY = (d: number): string => `[data-yorozu-date-picker-day="2026-11-${String(d).padStart(2, "0")}"]`
+const CELL = (iso: string): string => `[data-yorozu-date-picker-day="${iso}"]`
 const ROOT = "[data-yorozu-date-picker]"
+const TITLE = "[data-yorozu-date-picker-title]"
+const FOCUSED = '[role="gridcell"][tabindex="0"]'
+const HOURS = '[data-yorozu-date-picker-segment="hours"]'
+const MINUTES = '[data-yorozu-date-picker-segment="minutes"]'
+
+async function openPicker(page: Page, query = "theme=light"): Promise<void> {
+    await page.goto(`/date-picker.html?${query}`)
+    await page.waitForSelector(ROOT)
+}
 
 for (let theme of ["light", "dark"] as const) {
     test.describe(`${theme} theme`, () => {
@@ -116,6 +126,7 @@ test("keyboard: APG grid moves, month paging, Enter selects, Tab reaches the tim
     await page.keyboard.press("Shift+PageDown")
     await expect(page.locator("[data-yorozu-date-picker-title]")).toHaveText("December 2027")
     await page.keyboard.press("Shift+PageUp")
+    await expect(page.locator("[data-yorozu-date-picker-title]")).toHaveText("December 2026")
     await page.keyboard.press("Home")
     await expect(page.locator('[role="gridcell"][tabindex="0"]')).toHaveText("7")
     await page.keyboard.press("End")
@@ -161,4 +172,115 @@ test("forced colors: focus gets a real outline", async ({ page }) => {
         .locator('[role="gridcell"][tabindex="0"]')
         .evaluate((el) => getComputedStyle(el).outlineStyle)
     expect(outline).toBe("solid")
+})
+
+test("arrows step one day and clamp at min; PageDown and PageUp change month; Space selects", async ({ page }) => {
+    await openPicker(page)
+    await page.locator(DAY(30)).focus()
+    await page.keyboard.press("ArrowLeft")
+    await expect(page.locator(FOCUSED)).toHaveAttribute("data-yorozu-date-picker-day", "2026-11-29")
+    await page.keyboard.press("ArrowLeft")
+    await expect(page.locator(FOCUSED)).toHaveAttribute("data-yorozu-date-picker-day", "2026-11-29")
+    await page.keyboard.press("ArrowRight")
+    await expect(page.locator(FOCUSED)).toHaveAttribute("data-yorozu-date-picker-day", "2026-11-30")
+    await page.keyboard.press("PageDown")
+    await expect(page.locator(TITLE)).toHaveText("December 2026")
+    await expect(page.locator(FOCUSED)).toHaveText("30")
+    await page.keyboard.press("PageUp")
+    await expect(page.locator(TITLE)).toHaveText("November 2026")
+    await page.keyboard.press("ArrowDown")
+    await page.keyboard.press("Space")
+    await expect(page.locator('[aria-selected="true"]')).toHaveText("7")
+    expect(await page.evaluate(() => window.__dpCommits)).toHaveLength(0)
+})
+
+test("click selects an enabled day; outside-month cells are hidden and do not select", async ({ page }) => {
+    await openPicker(page)
+    let before = await page.evaluate(() => window.__dp.value()?.toISOString() ?? null)
+    let outside = page.locator("[data-yorozu-date-picker-day][data-outside]").first()
+    await expect(outside).toHaveAttribute("aria-hidden", "true")
+    await outside.click({ force: true })
+    expect(await page.evaluate(() => window.__dp.value()?.toISOString() ?? null)).toBe(before)
+    await page.locator('[data-yorozu-date-picker-nav="next"]').click()
+    await page.locator(CELL("2026-12-15")).click()
+    await expect(page.locator('[aria-selected="true"]')).toHaveAttribute("data-yorozu-date-picker-day", "2026-12-15")
+    expect(await page.evaluate(() => window.__dp.value()?.getDate())).toBe(15)
+})
+
+test("max bound disables later days and the next-month button", async ({ page }) => {
+    await openPicker(page)
+    await page.evaluate(() => {
+        window.__dp.setBounds(new Date(2026, 10, 29, 16, 40), new Date(2026, 11, 5, 23, 59))
+    })
+    await page.locator('[data-yorozu-date-picker-nav="next"]').click()
+    await expect(page.locator(TITLE)).toHaveText("December 2026")
+    await expect(page.locator('[data-yorozu-date-picker-nav="next"]')).toHaveAttribute("aria-disabled", "true")
+    await expect(page.locator(CELL("2026-12-06"))).toHaveAttribute("aria-disabled", "true")
+    await page.locator(CELL("2026-12-06")).click({ force: true })
+    expect(await page.evaluate(() => window.__dp.value()?.getDate())).toBe(30)
+    await page.locator(CELL("2026-12-05")).click()
+    await expect(page.locator('[aria-selected="true"]')).toHaveAttribute("data-yorozu-date-picker-day", "2026-12-05")
+    await page.locator(CELL("2026-12-05")).focus()
+    await page.keyboard.press("ArrowRight")
+    await expect(page.locator(FOCUSED)).toHaveAttribute("data-yorozu-date-picker-day", "2026-12-05")
+})
+
+test("next month from 31 Jan lands on 28 Feb", async ({ page }) => {
+    await openPicker(page)
+    await page.evaluate(() => {
+        window.__dp.setValue(new Date(2027, 0, 31, 9, 0))
+    })
+    await expect(page.locator(TITLE)).toHaveText("January 2027")
+    await page.locator('[data-yorozu-date-picker-nav="next"]').click()
+    await expect(page.locator(TITLE)).toHaveText("February 2027")
+    await expect(page.locator(FOCUSED)).toHaveText("28")
+})
+
+test("time chips, digit typing, wrap, and spinbutton keys", async ({ page }) => {
+    await openPicker(page)
+    await page.locator('[data-yorozu-date-picker-chip="13:00"]').click()
+    expect(await page.evaluate(() => window.__dp.value()?.getHours())).toBe(13)
+    expect(await page.evaluate(() => window.__dp.value()?.getMinutes())).toBe(0)
+    await expect(page.locator('[data-yorozu-date-picker-chip="13:00"]')).toHaveAttribute("aria-pressed", "true")
+    let hours = page.locator(HOURS)
+    let minutes = page.locator(MINUTES)
+    await hours.focus()
+    await hours.press("1")
+    await hours.press("8")
+    await expect(hours).toHaveText("18")
+    await hours.press("End")
+    await expect(hours).toHaveAttribute("aria-valuenow", "23")
+    await hours.press("ArrowUp")
+    await expect(hours).toHaveAttribute("aria-valuenow", "0")
+    await hours.press("ArrowDown")
+    await expect(hours).toHaveAttribute("aria-valuenow", "23")
+    await hours.press("Home")
+    await expect(hours).toHaveAttribute("aria-valuenow", "0")
+    await hours.press("PageUp")
+    await expect(hours).toHaveAttribute("aria-valuenow", "6")
+    await hours.press("PageDown")
+    await expect(hours).toHaveAttribute("aria-valuenow", "0")
+    await minutes.focus()
+    await minutes.press("End")
+    await expect(minutes).toHaveAttribute("aria-valuenow", "59")
+    await minutes.press("ArrowUp")
+    await expect(minutes).toHaveAttribute("aria-valuenow", "0")
+    await minutes.press("PageUp")
+    await expect(minutes).toHaveAttribute("aria-valuenow", "15")
+    await minutes.press("PageDown")
+    await expect(minutes).toHaveAttribute("aria-valuenow", "0")
+})
+
+test("without a time row Enter and Space commit the day", async ({ page }) => {
+    await openPicker(page, "theme=light&time=0")
+    await expect(page.locator("[data-yorozu-date-picker-time]")).toHaveCount(0)
+    await page.locator(DAY(30)).focus()
+    await page.keyboard.press("Enter")
+    expect(await page.evaluate(() => window.__dpCommits)).toHaveLength(1)
+    expect(await page.evaluate(() => window.__dp.value()?.getHours())).toBe(0)
+    await page.keyboard.press("ArrowLeft")
+    await expect(page.locator(FOCUSED)).toHaveAttribute("data-yorozu-date-picker-day", "2026-11-29")
+    await page.keyboard.press("Space")
+    expect(await page.evaluate(() => window.__dpCommits)).toHaveLength(2)
+    expect(await page.evaluate(() => window.__dp.value()?.getDate())).toBe(29)
 })
