@@ -23,6 +23,13 @@ export function createChrome(opts: {
     forceClose: () => void
     scheduleRender: () => void
     openPhase: () => "opening" | "open" | "closing" | null
+    chromeVisibility: {
+        hidden: () => boolean
+        set: (hidden: boolean) => void
+        pin: (reason: string) => void
+        unpin: (reason: string) => void
+        subscribe: (listener: (hidden: boolean) => void) => () => void
+    }
 }): AttachChrome {
     let mounted: { header?: MediaViewerChrome; footer?: MediaViewerChrome; overlay?: MediaViewerChrome } = {}
     let unmounts: { header?: () => void; footer?: () => void; overlay?: () => void } = {}
@@ -73,6 +80,12 @@ export function createChrome(opts: {
         },
         isGesturing: (): boolean => opts.viewer.isGesturing(),
         snapshot: (): MediaViewerSnapshot => opts.viewer.snapshot(),
+        chromeHidden: (): boolean => opts.chromeVisibility.hidden(),
+        setChromeHidden: (hidden: boolean): void => opts.chromeVisibility.set(hidden),
+        pinChrome: (reason: string): void => opts.chromeVisibility.pin(reason),
+        unpinChrome: (reason: string): void => opts.chromeVisibility.unpin(reason),
+        onChromeChange: (listener: (hidden: boolean) => void): (() => void) =>
+            opts.chromeVisibility.subscribe(listener),
     }
 
     function bindKeys(): void {

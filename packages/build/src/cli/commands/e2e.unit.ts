@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs"
+import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
 import {
     changedE2eFallbackReason,
@@ -30,7 +32,11 @@ describe("mapChangedFilesToE2eProjects", () => {
             "ui",
             "virtual-list",
         ])
-        expect(mapChangedFilesToE2eProjects(["packages/ui/src/avatar-cropper/session.ts"])).toEqual(["ui"])
+        expect(mapChangedFilesToE2eProjects(["packages/ui/src/avatar-cropper/session.ts"])).toEqual([
+            "date-picker",
+            "ui",
+        ])
+        expect(mapChangedFilesToE2eProjects(["packages/ui/src/calendar/date-picker.ts"])).toEqual(["date-picker", "ui"])
     })
 
     it("maps e2e page files to that project", () => {
@@ -38,6 +44,9 @@ describe("mapChangedFilesToE2eProjects", () => {
         expect(mapChangedFilesToE2eProjects(["e2e/src/context-menu.ts"])).toEqual(["context-menu"])
         expect(mapChangedFilesToE2eProjects(["e2e/sortable.html"])).toEqual(["sortable"])
         expect(mapChangedFilesToE2eProjects(["e2e/tests/ui.spec.ts"])).toEqual(["ui"])
+        expect(mapChangedFilesToE2eProjects(["e2e/tests/date-picker.spec.ts"])).toEqual(["date-picker"])
+        expect(mapChangedFilesToE2eProjects(["e2e/src/date-picker.ts"])).toEqual(["date-picker"])
+        expect(mapChangedFilesToE2eProjects(["e2e/date-picker.html"])).toEqual(["date-picker"])
     })
 
     it("maps shared e2e infra to all projects", () => {
@@ -93,6 +102,17 @@ describe("selectChangedE2eProjects", () => {
             }),
         ).toEqual(["sortable"])
         expect(selectChangedE2eProjects({ since: "abc123", files: [] })).toEqual([])
+    })
+})
+
+describe("E2E_PROJECTS", () => {
+    it("lists every playwright project except smoke", () => {
+        let source = readFileSync(
+            fileURLToPath(new URL("../../../../../playwright.config.ts", import.meta.url)),
+            "utf8",
+        )
+        let names = [...source.matchAll(/name:\s*"([^"]+)"/g)].map((m) => m[1]).filter((n) => n !== "smoke")
+        expect([...E2E_PROJECTS]).toEqual(names)
     })
 })
 

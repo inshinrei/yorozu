@@ -23,6 +23,12 @@ import type { MediaSwipe } from "../swipe-controller"
 import type { MediaFilmstripLayout, MediaViewerAttach, MediaViewerItem, MediaViewerSnapshot } from "../types"
 import { rootFontSizePx, tokenLengthPx, viewportFallback, type FilmstripMetrics } from "./css"
 
+export function thumbLabel(item: { kind?: string; alt?: string }, index: number, count: number): string {
+    if (item.alt) return item.alt
+    let kind = item.kind === "video" ? "Video" : item.kind === "gif" ? "GIF" : "Photo"
+    return `${kind} ${index + 1} of ${count}`
+}
+
 export type FilmstripMorph = {
     progress: number
     neighborIndex: number | null
@@ -698,6 +704,7 @@ export function createFilmstripDom(opts: {
             btn.setAttribute("data-yorozu-media-thumb", "")
             btn.setAttribute("data-id", item.id)
             btn.setAttribute("data-index", String(i))
+            btn.setAttribute("aria-label", thumbLabel(item, i, snap.items.length))
             markThumbCurrent(btn, i === snap.index)
             fillThumb(btn, item)
             if (i === snap.index) {
@@ -741,6 +748,7 @@ export function createFilmstripDom(opts: {
                 btn.setAttribute("data-id", id)
             }
             btn.setAttribute("data-index", String(index))
+            btn.setAttribute("aria-label", thumbLabel(item, index, snap.items.length))
             btn.style.position = "absolute"
             btn.style.left = `${filmstripList.rowTop(index)}px`
             btn.style.width = `${filmstripWidthAt(index, snap, morph, metrics)}px`

@@ -1,6 +1,6 @@
 # @yorozu/ui
 
-Framework-agnostic interactive UI components. v1: avatar cropper.
+Framework-agnostic interactive UI components. v1: avatar cropper and date picker.
 
 CSS: `import "@yorozu/ui/default.css"` (it imports `./tokens.css`). `@yorozu/ui/tokens.css` is the variables only.
 
@@ -83,6 +83,139 @@ function softCrop(frame: CropFrame, raw: CropState, opts: { rubber: boolean; max
 function springBackProgress(t: number): number
 
 function zoomCropAt(state: CropState, scale: number, point: CropPoint = { x: 0, y: 0 }): CropState
+
+function addDays(d: Date, n: number): Date
+
+function addMonths(d: Date, n: number): Date
+
+type Calendar = {
+    state(): CalendarState
+    weeks(): CalendarDay[][]
+    weekdays(): number[]
+    isDisabled(date: Date): boolean
+    select(date: Date): boolean
+    clear(): void
+    focus(date: Date): void
+    key(key: CalendarKey): boolean
+    showMonth(year: number, month: number): void
+    nextMonth(): void
+    prevMonth(): void
+    setBounds(min: Date | null, max: Date | null): void
+    destroy(): void
+}
+
+type CalendarConfig = {
+    value?: Date | null
+    min?: Date | null
+    max?: Date | null
+    weekStartsOn?: CalendarWeekStart
+    now?: () => Date
+    onChange?: (state: CalendarState) => void
+}
+
+type CalendarDay = {
+    date: Date
+    key: string
+    day: number
+    inMonth: boolean
+    today: boolean
+    selected: boolean
+    focused: boolean
+    disabled: boolean
+}
+
+type CalendarKey =
+    | "ArrowLeft"
+    | "ArrowRight"
+    | "ArrowUp"
+    | "ArrowDown"
+    | "Home"
+    | "End"
+    | "PageUp"
+    | "PageDown"
+    | "Shift+PageUp"
+    | "Shift+PageDown"
+    | "Enter"
+    | " "
+
+type CalendarState = {
+    year: number
+    month: number
+    focused: Date
+    selected: Date | null
+}
+
+type CalendarWeekStart = 0 | 1 | 2 | 3 | 4 | 5 | 6
+
+function createCalendar(config?: CalendarConfig): Calendar
+
+function createDatePicker(host: HTMLElement, config?: DatePickerConfig): DatePicker
+
+const DATE_PICKER_MONTH_MS: number = 220
+
+type DatePicker = {
+    root: HTMLElement
+    calendar: Calendar
+    value(): Date | null
+    error(): string | null
+    setValue(value: Date | null): void
+    setBounds(min: Date | null, max: Date | null): void
+    showMonth(year: number, month: number): void
+    focus(): void
+    destroy(): void
+}
+
+type DatePickerChangeReason = "day" | "time" | "quick" | "set"
+
+type DatePickerConfig = {
+    value?: Date | null
+    min?: Date | null
+    max?: Date | null
+    weekStartsOn?: CalendarWeekStart
+    now?: () => Date
+    locale?: string
+    time?: boolean | DatePickerTimeOpts
+    labels?: Partial<DatePickerLabels>
+    theme?: "auto" | "light" | "dark"
+    size?: "compact" | "touch"
+    reducedMotion?: () => boolean
+    ariaLabel?: string
+    onChange?: (value: Date | null, reason: DatePickerChangeReason) => void
+    onCommit?: (value: Date) => void
+}
+
+type DatePickerLabels = {
+    prevMonth: string
+    nextMonth: string
+    time: string
+    hours: string
+    minutes: string
+    quickTimes: string
+    month: (year: number, month: number) => string
+    weekday: (day: number) => { short: string; long: string }
+    day: (date: Date, flags: { today: boolean }) => string
+    summary: (value: Date | null, withTime: boolean) => string
+    beforeMin: (min: Date, withTime: boolean) => string
+    afterMax: (max: Date, withTime: boolean) => string
+}
+
+type DatePickerTimeOpts = {
+    step?: number
+    quick?: readonly string[]
+    initial?: string
+}
+
+function dayKey(d: Date): string
+
+function defaultDatePickerLabels(locale?: string): DatePickerLabels
+
+function sameDay(a: Date | null, b: Date | null): boolean
+
+function startOfDay(d: Date): Date
+
+function stepMinutes(hours: number, minutes: number, step: number): { hours: number; minutes: number }
+
+function withTime(day: Date, hours: number, minutes: number): Date
 ```
 
 ## Defaults
@@ -91,10 +224,13 @@ function zoomCropAt(state: CropState, scale: number, point: CropPoint = { x: 0, 
 - `maxZoom`: `AVATAR_CROP_MAX_ZOOM`
 - `level`: `defaultLevel` from `@yorozu/animations`
 - `toBlob`: `size` 512, `type` `"image/jpeg"`, `quality` 0.9, `upscale` false. JPEG fills `#ffffff` unless `background` is set.
+- `createCalendar`: `weekStartsOn` 1. `now` is `() => new Date()`.
+- `createDatePicker`: `theme` `"auto"`, `size` `"compact"`. `time` omitted is off. `time: true` or a `DatePickerTimeOpts` object uses `step` 5, `quick` `["09:00", "13:00", "18:00"]`, `initial` `"09:00"`. `reducedMotion` defaults to `matchMedia("(prefers-reduced-motion: reduce)").matches`. `DATE_PICKER_MONTH_MS` 220.
 
 ## Rules
 
 - No outlines or borders in default.css except under `forced-colors: active`. Focus is a fill.
 - `level` `"high"` rubber-bands and springs. `"med"` clamps hard and uses 150 ms linear. `"low"` is instant. Keep the three paths covered in `session.unit.ts`.
 - Geometry stays pure (`geometry.ts`, no DOM). The session owns DOM and listeners.
-- E2E project: `ui` (`e2e/tests/ui.spec.ts`).
+- E2E project: `ui` (`e2e/tests/ui.spec.ts`). Date picker project: `date-picker` (`e2e/tests/date-picker.spec.ts`).
+- `createDatePicker` appends markup under `host`. `createCalendar` has no DOM. Focus is a fill. Outlines only under `forced-colors: active`.

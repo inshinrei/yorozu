@@ -27,9 +27,51 @@ type AttachMediaViewerOpts = {
     getGhostHost?: () => HTMLElement | null
     getHistoryClipRoot?: () => HTMLElement | null
     ariaLabel?: string
+    nativeVideoControls?: boolean
+    onPaneState?: (event: MediaPaneStateEvent) => void
 }
 
+function albumRatiosFromSizes(
+    items: ReadonlyArray<{ width?: number | null; height?: number | null }>,
+): number[]
+
+type AlbumCell = {
+    dimensions: AlbumMediaDimensions
+    sides: number
+}
+
+type AlbumLayout = {
+    layout: AlbumCell[]
+    containerStyle: { width: number; height: number }
+}
+
+type AlbumMediaDimensions = {
+    width: number
+    height: number
+    x: number
+    y: number
+}
+
+const AlbumRectPart: { None: 0; Top: 1; Right: 2; Bottom: 4; Left: 8 } = {
+    None: 0,
+    Top: 1,
+    Right: 2,
+    Bottom: 4,
+    Left: 8,
+}
+
+type AlbumRectPartValue = (typeof AlbumRectPart)[keyof typeof AlbumRectPart]
+
 function bindMediaViewerKeys(handlers: MediaViewerKeyHandlers, target?: EventTarget): () => void
+
+function calculateAlbumLayoutByRatios(ratios: number[], opts?: CalculateAlbumLayoutOpts): AlbumLayout
+
+type CalculateAlbumLayoutOpts = {
+    maxWidth?: number
+    maxHeight?: number
+    minWidth?: number
+    spacing?: number
+}
 
 function canZoomIn(scale: number, maxScale: number, epsilon: number = 0.001): boolean
 
@@ -71,6 +113,10 @@ function computeStageFitRectFromElement(
 function createMediaDecodePort(opts?: { budget?: Partial<MediaDecodeBudget> }): MediaDecodePort
 
 function createMediaViewer(opts?: MediaViewerSessionOpts): MediaViewerAttach
+
+const DEFAULT_ALBUM_MAX_WIDTH: number = 450
+
+const DEFAULT_ALBUM_SPACING: number = 2
 
 const DEFAULT_DECODE_BUDGET_ACTIVE: number = 1
 
@@ -137,6 +183,8 @@ function maxScaleFromNatural(
 const MEDIA_CHROME_CLOSE_MS: number = 100
 
 const MEDIA_CHROME_MS: number = 150
+
+const MEDIA_CHROME_IDLE_MS: number = 2600
 
 const MEDIA_CLOSE_MS: number = 100
 
@@ -305,6 +353,10 @@ type MediaOpenClosePhase =
     | { kind: "ready" }
     | { kind: "close-flight" }
 
+type MediaPaneState = "loading" | "ready" | "error"
+
+type MediaPaneStateEvent = { id: string; state: MediaPaneState }
+
 function mediaOriginSelector(id: string): string
 
 function mediaPagerFieldActive(offsetX: number, offsetY: number, dismissing: boolean): boolean
@@ -363,6 +415,7 @@ type MediaViewer = {
     setFilmstripMaxWidth: (width: string) => void
     reducedMotion: () => boolean
     swipeParallax: () => boolean
+    chromeAutoHideMs: () => number
     lastNav: () => MediaViewerNavFrom | null
     wantsGhost: (kind: "open" | "close") => boolean
     subscribe: (listener: () => void) => () => void
@@ -387,6 +440,11 @@ type MediaViewerChromeApi = {
     onZoomChange: (listener: () => void) => () => void
     isGesturing: () => boolean
     snapshot: () => MediaViewerSnapshot
+    chromeHidden: () => boolean
+    setChromeHidden: (hidden: boolean) => void
+    pinChrome: (reason: string) => void
+    unpinChrome: (reason: string) => void
+    onChromeChange: (listener: (hidden: boolean) => void) => () => void
 }
 
 type MediaViewerChromeSlots = {
@@ -459,6 +517,7 @@ type MediaViewerSessionOpts = {
     decode?: (req: MediaDecodeRequest) => Promise<CanvasImageSource | null>
     decodeBudget?: Partial<MediaDecodeBudget>
     onVisible?: (ids: MediaVisibleIds) => void
+    chromeAutoHideMs?: number
 }
 
 type MediaViewerSnapshot = {
@@ -562,11 +621,11 @@ function zoomStatesNearlyEqual(a: MediaZoomState, b: MediaZoomState, epsilon: nu
 
 ```
 
-
 ## Defaults
 
-- `createMediaViewer` options are all optional. `prefersReducedMotion` omitted means `reducedMotion()` is false. `swipeParallax` defaults on (`!== false`). `open` index defaults to 0. `ghost` on open is on when an `origin` is set, unless `ghost: false`. Filmstrip defaults on when there are at least two items. Item sizes default to `DEFAULT_FILMSTRIP_ITEM_SIZE_PX` (44) and current 44 until `filmstrip` is an object. `decodeBudget` fills missing fields from `DEFAULT_DECODE_BUDGET_ACTIVE` (1), `DEFAULT_DECODE_BUDGET_PEEK` (2), `DEFAULT_DECODE_BUDGET_THUMB` (4).
-- `MEDIA_OPEN_MS` 150, `MEDIA_CLOSE_MS` 100, `MEDIA_CHROME_MS` 150, `MEDIA_CHROME_CLOSE_MS` 100, `MEDIA_SWITCH_MS` 320.
+- `createMediaViewer` options are all optional. `prefersReducedMotion` omitted means `reducedMotion()` is false. `swipeParallax` defaults on (`!== false`). `chromeAutoHideMs` omitted or `<= 0` means `chromeAutoHideMs()` is 0 (tap toggle only). `open` index defaults to 0. `ghost` on open is on when an `origin` is set, unless `ghost: false`. Filmstrip defaults on when there are at least two items. Item sizes default to `DEFAULT_FILMSTRIP_ITEM_SIZE_PX` (44) and current 44 until `filmstrip` is an object. `decodeBudget` fills missing fields from `DEFAULT_DECODE_BUDGET_ACTIVE` (1), `DEFAULT_DECODE_BUDGET_PEEK` (2), `DEFAULT_DECODE_BUDGET_THUMB` (4).
+- `MEDIA_OPEN_MS` 150, `MEDIA_CLOSE_MS` 100, `MEDIA_CHROME_MS` 150, `MEDIA_CHROME_CLOSE_MS` 100, `MEDIA_CHROME_IDLE_MS` 2600, `MEDIA_SWITCH_MS` 320.
+- `attachMediaViewer` `nativeVideoControls` defaults true. `onPaneState` omitted means no host callback. `calculateAlbumLayoutByRatios` uses `DEFAULT_ALBUM_MAX_WIDTH` 450, `DEFAULT_ALBUM_SPACING` 2, `minWidth` 100, `maxHeight` equal to `maxWidth`.
 - `swipeSettleDurationMs(kind, reduced)` returns 0 when `reduced` is true. Otherwise it returns `MOTION_NAV_MS` (350) for `"nav"` and `MOTION_SETTLE_MS` (250) for `"bounce"`.
 - `attachMediaViewer(viewer, opts)` paints into `opts.root`. It uses `viewer.reducedMotion()` for ghost, zoom, pane kind, and swipe settle.
 - `:focus-visible` on `[data-yorozu-media-thumb]` paints `--yorozu-media-thumb-focus` (default `rgba(255, 255, 255, 0.35)`). `--yorozu-media-thumb-focus-outline` defaults to `none` in `tokens.css`. The `:focus-visible` rule reads that token with no second fallback. Set it to opt into a ring. Default styles draw no focus outline. Focus shows as that fill. The wash does not transition. `forced-colors: active` keeps `outline: 2px solid CanvasText`.

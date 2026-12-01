@@ -32,4 +32,4 @@ When changing those packages' `src/` (or `e2e/` / `playwright.config.ts`), run t
 
 `pnpm exec playwright test --project=<name>`
 
-or `pnpm e2e:changed`. Full `pnpm e2e` is required before a release build.
+For `@yorozu/ui` also run `--project=date-picker`. `pnpm e2e:changed` is the other option. Full `pnpm e2e` is required before a release build.

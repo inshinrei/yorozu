@@ -86,7 +86,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: var(--yorozu-media-pad-top) var(--yorozu-media-pad-x) var(--yorozu-media-pad-bottom);
+    padding: var(--yorozu-media-pad-top) var(--yorozu-media-pad-x)
+        calc(var(--yorozu-media-pad-bottom) + var(--yorozu-media-footer-h, 0px));
     box-sizing: border-box;
 }
 
@@ -182,7 +183,14 @@
 }
 
 [data-yorozu-media-viewer]:has([data-yorozu-media-filmstrip]) [data-yorozu-media-pane] {
-    padding-bottom: calc(var(--yorozu-media-filmstrip-thumb-h) + var(--yorozu-media-filmstrip-stage-gap));
+    padding-bottom: calc(
+        var(--yorozu-media-filmstrip-thumb-h) + var(--yorozu-media-filmstrip-stage-gap) +
+            var(--yorozu-media-footer-h, 0px)
+    );
+}
+
+[data-yorozu-media-viewer]:focus {
+    outline: none;
 }
 
 [data-yorozu-media-chrome] {
@@ -206,6 +214,12 @@
 [data-yorozu-media-viewer][data-phase="open"]:not([data-swipe-dismiss]) [data-yorozu-media-filmstrip-clip] {
     clip-path: inset(0 0 0 0);
     transition-timing-function: var(--yorozu-media-chrome-ease);
+}
+
+[data-yorozu-media-viewer][data-phase="open"]:not([data-swipe-dismiss]):not([data-chrome="hidden"])
+    [data-yorozu-media-header] {
+    clip-path: none;
+    z-index: 2;
 }
 
 html.yorozu-media-ghost-animating [data-yorozu-media-viewer][data-phase="opening"] [data-yorozu-media-backdrop],

@@ -7,6 +7,12 @@ import {
     type MediaViewerItem,
 } from "@yorozu/media-viewer"
 
+declare global {
+    interface Window {
+        __mvChrome: MediaViewerChromeApi | null
+    }
+}
+
 const IMG_SRC: string = "/media/img.jpg"
 const GIF_SRC: string = "/media/loop.gif"
 const VID_SRC: string = "/media/clip.mp4"
@@ -33,6 +39,7 @@ const prefersReducedMotion = (): boolean => new URLSearchParams(location.search)
 const ghostOn = (): boolean => new URLSearchParams(location.search).get("ghost") === "1"
 
 const paintHeader = (container: HTMLElement, api: MediaViewerChromeApi): (() => void) => {
+    window.__mvChrome = api
     let bar = document.createElement("div")
 
     let close = document.createElement("button")
@@ -99,8 +106,10 @@ const paintHeader = (container: HTMLElement, api: MediaViewerChromeApi): (() => 
     })
 }
 
-let viewer = createMediaViewer({ prefersReducedMotion })
+let chromeAutoHideMs = Number(new URLSearchParams(location.search).get("chromeIdle"))
+let viewer = createMediaViewer({ prefersReducedMotion, chromeAutoHideMs })
 attachMediaViewer(viewer, document.body)
+window.__mvChrome = null
 
 let gallery = document.querySelector("#gallery")
 if (!(gallery instanceof HTMLElement)) {

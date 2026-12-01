@@ -25,3 +25,29 @@ describe("avatar cropper default.css", () => {
         expect(css).toMatch(/forced-colors: active[\s\S]*\[data-yorozu-avatar-crop-slider\] input:focus-visible/)
     })
 })
+
+describe("date picker default.css", () => {
+    it("ships light defaults, a prefers-color-scheme dark block and [data-theme] overrides", () => {
+        expect(tokens).toContain("--yorozu-date-picker-bg: #ffffff")
+        expect(tokens).toMatch(/prefers-color-scheme: dark[\s\S]*--yorozu-date-picker-bg: #1b1b1b/)
+        expect(tokens).toContain('[data-yorozu-date-picker][data-theme="dark"]')
+        expect(tokens).toContain('[data-yorozu-date-picker][data-theme="light"]')
+    })
+
+    it("focus is a fill; outlines only under forced-colors; no borders", () => {
+        let main = css.slice(css.indexOf("[data-yorozu-date-picker] {"))
+        let forced = main.indexOf("@media (forced-colors: active)")
+        expect(main).toMatch(
+            /\[data-yorozu-date-picker-day\]:focus-visible[\s\S]*?background: var\(--yorozu-date-picker-focus-bg\)/,
+        )
+        expect(main.slice(0, forced)).not.toMatch(/outline:(?!\s*none)/)
+        expect(main).not.toMatch(/\bborder:(?!\s*0)/)
+        expect(main.slice(forced)).toContain("outline: 2px solid Highlight")
+    })
+
+    it("reduced motion drops the press scale and transitions", () => {
+        expect(css).toMatch(
+            /prefers-reduced-motion: reduce[\s\S]*\[data-yorozu-date-picker-day\][\s\S]*transition: none/,
+        )
+    })
+})
