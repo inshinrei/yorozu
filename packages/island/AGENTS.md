@@ -66,6 +66,22 @@ function createActionIsland(config: ActionIslandConfig): ActionIsland
 
 function createIsland(config: IslandConfig): Island
 
+function fitRow(input: FitRowInput): FitRowResult
+
+type FitRowInput = {
+    widths: readonly number[]
+    available: number
+    gap?: number
+    overflow: number | ((hidden: number) => number)
+    minVisible?: number
+}
+
+type FitRowResult = {
+    visible: number
+    hidden: number
+    used: number
+}
+
 function growFromRect(el: HTMLElement, opts: GrowFromRectOpts): Playback
 
 type GrowFromRectOpts = {
@@ -173,7 +189,6 @@ function trapTab(root: HTMLElement, event: KeyboardEvent): void
 
 ```
 
-
 ## Defaults
 
 - `createIsland`: `escape` `"clear-then-close"`, `closeOnOutside` true, `restoreFocus` true, `history` true, `shortcut` `{ key: "k", meta: true, ctrl: true }`. Pass `shortcut: false` to disable. `level` defaults to `defaultLevel` from `@yorozu/animations`. `getTargetWidth` defaults to `computeIslandWidth` with `maxWidth` 560 and the trigger rect. Sets `role="dialog"` and `aria-modal="true"` when `root` has no role. Back drops the history layer before close. `open()` after that, including while the island is still closing, pushes a new entry. `destroy()` releases that entry.
@@ -182,6 +197,7 @@ function trapTab(root: HTMLElement, event: KeyboardEvent): void
 - `growFromRect` / `shrinkToRect`: `level` defaults to `defaultLevel`.
 - `ISLAND_OPEN_MS` 360, `ISLAND_CLOSE_MS` 270, `ISLAND_REDUCED_MS` 150, `ISLAND_REST_PX` 40. `ISLAND_HISTORY_STATE` is `{ yorozuIsland: 1 }`.
 - `placeActionIsland` uses the exported `ACTION_ISLAND_*` pixel constants when the matching input field is omitted.
+- `fitRow`: `gap` 0, `minVisible` 0. When every item fits, `hidden` is 0 and there is no overflow tile.
 
 ## Reduced motion
 
@@ -243,4 +259,12 @@ let el = document.createElement("div")
 let from = new DOMRect(0, 0, 40, 40)
 growFromRect(el, { from, radiusTo: 12 })
 shrinkToRect(el, { to: from })
+```
+
+### fit row
+
+```ts
+import { fitRow } from "@yorozu/island"
+
+fitRow({ widths: [64, 64, 176, 64], available: 360, gap: 6, overflow: 64 })
 ```
