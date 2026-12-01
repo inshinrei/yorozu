@@ -144,6 +144,31 @@ The session does not paint unless the host calls `paintSortableTransforms(sessio
 
 Pass `reducedMotion: () => boolean` (stored product level, not OS MQ). `session.liftScale` is `1` and `session.siblingTransition` is `"none"` while that callback is true. Optional `feel` merges over `SORTABLE_FEEL`.
 
+## Rows that are also buttons (a pinned block)
+
+When the registered rows have their own primary action (a chat row that opens on Enter), the built-in Space/Enter grab would steal it. Turn the built-in keys off, keep the block inside its own span, and drive keyboard moves from your own shortcut:
+
+```ts
+let session = createSortableSession({
+    axis: "y",
+    getItems: () => pinned,
+    getKey: (item) => item,
+    activation: HOLD_ACTIVATION,
+    keyboard: false,
+    clampToItems: true,
+    onReorder: (next) => save(next),
+})
+
+row.addEventListener("keydown", (e) => {
+    if (!e.altKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return
+    e.preventDefault()
+    let at = session.moveBy(key, e.key === "ArrowUp" ? -1 : 1)
+    if (at != null) speak(`${name}, position ${at + 1} of ${pinned.length}`)
+})
+```
+
+`keyboard: false` also removes the live region, so the host announces. `moveBy` is one step per call and does not fire `onDragEnd`.
+
 ## Reorder mode
 
 `createReorderMode()` is a pure enter/exit flag with `isActive` and `subscribe`. It is not a gesture recognizer — hosts decide when drag is armed and call `enter` / `exit`. Idempotent: repeating the same state does not notify again.

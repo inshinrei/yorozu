@@ -132,6 +132,8 @@ function setup(opts?: {
     reducedMotion?: () => boolean
     feel?: Partial<SortableFeel>
     handleSelector?: string
+    keyboard?: boolean
+    clampToItems?: boolean
     announce?:
         | false
         | {
@@ -158,6 +160,8 @@ function setup(opts?: {
         reducedMotion: opts?.reducedMotion,
         feel: opts?.feel,
         handleSelector: opts?.handleSelector,
+        keyboard: opts?.keyboard,
+        clampToItems: opts?.clampToItems,
         announce: opts?.announce,
     })
     sessions.push(session)
@@ -949,5 +953,107 @@ describe("createSortableSession reduced-motion feel", () => {
     it("exposes axis x when constructed on x", () => {
         let { session } = setup({ axis: "x" })
         expect(session.axis).toBe("x")
+    })
+})
+
+describe("createSortableSession moveBy", () => {
+    it("moves a key by delta in getItems() order and reports the new index", () => {
+        let { session, onReorder } = setup({ items: ["a", "b", "c", "d"] })
+        expect(session.moveBy("b", 1)).toBe(2)
+        expect(onReorder).toHaveBeenCalledTimes(1)
+        expect(onReorder.mock.calls[0]![0]).toEqual(["a", "c", "b", "d"])
+        expect(session.moveBy("d", -2)).toBe(1)
+        expect(onReorder.mock.calls[1]![0]).toEqual(["a", "d", "b", "c"])
+    })
+
+    it("clamps to the ends and returns null without onReorder when nothing moves", () => {
+        let { session, onReorder } = setup({ items: ["a", "b", "c"] })
+        expect(session.moveBy("a", -1)).toBeNull()
+        expect(session.moveBy("c", 1)).toBeNull()
+        expect(session.moveBy("b", 0)).toBeNull()
+        expect(onReorder).not.toHaveBeenCalled()
+        expect(session.moveBy("a", 99)).toBe(2)
+        expect(onReorder.mock.calls[0]![0]).toEqual(["b", "c", "a"])
+    })
+
+    it("returns null for an unknown key, a refused key, and while a drag is active", () => {
+        let { session, onReorder } = setup({ items: ["a", "b", "c"], canDragKey: (k) => k !== "b" })
+        registerKeys(session, ["a", "b", "c"])
+        expect(session.moveBy("zzz", 1)).toBeNull()
+        expect(session.moveBy("b", 1)).toBeNull()
+        session.activate("a", 0, 20)
+        expect(session.moveBy("c", -1)).toBeNull()
+        expect(onReorder).not.toHaveBeenCalled()
+    })
+
+    it("does not fire onDragEnd: it is not a gesture", () => {
+        let onDragEnd = vi.fn()
+        let { session } = setup({ onDragEnd })
+        session.moveBy("a", 1)
+        expect(onDragEnd).not.toHaveBeenCalled()
+    })
+})
+
+describe("createSortableSession keyboard: false", () => {
+    it("Space and Enter on a focused registered item do not grab, and no live region is mounted", () => {
+        let { session, onReorder } = setup({ items: ["a", "b", "c"], keyboard: false })
+        let nodes = mountFocusable(session, ["a", "b", "c"])
+        let ev = press(nodes.get("a")!, " ")
+        expect(ev.defaultPrevented).toBe(false)
+        press(nodes.get("a")!, "Enter")
+        press(nodes.get("a")!, "ArrowDown")
+        expect(session.isActive).toBe(false)
+        expect(onReorder).not.toHaveBeenCalled()
+        expect(document.querySelector("[aria-live]")).toBeNull()
+    })
+
+    it("pointer drags and moveBy still work", () => {
+        let { session, onReorder } = setup({ items: ["a", "b", "c"], keyboard: false, getItemSize: () => 40 })
+        registerKeys(session, ["a", "b", "c"])
+        session.pointerDown("a", pointer("pointerdown", 0, 20))
+        moveTo(0, 70)
+        expect(session.isActive).toBe(true)
+        upAt(0, 70)
+        expect(onReorder.mock.calls[0]![0]).toEqual(["b", "a", "c"])
+        expect(session.moveBy("c", -1)).toBe(1)
+    })
+})
+
+describe("createSortableSession clampToItems", () => {
+    it("clamps the active item's offset and the overlay offset to the span of the items", () => {
+        let { session } = setup({ clampToItems: true, getItemSize: () => 40 })
+        registerKeys(session, ["a", "b", "c"])
+        session.pointerDown("b", pointer("pointerdown", 0, 60))
+        moveTo(0, 600)
+        expect(session.getOffset("b")).toBe(40)
+        expect(session.getOverlayOffset()).toBe(40)
+        moveTo(0, -600)
+        expect(session.getOffset("b")).toBe(-40)
+        expect(session.getOverlayOffset()).toBe(-40)
+        moveTo(0, 70)
+        expect(session.getOffset("b")).toBe(10)
+    })
+
+    it("is off by default: the offset follows the pointer past the last item", () => {
+        let { session } = setup({ getItemSize: () => 40 })
+        registerKeys(session, ["a", "b", "c"])
+        session.pointerDown("b", pointer("pointerdown", 0, 60))
+        moveTo(0, 600)
+        expect(session.getOffset("b")).toBe(540)
+        expect(session.getOverlayOffset()).toBe(540)
+    })
+
+    it("the clamp follows auto-scroll: the overlay bound shrinks by the scrolled distance", () => {
+        let raf = mockRaf()
+        rafRestore = raf.restore
+        let { vp, getScroll } = makeViewport("y", { start: 0, client: 120, scrollSize: 400 })
+        let { session } = setup({ clampToItems: true, getItemSize: () => 40, getViewport: () => vp })
+        registerKeys(session, ["a", "b", "c"])
+        session.pointerDown("a", pointer("pointerdown", 0, 20))
+        moveTo(0, 118)
+        raf.flush(2)
+        expect(getScroll()).toBeGreaterThan(0)
+        expect(session.getOffset("a")).toBeLessThanOrEqual(80)
+        expect(session.getOverlayOffset()).toBeLessThanOrEqual(80 - getScroll())
     })
 })
