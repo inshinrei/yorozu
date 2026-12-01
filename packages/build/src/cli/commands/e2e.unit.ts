@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs"
-import { join } from "node:path"
+import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
 import {
     changedE2eFallbackReason,
@@ -36,10 +36,7 @@ describe("mapChangedFilesToE2eProjects", () => {
             "date-picker",
             "ui",
         ])
-        expect(mapChangedFilesToE2eProjects(["packages/ui/src/calendar/date-picker.ts"])).toEqual([
-            "date-picker",
-            "ui",
-        ])
+        expect(mapChangedFilesToE2eProjects(["packages/ui/src/calendar/date-picker.ts"])).toEqual(["date-picker", "ui"])
     })
 
     it("maps e2e page files to that project", () => {
@@ -110,7 +107,10 @@ describe("selectChangedE2eProjects", () => {
 
 describe("E2E_PROJECTS", () => {
     it("lists every playwright project except smoke", () => {
-        let source = readFileSync(join(process.cwd(), "playwright.config.ts"), "utf8")
+        let source = readFileSync(
+            fileURLToPath(new URL("../../../../../playwright.config.ts", import.meta.url)),
+            "utf8",
+        )
         let names = [...source.matchAll(/name:\s*"([^"]+)"/g)].map((m) => m[1]).filter((n) => n !== "smoke")
         expect([...E2E_PROJECTS]).toEqual(names)
     })
