@@ -42,7 +42,7 @@ export type ViewKey =
     | "PageUp"
     | "PageDown"
 
-const MIN_YEAR = 1
+const MIN_YEAR = 100
 const MAX_YEAR = 9999
 
 function pad(n: number, width: number): string {
@@ -149,15 +149,22 @@ export function stepMonthCursor(cursor: MonthCursor, key: ViewKey, bounds: ViewB
     return fromIndex(clampIndex(next, bounds))
 }
 
+function pageStart(year: number, start: number): number {
+    let fitted = Math.min(MAX_YEAR - YEARS_PER_PAGE + 1, Math.max(MIN_YEAR, start))
+    if (year < fitted) return year
+    if (year >= fitted + YEARS_PER_PAGE) return year - YEARS_PER_PAGE + 1
+    return fitted
+}
+
 export function yearWindowStart(year: number, previous: number | null): number {
-    if (previous != null && year >= previous && year < previous + YEARS_PER_PAGE) return previous
+    if (previous != null && year >= previous && year < previous + YEARS_PER_PAGE) return pageStart(year, previous)
     if (previous != null) {
         let rows = Math.ceil((previous - year) / MONTH_COLUMNS)
-        if (year < previous) return previous - rows * MONTH_COLUMNS
+        if (year < previous) return pageStart(year, previous - rows * MONTH_COLUMNS)
         let over = year - (previous + YEARS_PER_PAGE) + 1
-        return previous + Math.ceil(over / MONTH_COLUMNS) * MONTH_COLUMNS
+        return pageStart(year, previous + Math.ceil(over / MONTH_COLUMNS) * MONTH_COLUMNS)
     }
-    return year - MONTH_COLUMNS - 1
+    return pageStart(year, year - MONTH_COLUMNS - 1)
 }
 
 export function stepYearCursor(year: number, key: ViewKey, start: number, bounds: ViewBounds): number {

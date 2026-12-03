@@ -332,6 +332,17 @@ describe("createDatePicker", () => {
             expect(current(picker).getAttribute("data-yorozu-date-picker-month")).toBe("2028-06")
         })
 
+        it("keyboard in the year grid keeps a focusable cell down to the first year page", () => {
+            picker = mk({ min: null })
+            titleBtn(picker).click()
+            titleBtn(picker).click()
+            current(picker).focus()
+            for (let i = 0; i < 200; i++) key(document.activeElement!, "PageUp")
+            expect(titleText(picker)).toBe("100 \u2013 111")
+            expect(current(picker).textContent).toBe("100")
+            expect(document.activeElement).toBe(current(picker))
+        })
+
         it("max disables later months and years", () => {
             picker = mk({ max: new Date(2028, 2, 14) })
             titleBtn(picker).click()

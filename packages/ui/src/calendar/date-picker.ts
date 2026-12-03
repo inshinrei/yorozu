@@ -671,7 +671,7 @@ export function createDatePicker(host: HTMLElement, config: DatePickerConfig = {
             },
         )
         let done = (): void => {
-            if (!running.includes(fadeOut)) return
+            if (!running.includes(fadeIn)) return
             running = []
             incoming.style.removeProperty("transform-origin")
             outgoing.style.removeProperty("transform-origin")
@@ -680,8 +680,8 @@ export function createDatePicker(host: HTMLElement, config: DatePickerConfig = {
             settle()
         }
         running = [fadeIn, fadeOut]
-        fadeOut.onfinish = done
-        fadeOut.oncancel = (): void => undefined
+        fadeIn.onfinish = done
+        fadeIn.oncancel = (): void => undefined
         titleText.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: ms, easing: "linear" })
     }
 
@@ -772,11 +772,9 @@ export function createDatePicker(host: HTMLElement, config: DatePickerConfig = {
             if (view === "months") {
                 monthCursor = stepMonthCursor(monthCursor, k, bounds())
             } else {
-                let before = yearStart
                 let page = k === "PageUp" ? -1 : k === "PageDown" ? 1 : 0
                 yearCursor = stepYearCursor(yearCursor, k, yearStart, bounds())
                 yearStart = yearWindowStart(yearCursor, page ? yearStart + page * YEARS_PER_PAGE : yearStart)
-                if (yearStart < 1) yearStart = before
             }
             render()
             focusView()

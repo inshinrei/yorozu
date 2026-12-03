@@ -133,7 +133,7 @@ Both grids use the same frame as the day grid and do not change its size. Today 
 
 Month grid keys: Left and Right move one month and wrap into the next or previous year. Up and Down move three months. Home and End go to the row start and end. Ctrl+Home and Ctrl+End go to January and December. PageUp and PageDown move one year. Enter or Space shows that month.
 
-Year grid keys: Left and Right move one year. Up and Down move three. Home and End go to the row start and end. Ctrl+Home and Ctrl+End go to the first and last year of the page. PageUp and PageDown move a page of 12 years. Enter or Space returns to the month grid.
+Year grid keys: Left and Right move one year. Up and Down move three. Home and End go to the row start and end. Ctrl+Home and Ctrl+End go to the first and last year of the page. PageUp and PageDown move a page of 12 years. Enter or Space returns to the month grid. ArrowRight is +1 on both grids, matching the day grid, in every writing direction.
 
 Escape steps up one view, to the years, then months, then days, and puts focus on the title button. It calls `stopPropagation()` only when it acted, so a host popover closes on the next Escape.
 

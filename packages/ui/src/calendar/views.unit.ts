@@ -39,11 +39,13 @@ describe("disabled months and years", () => {
         expect(monthDisabledIn(1999, 0, NONE)).toBe(false)
     })
 
-    it("a year is disabled when wholly outside [min, max] or outside 1..9999", () => {
+    it("a year is disabled when wholly outside [min, max] or outside 100..9999", () => {
         expect(yearDisabledIn(2025, MIN)).toBe(true)
         expect(yearDisabledIn(2026, MIN)).toBe(false)
         expect(yearDisabledIn(2029, BOTH)).toBe(true)
         expect(yearDisabledIn(0, NONE)).toBe(true)
+        expect(yearDisabledIn(99, NONE)).toBe(true)
+        expect(yearDisabledIn(100, NONE)).toBe(false)
         expect(yearDisabledIn(10000, NONE)).toBe(true)
     })
 
@@ -96,6 +98,9 @@ describe("year window and cursor", () => {
         expect(yearWindowStart(2026, 2022)).toBe(2022)
         expect(yearWindowStart(2034, 2022)).toBe(2025)
         expect(yearWindowStart(2021, 2022)).toBe(2019)
+        expect(yearWindowStart(100, null)).toBe(100)
+        expect(yearWindowStart(101, 113)).toBe(101)
+        expect(yearWindowStart(9999, null)).toBe(9988)
     })
 
     it("arrows, rows, Home/End and Page keys", () => {
@@ -111,11 +116,11 @@ describe("year window and cursor", () => {
         expect(stepYearCursor(2026, "PageUp", start, NONE)).toBe(2026 - YEARS_PER_PAGE)
     })
 
-    it("clamps to min and max and never goes below year 1", () => {
+    it("clamps to min and max and never goes below year 100", () => {
         expect(stepYearCursor(2026, "ArrowLeft", 2022, MIN)).toBe(2026)
         expect(stepYearCursor(2026, "PageUp", 2022, MIN)).toBe(2026)
         expect(stepYearCursor(2028, "PageDown", 2022, BOTH)).toBe(2028)
-        expect(stepYearCursor(5, "PageUp", 1, NONE)).toBe(1)
+        expect(stepYearCursor(105, "PageUp", 101, NONE)).toBe(100)
     })
 
     it("page steps are disabled when nothing in the next page is enabled", () => {
