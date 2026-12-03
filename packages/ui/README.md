@@ -111,15 +111,33 @@ picker.error()
 picker.setValue(d)
 picker.setBounds(min, max)
 picker.showMonth(year, month)
+picker.view()
+picker.setView("months")
 picker.focus()
 picker.destroy()
 ```
 
 `theme` is `"auto"`, `"light"`, or `"dark"`. `"auto"` follows `prefers-color-scheme` and a `[data-theme]` ancestor. `size` is `"compact"` (40px cells) or `"touch"` (44px cells). Override copy through `labels`. `defaultDatePickerLabels(locale)` supplies Intl month, weekday, and day names.
 
+`views` picks the zoom levels, `["days", "months", "years"]` by default. `"years"` needs `"months"`. `["days"]` keeps a static title. `["days", "months"]` has a month grid and no year grid. `initialView` is `"days"` by default. `onViewChange(view)` fires on every user or `setView()` change. `showMonth()` and `setValue()` return to the day view.
+
 `onChange(value, reason)` fires for `"day"`, `"time"`, `"quick"`, and `"set"`. `onCommit(value)` fires on Enter when the value is valid.
 
 `createCalendar` is headless. It returns `weeks()`, `weekdays()`, `key()`, and `clear()`. The date picker keeps that session on `picker.calendar`.
+
+### Month and year views
+
+The title is a button with `aria-expanded`. It zooms out: days, then months (the year in the title, a 4 by 3 grid), then years (12 per page, `2022 – 2033`). Choosing a year returns to its month grid. Choosing a month returns to the days of that month. The previous and next buttons step by the current unit: a month, a year, or 12 years. Months and years outside `min` and `max` are disabled.
+
+Both grids use the same frame as the day grid and do not change its size. Today gets bold text and a dot. The selected month or year gets the accent tint. Focus is a fill.
+
+Month grid keys: Left and Right move one month and wrap into the next or previous year. Up and Down move three months. Home and End go to the row start and end. Ctrl+Home and Ctrl+End go to January and December. PageUp and PageDown move one year. Enter or Space shows that month.
+
+Year grid keys: Left and Right move one year. Up and Down move three. Home and End go to the row start and end. Ctrl+Home and Ctrl+End go to the first and last year of the page. PageUp and PageDown move a page of 12 years. Enter or Space returns to the month grid. ArrowRight is +1 on both grids, matching the day grid, in every writing direction.
+
+Escape steps up one view, to the years, then months, then days, and puts focus on the title button. It calls `stopPropagation()` only when it acted, so a host popover closes on the next Escape.
+
+Under full motion the old view scales away and fades while the new one scales in from the cell you used (0.92, 220 ms). Under reduced motion the views crossfade over `--yorozu-date-picker-view-reduced-ms` (150 ms, no transform). Set it to `0ms` for an instant swap.
 
 ### Keyboard
 
@@ -129,7 +147,7 @@ On the time spinbuttons, Up and Down step hours by 1 and minutes by `step`. Page
 
 ### Tokens
 
-Custom properties `--yorozu-date-picker-*`: `bg`, `fg`, `fg-secondary`, `fg-weekday`, `fg-disabled`, `accent`, `accent-on`, `today-fg`, `selected-bg`, `selected-fg`, `hover-bg`, `pressed-bg`, `focus-bg`, `focus-fg`, `field-bg`, `chip-bg`, `danger`, `radius`, `padding`, `cell`, `cell-gap`, `cell-radius`, `month-ms`, `press-scale`, `font`.
+Custom properties `--yorozu-date-picker-*`: `bg`, `fg`, `fg-secondary`, `fg-weekday`, `fg-disabled`, `accent`, `accent-on`, `today-fg`, `selected-bg`, `selected-fg`, `hover-bg`, `pressed-bg`, `focus-bg`, `focus-fg`, `field-bg`, `chip-bg`, `danger`, `radius`, `padding`, `cell`, `cell-gap`, `cell-radius`, `month-ms`, `press-scale`, `font`, `view-gap`, `view-cell-radius`, `view-ms`, `view-reduced-ms`, `view-scale`. The views reuse the existing colour properties.
 
 Set `--yorozu-date-picker-accent` on `[data-yorozu-date-picker]`. A parent rule does not apply. The token recolours selected, today, and focus through `color-mix`. Focus is a fill using `focus-bg` and `focus-fg`. Outlines appear only under `forced-colors: active`.
 

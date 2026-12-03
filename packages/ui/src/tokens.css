@@ -46,6 +46,11 @@
     --yorozu-date-picker-cell-radius: 50%;
     --yorozu-date-picker-month-ms: 220ms;
     --yorozu-date-picker-press-scale: 0.92;
+    --yorozu-date-picker-view-gap: 6px;
+    --yorozu-date-picker-view-cell-radius: 14px;
+    --yorozu-date-picker-view-ms: 220ms;
+    --yorozu-date-picker-view-reduced-ms: 150ms;
+    --yorozu-date-picker-view-scale: 0.92;
     color-scheme: light;
 }
 
