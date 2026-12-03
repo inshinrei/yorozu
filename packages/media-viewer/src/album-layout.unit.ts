@@ -192,3 +192,46 @@ describe("calculateAlbumLayoutByRatios", () => {
         })
     })
 })
+
+describe("calculateAlbumLayoutByRatios columns", () => {
+    let opts = { maxWidth: 420, spacing: 2, minWidth: 72 }
+
+    it("is off by default (rows unchanged)", () => {
+        let ratios = [1 / 3, 1, 1]
+        expect(calculateAlbumLayoutByRatios(ratios, opts)).toEqual(
+            calculateAlbumLayoutByRatios(ratios, { ...opts, columns: false }),
+        )
+        expect(calculateAlbumLayoutByRatios(ratios, opts).layout[0]!.dimensions.width).toBe(420)
+    })
+
+    it("puts a narrow first item in a left column", () => {
+        let { layout, containerStyle } = calculateAlbumLayoutByRatios([1 / 3, 1, 1], { ...opts, columns: true })
+        expect(layout[0]!.dimensions.x).toBe(0)
+        expect(layout[0]!.dimensions.width).toBeLessThan(200)
+        expect(layout[0]!.dimensions.height).toBe(containerStyle.height)
+        expect(layout[1]!.dimensions.x).toBe(layout[0]!.dimensions.width + 2)
+        expect(containerStyle.width).toBe(420)
+        assertNoOverlapPositive(layout)
+    })
+
+    it("sets sides for the column cells", () => {
+        let { layout } = calculateAlbumLayoutByRatios([0.5, 1.5, 1, 0.8], { ...opts, columns: true })
+        expect(layout[0]!.sides).toBe(AlbumRectPart.Top | AlbumRectPart.Bottom | AlbumRectPart.Left)
+        expect(layout[1]!.sides).toBe(AlbumRectPart.Top | AlbumRectPart.Right)
+        expect(layout[3]!.sides).toBe(AlbumRectPart.Bottom | AlbumRectPart.Right)
+        let last = layout[3]!.dimensions
+        expect(last.y + last.height).toBe(layout[0]!.dimensions.height)
+    })
+
+    it("keeps rows for a wide first item and for 2 or 5+ items", () => {
+        for (let ratios of [
+            [8, 0.75, 0.56],
+            [1 / 3, 1],
+            [1 / 3, 1, 1, 1, 1],
+        ]) {
+            expect(calculateAlbumLayoutByRatios(ratios, { ...opts, columns: true })).toEqual(
+                calculateAlbumLayoutByRatios(ratios, opts),
+            )
+        }
+    })
+})
