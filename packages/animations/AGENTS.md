@@ -54,6 +54,18 @@ type AnchoredExpandTiming = {
 
 function animateFrom(el: HTMLElement, prop: string, to: string, options: PropertyTweenOptions): Playback
 
+const LOADING_REVEAL_DELAY_MS: number = 200
+
+const LOADING_REVEAL_EASING: string = MOTION_EASE
+
+const LOADING_REVEAL_FADE_IN_MS: number = 120
+
+const LOADING_REVEAL_MIN_VISIBLE_MS: number = 400
+
+const LOADING_REVEAL_MS: number = 200
+
+const LOADING_REVEAL_REDUCED_MS: number = 150
+
 const ANIMATION_LEVELS: readonly AnimationLevel[] = ["low", "med", "high"]
 
 type AnimationLevel = "low" | "med" | "high"
@@ -124,6 +136,8 @@ function createHeavyAnimationLock(opts?: {
     timeoutMs?: number
 }): HeavyAnimationLock
 
+function createLoadingReveal(opts: LoadingRevealOptions): LoadingReveal
+
 function createLayoutGrow(opts: {
     el: HTMLElement
     axis?: LayoutGrowAxis
@@ -188,6 +202,29 @@ function createStackLayer(config?: StackLayerConfig): StackLayer
 function createSwipeReveal(el: HTMLElement, options: SwipeRevealOptions): SwipeReveal
 
 function createViewSlide(config: ViewSlideConfig): ViewSlide
+
+type LoadingReveal = {
+    readonly state: LoadingRevealState
+    start(): void
+    resolve(render: () => void): Playback
+    cancel(): void
+    destroy(): void
+}
+
+type LoadingRevealOptions = {
+    content: HTMLElement
+    mountPlaceholder: () => HTMLElement
+    delayMs?: number
+    fadeInMs?: number
+    minVisibleMs?: number
+    revealMs?: number
+    reducedMs?: number
+    easing?: string
+    level?: () => AnimationLevel
+    onState?: (state: LoadingRevealState) => void
+}
+
+type LoadingRevealState = "idle" | "waiting" | "shown" | "revealing" | "done" | "cancelled"
 
 type Crossfade<T extends Readonly<Record<string, HTMLElement>>> = {
     show: (key: keyof T & string) => Playback
@@ -1064,6 +1101,7 @@ function zoomTransform(state: ZoomState): string
 - `DEFAULT_ANIMATION_LEVEL` is `"high"`. `defaultAnimationLevel(true)` is `"med"`. `defaultLevel()` returns the `setLevelSource` callback's level when that value is `"low"`, `"med"`, or `"high"`. `null`, any other return, or no source uses `defaultAnimationLevel(prefersReducedMotion())`. The callback is one module-level value. It is not called at import. It stays until `setLevelSource(null)`. On the server, reset it between requests. A missing `window` with no source still yields `"high"`. A returned level does not read `matchMedia`. If the source calls `defaultLevel` again, that inner call returns the OS level.
 - `canAnimate` is false only for `"low"`. `canAnimateFull` is true only for `"high"`.
 - `createMotionPreference({ stored })`: `stored` defaults to `null`. `get()` returns `stored` when set, otherwise `defaultLevel()`. Wire an app switch with `setLevelSource(() => motion.get())` or `setLevelSource(() => motion.stored)`. A stored level ignores later media-query changes. `watchReducedMotion` is a no-op without `matchMedia` or `addEventListener`.
+- `createLoadingReveal`: `content` and `mountPlaceholder` are required. `start` begins a wait of `delayMs` (default `LOADING_REVEAL_DELAY_MS`, 200). If `resolve(render)` is called inside that wait, `render` runs at once, `mountPlaceholder` is never called, nothing animates, and the state goes to `"done"` (the fast path: no placeholder, no fade). When the wait ends with no `resolve`, `mountPlaceholder()` runs, the state is `"shown"`, and the placeholder fades opacity 0 → 1 over `fadeInMs` (default 120, linear). `resolve(render)` while `"shown"` waits until the placeholder has been shown for `minVisibleMs` (default `LOADING_REVEAL_MIN_VISIBLE_MS`, 400, counted from the moment it was mounted, read with `Date.now()`), then sets the state to `"revealing"`, writes opacity `0` on `content`, calls `render`, and tweens `content` opacity 0 → 1 over `revealMs` (default 200, `easing`, default `LOADING_REVEAL_EASING` = `MOTION_EASE`) while the placeholder goes 1 → 0 over the same time, linear. Both tweens are opacity only; nothing translates or scales. When both end the placeholder is removed from the DOM, the inline opacity on `content` is removed, the state is `"done"`, and the playback from `resolve` resolves `true`. `level` defaults to `defaultLevel` and is read for each fade. `"high"` uses the durations above. `"med"` uses `reducedMs` (default 150) linear for every fade. `"low"` uses duration 0. `delayMs` and `minVisibleMs` apply at every level, because they stop a flash rather than add motion. `resolve` in `"idle"` renders at once. `resolve` in `"revealing"`, `"done"` or `"cancelled"` does not call `render` and returns a resolved playback with `done` false. A second `resolve` while `"shown"` replaces the first job: the replaced `render` never runs and its playback resolves `false`. `start` is ignored unless the state is `"idle"`. `cancel` clears both timers, cancels in-flight fades, removes the placeholder, removes inline opacity on `content`, resolves a pending playback `false`, and sets the state to `"cancelled"`; the pending `render` never runs. `destroy` cancels when not finished. The package paints nothing: the placeholder markup, its shimmer and its tokens belong to the host.
 - `createFade`: `durationMs` defaults to `FADE_MS` (`MOTION_UI_MS`, 200), `easing` to `FADE_EASING` (`MOTION_EASE`). `level` defaults to `defaultLevel` and is read when visibility changes. A number applies to both `"in"` and `"out"`. A function is called with the current level and `"in"` or `"out"` only when the requested visibility differs from the last one. `setVisible` of the current visibility returns the in-flight playback, or a resolved playback (`done` true) when idle, and does not call the function. `"low"` forces duration 0 even when the function returns a positive number. `"med"` fades opacity for the resolved duration and ignores `offset`. `"high"` fades opacity and, when `offset.x` or `offset.y` is non-zero, translates from that point to `0px 0px` on `"in"` and back on `"out"`, with the same duration and easing. `{ x: 0, y: 0 }` does not slide. `offset.x` and `offset.y` are physical pixels. Positive x is right. Positive y is down. They are not mirrored for RTL. The first run in a direction starts opacity at `"0"` or `"1"`, not the computed value. A reverse while a run is in flight uses the computed opacity when that string is non-empty. When the new run slides, it also uses the computed `translate` when that value is set and not `"none"`. It multiplies the resolved duration by the absolute opacity distance. The run writes CSS `translate`. An inline `translate` that was already set is restored when the playback finishes and on `destroy`. `cancel` leaves the in-flight `translate` until one of those. It does not write `transform`. `destroy` cancels the run and clears `will-change`.
 - `createCrossfade`: `cell`, `items`, and `active` are required. `active` is `keyof items & string`. Construction paints `active` with no transition. The cell gets inline `display: inline-grid`, `position: relative`, and `overflow: hidden`. Each item gets `grid-area: 1 / 1`, `justify-self: start`, and `min-inline-size: 0`. The active item stays in flow at opacity `1`, with no `aria-hidden`, and `inert` false. Every other item is `position: absolute`, `inset-inline-start: 0`, `inset-block-start: 0`, opacity `0`, `aria-hidden="true"`, and `inert`. `width` defaults to `true`. `durationMs` defaults to `CROSSFADE_IN_MS` (180) and is the incoming fade at `"high"` only. `widthMs` defaults to `CROSSFADE_WIDTH_MS` (220). `widthDelayMs` defaults to 0. It is a number or `(from, to) => number`. `from` is the active key and `to` is the key passed to `show`. A number applies to every `"high"` width tween. The function runs on a `show` that changes the key while `width` is true, including at `"med"` and `"low"`. Only that `"high"` tween uses the returned delay. `show` takes no per-call options. `"med"` and `"low"` ignore the delay. `staggerMs` defaults to `CROSSFADE_STAGGER_MS` (40). `reducedMs` defaults to `CROSSFADE_REDUCED_MS` (120). `level` defaults to `defaultLevel` and is read on each `show`, so an omitted `level` follows `setLevelSource`. The outgoing fade at `"high"` is `CROSSFADE_OUT_MS` (100) with `CROSSFADE_EASING` and delay 0. It is not an option. The incoming fade at `"high"` uses `durationMs`, `CROSSFADE_EASING`, and delay `staggerMs` only when that item's opacity is `<= 0.01`. Any higher opacity uses delay 0. `"high"` tweens width only when `width` is true and the cell's max-content used width with the incoming item in flow differs from the cell's current used width by more than 1px. The from width is `parseFloat(getComputedStyle(cell).width)`. A running width animation is committed and cancelled before that read, so an interrupt continues from the current used width. The target puts the incoming item in flow, sets the cell to `width: max-content` and `flex-shrink: 0` only for that read, reads that same property, then restores the previous inline width and `flex-shrink` before the tween. That used width is the cell's own `width` under its `box-sizing`: padding and border are included when `box-sizing` is `border-box`. A scaled ancestor does not change that computed width. When the value is `auto` or not a number, the measure uses `getBoundingClientRect().width`. The tween uses `widthMs`, the resolved `widthDelayMs`, and `CROSSFADE_WIDTH_EASING`, then clears the inline width when the run finishes. `"med"` crossfades every changing opacity over `reducedMs` with `"linear"` and delay 0, and clears the inline width without a width tween. `"low"` writes opacity `1` on the incoming item and `0` on the others with no WAAPI, and clears the inline width. `width: false` skips the width tween at every level and clears an inline width. `show` moves the incoming item into flow and the others out of flow before the opacity fade. `show` of the active key returns the in-flight playback, or a resolved playback (`done` true) when nothing is running. `show` of a key that is not in `items` returns a resolved playback (`done` true) and leaves the active item. A `show` that replaces a run resolves the previous playback `false` and starts from the computed opacity and the used width. An item already within `0.001` of its target opacity is written and not animated. A `show` that changes the key and `destroy` cancel only the crossfade's own tracks: `width` on the cell and `opacity` on the items. A host animation on another property of the cell keeps running. A host animation on the cell's `width` or an item's `opacity` is cancelled. Cancelling the active playback cancels those same tracks. `destroy` resolves an in-flight playback `false` and removes the inline properties it set: cell `display`, `position`, `overflow`, `width`, `will-change`; every item `grid-area`, `justify-self`, `min-inline-size`, `position`, `inset-inline-start`, `inset-block-start`, `opacity`, `will-change`. It removes `aria-hidden` and sets `inert` false on every item. It does not put back a previous inline value of those properties. A second `destroy` does nothing. `show` after `destroy` resolves `false`.
 - `createPopover`: `scale` `POPOVER_SCALE` (0.92), `origin` `POPOVER_ORIGIN` (`"center top"`), `durationMs` `POPOVER_MS` (200), `easing` `POPOVER_EASING` (`MOTION_EASE_OUT`). `level` defaults to `defaultLevel`. `"low"`: opacity and transform durations are 0. `"med"`: transform duration is 0, opacity uses the run duration. `"high"`: both use the run duration.
@@ -1089,6 +1127,7 @@ With no source, `prefers-reduced-motion: reduce` changes `defaultLevel()` from `
 | caller | `"med"` (the OS reduced default) | `"low"` |
 | --- | --- | --- |
 | `createFade` | resolved opacity duration, no offset | duration 0 |
+| `createLoadingReveal` | `delayMs` and `minVisibleMs` unchanged; every fade `reducedMs` (150) linear | same timers, fades duration 0 (instant swap) |
 | `createCrossfade` | opacity crossfade `reducedMs` (120) linear, width snaps, `widthDelayMs` ignored | instant swap, `widthDelayMs` ignored |
 | `createPopover` | opacity animates, transform duration 0 | both durations 0 |
 | `playStagger` | opacity frames, no stagger delay | snaps to the last keyframe |
@@ -1115,6 +1154,7 @@ With no source, `prefers-reduced-motion: reduce` changes `defaultLevel()` from `
 - Do set `max-inline-size: 100%` on a `createCrossfade` cell in a fixed-size grid track, or size that track `auto` / `max-content`.
 - Do set `flex-shrink: 0` on a flex cell. A shrinkable flex cell dips on the first frame. Do not stretch a flex cell.
 - Do set `max-inline-size: 100%`, `overflow: hidden`, and `text-overflow: ellipsis` on the item when the cell has `max-inline-size`. Without `max-inline-size: 100%` the text hard-clips.
+- Don't call `resolve` late to "avoid a flash": call it as soon as the data is there. If the placeholder has not shown, nothing is ever mounted; if it has, `createLoadingReveal` holds the swap for `minVisibleMs` by itself.
 - Don't expect `createFade` `offset` below `"high"`, or when both axes are 0. `"med"` fades opacity and leaves `translate` alone. `"low"` snaps opacity and does not write `translate`.
 - Don't expect `createCrossfade` `destroy` to keep inactive items hidden. It clears the opacity, `aria-hidden`, `inert`, and positioning it wrote on every item.
 
@@ -1134,6 +1174,24 @@ let fade = createFade(el, {
     offset: { x: -6, y: 0 },
 })
 fade.setVisible(true)
+```
+
+### loading reveal
+
+```ts
+import { createLoadingReveal } from "@yorozu/animations"
+
+let reveal = createLoadingReveal({
+    content: historyEl,
+    mountPlaceholder: () => {
+        let el = skeletonEl.cloneNode(true) as HTMLElement
+        host.prepend(el)
+        return el
+    },
+})
+reveal.start()
+let history = await loadHistory()
+await reveal.resolve(() => renderHistory(historyEl, history)).done
 ```
 
 ### crossfade

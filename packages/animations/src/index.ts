@@ -120,6 +120,16 @@ export {
     createListReorder,
 } from "./list-reorder/reorder"
 
+export type { LoadingReveal, LoadingRevealOptions, LoadingRevealState } from "./loading-reveal/loading-reveal"
+export {
+    LOADING_REVEAL_DELAY_MS,
+    LOADING_REVEAL_FADE_IN_MS,
+    LOADING_REVEAL_MIN_VISIBLE_MS,
+    LOADING_REVEAL_MS,
+    LOADING_REVEAL_REDUCED_MS,
+    LOADING_REVEAL_EASING,
+    createLoadingReveal,
+} from "./loading-reveal/loading-reveal"
 export type { Fade, FadeOptions } from "./fade/fade"
 export { FADE_MS, FADE_EASING, createFade } from "./fade/fade"
 export type { Crossfade, CrossfadeOptions } from "./crossfade/crossfade"
