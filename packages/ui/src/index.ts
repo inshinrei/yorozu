@@ -47,5 +47,13 @@ export type {
     DatePickerConfig,
     DatePickerLabels,
     DatePickerTimeOpts,
+    DatePickerView,
 } from "./calendar/date-picker"
-export { createDatePicker, DATE_PICKER_MONTH_MS, defaultDatePickerLabels } from "./calendar/date-picker"
+export {
+    createDatePicker,
+    DATE_PICKER_MONTH_MS,
+    DATE_PICKER_VIEW_MS,
+    DATE_PICKER_VIEW_REDUCED_MS,
+    DATE_PICKER_VIEW_SCALE,
+    defaultDatePickerLabels,
+} from "./calendar/date-picker"

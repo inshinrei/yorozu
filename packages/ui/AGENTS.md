@@ -153,6 +153,12 @@ function createDatePicker(host: HTMLElement, config?: DatePickerConfig): DatePic
 
 const DATE_PICKER_MONTH_MS: number = 220
 
+const DATE_PICKER_VIEW_MS: number = 220
+
+const DATE_PICKER_VIEW_REDUCED_MS: number = 150
+
+const DATE_PICKER_VIEW_SCALE: number = 0.92
+
 type DatePicker = {
     root: HTMLElement
     calendar: Calendar
@@ -161,6 +167,8 @@ type DatePicker = {
     setValue(value: Date | null): void
     setBounds(min: Date | null, max: Date | null): void
     showMonth(year: number, month: number): void
+    view(): DatePickerView
+    setView(view: DatePickerView): void
     focus(): void
     destroy(): void
 }
@@ -180,6 +188,9 @@ type DatePickerConfig = {
     size?: "compact" | "touch"
     reducedMotion?: () => boolean
     ariaLabel?: string
+    views?: readonly DatePickerView[]
+    initialView?: DatePickerView
+    onViewChange?: (view: DatePickerView) => void
     onChange?: (value: Date | null, reason: DatePickerChangeReason) => void
     onCommit?: (value: Date) => void
 }
@@ -197,6 +208,21 @@ type DatePickerLabels = {
     summary: (value: Date | null, withTime: boolean) => string
     beforeMin: (min: Date, withTime: boolean) => string
     afterMax: (max: Date, withTime: boolean) => string
+    prevYear: string
+    nextYear: string
+    prevYears: string
+    nextYears: string
+    year: (year: number) => string
+    yearRange: (from: number, to: number) => string
+    monthName: (month: number) => { short: string; long: string }
+    chooseMonth: (year: number, month: number) => string
+    chooseYear: (year: number) => string
+    backToMonths: (from: number, to: number) => string
+    backToDays: (year: number) => string
+    monthsOf: (year: number) => string
+    yearsFrom: (from: number, to: number) => string
+    monthCell: (year: number, month: number, flags: { today: boolean }) => string
+    yearCell: (year: number, flags: { today: boolean }) => string
 }
 
 type DatePickerTimeOpts = {
@@ -206,6 +232,8 @@ type DatePickerTimeOpts = {
 }
 
 function dayKey(d: Date): string
+
+type DatePickerView = "days" | "months" | "years"
 
 function defaultDatePickerLabels(locale?: string): DatePickerLabels
 
@@ -225,7 +253,7 @@ function withTime(day: Date, hours: number, minutes: number): Date
 - `level`: `defaultLevel` from `@yorozu/animations`
 - `toBlob`: `size` 512, `type` `"image/jpeg"`, `quality` 0.9, `upscale` false. JPEG fills `#ffffff` unless `background` is set.
 - `createCalendar`: `weekStartsOn` 1. `now` is `() => new Date()`.
-- `createDatePicker`: `theme` `"auto"`, `size` `"compact"`. `time` omitted is off. `time: true` or a `DatePickerTimeOpts` object uses `step` 5, `quick` `["09:00", "13:00", "18:00"]`, `initial` `"09:00"`. `reducedMotion` defaults to `matchMedia("(prefers-reduced-motion: reduce)").matches`. `DATE_PICKER_MONTH_MS` 220.
+- `createDatePicker`: `theme` `"auto"`, `size` `"compact"`. `time` omitted is off. `time: true` or a `DatePickerTimeOpts` object uses `step` 5, `quick` `["09:00", "13:00", "18:00"]`, `initial` `"09:00"`. `reducedMotion` defaults to `matchMedia("(prefers-reduced-motion: reduce)").matches`. `views` omitted is `["days", "months", "years"]`; `initialView` omitted is `"days"`. `DATE_PICKER_MONTH_MS` 220, `DATE_PICKER_VIEW_MS` 220, `DATE_PICKER_VIEW_REDUCED_MS` 150, `DATE_PICKER_VIEW_SCALE` 0.92.
 
 ## Rules
 

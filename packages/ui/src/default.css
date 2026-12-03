@@ -178,6 +178,61 @@
     font-size: 14.5px;
 }
 
+button[data-yorozu-date-picker-title] {
+    appearance: none;
+    flex: 0 1 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 32px;
+    margin: 0 auto 0 -8px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 16px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    font-size: 14.5px;
+    cursor: pointer;
+    transition: background-color 120ms;
+}
+
+[data-yorozu-date-picker-title-chevron] {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: var(--yorozu-date-picker-fg-secondary);
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform var(--yorozu-date-picker-view-ms);
+}
+
+[data-yorozu-date-picker-title][aria-expanded="true"] [data-yorozu-date-picker-title-chevron] {
+    transform: rotate(180deg);
+}
+
+[data-yorozu-date-picker-status] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+[data-yorozu-date-picker-body] {
+    position: relative;
+}
+
+[data-yorozu-date-picker-body] > [data-yorozu-date-picker-grid][inert]:not([data-leaving]) {
+    visibility: hidden;
+}
+
 [data-yorozu-date-picker-nav],
 [data-yorozu-date-picker-chip] {
     appearance: none;
@@ -293,6 +348,8 @@
 
 @media (hover: hover) {
     [data-yorozu-date-picker-day]:not([data-disabled], [data-selected], [data-outside]):hover,
+    [data-yorozu-date-picker-vcell]:not([data-disabled], [data-selected]):hover,
+    button[data-yorozu-date-picker-title]:hover,
     [data-yorozu-date-picker-nav]:not([aria-disabled="true"]):hover,
     [data-yorozu-date-picker-chip]:hover {
         background: var(--yorozu-date-picker-hover-bg);
@@ -300,16 +357,21 @@
 }
 
 [data-yorozu-date-picker-day]:not([data-disabled], [data-outside]):active,
+[data-yorozu-date-picker-vcell]:not([data-disabled]):active,
+button[data-yorozu-date-picker-title]:active,
 [data-yorozu-date-picker-nav]:not([aria-disabled="true"]):active,
 [data-yorozu-date-picker-chip]:active {
     background: var(--yorozu-date-picker-pressed-bg);
 }
 
-[data-yorozu-date-picker-day]:not([data-disabled], [data-outside]):active {
+[data-yorozu-date-picker-day]:not([data-disabled], [data-outside]):active,
+[data-yorozu-date-picker-vcell]:not([data-disabled]):active {
     transform: scale(var(--yorozu-date-picker-press-scale));
 }
 
 [data-yorozu-date-picker-day]:focus-visible,
+[data-yorozu-date-picker-vcell]:focus-visible,
+button[data-yorozu-date-picker-title]:focus-visible,
 [data-yorozu-date-picker-nav]:focus-visible,
 [data-yorozu-date-picker-chip]:focus-visible,
 [data-yorozu-date-picker-segment]:focus-visible {
@@ -317,9 +379,85 @@
     color: var(--yorozu-date-picker-focus-fg);
 }
 
-[data-yorozu-date-picker-day][data-disabled]:focus-visible {
+[data-yorozu-date-picker-day][data-disabled]:focus-visible,
+[data-yorozu-date-picker-vcell][data-disabled]:focus-visible {
     background: var(--yorozu-date-picker-hover-bg);
     color: var(--yorozu-date-picker-fg-secondary);
+}
+
+button[data-yorozu-date-picker-title]:focus-visible [data-yorozu-date-picker-title-chevron] {
+    stroke: currentColor;
+}
+
+[data-yorozu-date-picker-views] {
+    position: absolute;
+    inset: 0;
+}
+
+[data-yorozu-date-picker-views][hidden],
+[data-yorozu-date-picker-view][hidden] {
+    display: none;
+}
+
+[data-yorozu-date-picker-view] {
+    position: absolute;
+    inset: 0;
+}
+
+[data-yorozu-date-picker-view-grid] {
+    display: grid;
+    grid-template-rows: repeat(4, minmax(0, 1fr));
+    gap: var(--yorozu-date-picker-view-gap);
+    height: 100%;
+}
+
+[data-yorozu-date-picker-view-row] {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--yorozu-date-picker-view-gap);
+}
+
+[data-yorozu-date-picker-vcell] {
+    position: relative;
+    box-sizing: border-box;
+    min-height: var(--yorozu-date-picker-cell);
+    border-radius: var(--yorozu-date-picker-view-cell-radius);
+    display: grid;
+    place-items: center;
+    font-weight: 500;
+    cursor: pointer;
+    user-select: none;
+    transition:
+        background-color 120ms,
+        transform 120ms;
+}
+
+[data-yorozu-date-picker-vcell][data-today] {
+    color: var(--yorozu-date-picker-today-fg);
+    font-weight: 600;
+}
+
+[data-yorozu-date-picker-vcell][data-today]::after {
+    content: "";
+    position: absolute;
+    bottom: 6px;
+    left: 50%;
+    width: 4px;
+    height: 4px;
+    margin-left: -2px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+[data-yorozu-date-picker-vcell][data-selected] {
+    background: var(--yorozu-date-picker-selected-bg);
+    color: var(--yorozu-date-picker-selected-fg);
+    font-weight: 700;
+}
+
+[data-yorozu-date-picker-vcell][data-disabled] {
+    color: var(--yorozu-date-picker-fg-disabled);
+    cursor: default;
 }
 
 [data-yorozu-date-picker-time] {
@@ -400,23 +538,37 @@
     font-size: 20px;
 }
 
+[data-yorozu-date-picker][data-size="touch"] [data-yorozu-date-picker-vcell] {
+    font-size: 17px;
+}
+
+[data-yorozu-date-picker][data-size="touch"] button[data-yorozu-date-picker-title] {
+    height: 40px;
+    font-size: 17px;
+}
+
 [data-yorozu-date-picker][data-size="touch"] [data-yorozu-date-picker-weekday] {
     font-size: 13px;
     font-weight: 600;
 }
 
 @media (prefers-reduced-motion: reduce) {
-    [data-yorozu-date-picker-day] {
+    [data-yorozu-date-picker-day],
+    [data-yorozu-date-picker-vcell],
+    [data-yorozu-date-picker-title-chevron] {
         transition: none;
     }
 
-    [data-yorozu-date-picker-day]:not([data-disabled], [data-outside]):active {
+    [data-yorozu-date-picker-day]:not([data-disabled], [data-outside]):active,
+    [data-yorozu-date-picker-vcell]:not([data-disabled]):active {
         transform: none;
     }
 }
 
 @media (forced-colors: active) {
     [data-yorozu-date-picker-day]:focus-visible,
+    [data-yorozu-date-picker-vcell]:focus-visible,
+    button[data-yorozu-date-picker-title]:focus-visible,
     [data-yorozu-date-picker-nav]:focus-visible,
     [data-yorozu-date-picker-chip]:focus-visible,
     [data-yorozu-date-picker-segment]:focus-visible {
@@ -424,13 +576,19 @@
         outline-offset: -2px;
     }
 
-    [data-yorozu-date-picker-day][data-selected] {
+    [data-yorozu-date-picker-title-chevron] {
+        stroke: CanvasText;
+    }
+
+    [data-yorozu-date-picker-day][data-selected],
+    [data-yorozu-date-picker-vcell][data-selected] {
         forced-color-adjust: none;
         background: Highlight;
         color: HighlightText;
     }
 
-    [data-yorozu-date-picker-day][data-disabled] {
+    [data-yorozu-date-picker-day][data-disabled],
+    [data-yorozu-date-picker-vcell][data-disabled] {
         color: GrayText;
     }
 }
