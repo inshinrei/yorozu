@@ -30,6 +30,7 @@ export type CalculateAlbumLayoutOpts = {
     maxHeight?: number
     minWidth?: number
     spacing?: number
+    columns?: boolean
 }
 
 const MAX_COMPLEX_LAYOUT_ROW_ITEMS = 3
@@ -204,6 +205,12 @@ export function calculateAlbumLayoutByRatios(ratios: number[], opts?: CalculateA
     }
 
     let layout = ratios.length === 1 ? layoutSingle(params) : layoutWithComplexLayouter(params)
+    if (opts?.columns && ratios.length >= 3 && ratios.length <= 4 && ratios[0]! < NARROW_FIRST_RATIO) {
+        let column = layoutNarrowFirstColumn(params)
+        if (column && cropLoss(column, ratios) < cropLoss(layout, ratios) - COLUMN_MIN_GAIN) {
+            layout = column
+        }
+    }
 
     return {
         layout,
@@ -223,6 +230,58 @@ export function albumRatiosFromSizes(
         if (!(w > 0) || !(h > 0)) return 1
         return w / h
     })
+}
+
+const NARROW_FIRST_RATIO = 0.8
+const COLUMN_MIN_GAIN = 0.05
+
+function cropLoss(layout: AlbumCell[], ratios: number[]): number {
+    return layout.reduce((loss, cell, i) => {
+        let cellRatio = cell.dimensions.width / cell.dimensions.height
+        let ratio = ratios[i]!
+        return loss + 1 - Math.min(cellRatio / ratio, ratio / cellRatio)
+    }, 0)
+}
+
+function layoutNarrowFirstColumn({ ratios, maxWidth, minWidth, spacing }: LayoutParams): AlbumCell[] | undefined {
+    let first = clamp(ratios[0]!, 0.4, 1)
+    let rest = ratios.slice(1).map((ratio) => clamp(ratio, 0.6667, 2.75))
+    let count = rest.length
+    let inverseSum = accumulate(
+        rest.map((ratio) => 1 / ratio),
+        0,
+    )
+    let height = ((maxWidth - spacing) * inverseSum + spacing * (count - 1)) / (1 + first * inverseSum)
+    height = Math.min(height, (4 * maxWidth) / 3)
+    let leftWidth = Math.round(height * first)
+    let rightWidth = maxWidth - spacing - leftWidth
+    if (leftWidth < minWidth || rightWidth < minWidth) {
+        return undefined
+    }
+    let totalHeight = Math.round(height)
+    let free = height - spacing * (count - 1)
+    let heights = rest.map((ratio) => rightWidth / ratio)
+    let heightSum = accumulate(heights, 0)
+    let cells: AlbumCell[] = [
+        {
+            dimensions: { x: 0, y: 0, width: leftWidth, height: totalHeight },
+            sides: AlbumRectPart.Top | AlbumRectPart.Bottom | AlbumRectPart.Left,
+        },
+    ]
+    let y = 0
+    heights.forEach((cellHeight, i) => {
+        let last = i === count - 1
+        let rounded = last ? totalHeight - y : Math.round((cellHeight / heightSum) * free)
+        cells.push({
+            dimensions: { x: leftWidth + spacing, y, width: rightWidth, height: rounded },
+            sides:
+                AlbumRectPart.Right |
+                (i === 0 ? AlbumRectPart.Top : AlbumRectPart.None) |
+                (last ? AlbumRectPart.Bottom : AlbumRectPart.None),
+        })
+        y += rounded + spacing
+    })
+    return cells
 }
 
 function layoutSingle({ ratios, maxWidth, maxHeight }: LayoutParams): AlbumCell[] {

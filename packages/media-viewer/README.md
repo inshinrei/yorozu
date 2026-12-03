@@ -87,6 +87,14 @@ Each thumb `aria-label` uses `item.alt` when set. Otherwise it is `Photo 3 of 10
 
 `calculateAlbumLayoutByRatios` and `albumRatiosFromSizes` are exported from the package. They pack item ratios into absolute cells. One item fills `maxWidth`. Two or more use the multi-row packer. You paint the cells.
 
+Pass `columns: true` to also try a column for 3 or 4 items whose first item is narrow (ratio under 0.8). The first item takes the left column at full height and the rest stack on the right. The column is kept only when it crops less than the rows (summed over cells, by at least 0.05). Off by default, so existing layouts do not change.
+
+### Fitting media in a cell
+
+`fitMediaInCell(cellWidth, cellHeight, mediaWidth, mediaHeight, { minVisible, maxUpscale })` says whether to crop. It returns `mode: "cover"` when a crop keeps at least `minVisible` of the media (default `DEFAULT_MEDIA_MIN_VISIBLE`, 0.9) and needs no upscale past `maxUpscale` (default none). Otherwise it returns `mode: "contain"`, the centred `inner` rect, and `fill` (`"x"`, `"y"` or `"both"`), the empty edges. You paint those edges: a blurred copy of the media, a colour, or nothing.
+
+`calculateSingleMediaBox({ width, height }, { maxWidth, maxHeight, minWidth, minHeight, captionWidth, maxUpscale, minVisible })` sizes one media in a message. Width follows the media, or a wider `captionWidth`, clamped to `minWidth`…`maxWidth`. Height is at least `minHeight`. When a caption widens the box, the box first grows taller toward `maxHeight` so less is cropped. `by` says what set the width (`"media"`, `"caption"` or `"min"`), and `fit` is `fitMediaInCell` for the box.
+
 ## Chrome
 
 Pass `chromeAutoHideMs` on `createMediaViewer` to hide header, footer, overlay chrome, and the filmstrip after idle. `0` or omit leaves auto-hide off. `MEDIA_CHROME_IDLE_MS` is 2600. A stage click still toggles chrome.

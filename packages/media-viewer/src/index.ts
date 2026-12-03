@@ -139,4 +139,13 @@ export {
     DEFAULT_ALBUM_MAX_WIDTH,
     DEFAULT_ALBUM_SPACING,
 } from "./album-layout"
+export type {
+    FitMediaInCellOpts,
+    MediaCellFill,
+    MediaCellFit,
+    MediaCellFitMode,
+    SingleMediaBox,
+    SingleMediaBoxOpts,
+} from "./media-fit"
+export { calculateSingleMediaBox, DEFAULT_MEDIA_MIN_VISIBLE, fitMediaInCell } from "./media-fit"
 export { MEDIA_CHROME_IDLE_MS } from "./chrome-idle"

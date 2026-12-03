@@ -71,6 +71,28 @@ group.take("overlay-fade", fade.setVisible(true))
 // fade.destroy() cancels the in-flight fade without throwing when idle
 ```
 
+## Loading reveal
+
+`createLoadingReveal` shows a placeholder only when the content is still missing after `delayMs` (200), keeps it for at least `minVisibleMs` (400) once it appeared, then fades the content in over it while the placeholder fades out (opacity only, 200 ms). A load that finishes inside the delay never mounts the placeholder, so nothing flashes. `med` shortens every fade to 150 ms linear, `low` swaps instantly; the delay and the minimum stay.
+
+```ts
+import { createLoadingReveal } from "@yorozu/animations"
+
+let reveal = createLoadingReveal({
+    content: historyEl,
+    mountPlaceholder: () => {
+        let el = skeletonEl.cloneNode(true) as HTMLElement
+        host.prepend(el)
+        return el
+    },
+})
+reveal.start()
+let history = await loadHistory()
+await reveal.resolve(() => renderHistory(historyEl, history)).done
+```
+
+The package draws nothing. The placeholder, its shimmer and its colours are the host's. Call `start` only when there is nothing to show yet; content that is already cached is rendered directly.
+
 ## Fade
 
 `createFade` fades opacity. `offset` adds a slide, and only level `high` runs it. A `{ x: 0, y: 0 }` offset does not slide. `med` fades opacity for the resolved duration and leaves `translate` alone. `low` snaps opacity and does not write `translate`, even when `durationMs` is a function that returns a positive number. `offset.x` and `offset.y` are physical pixels. Positive x is right and positive y is down. The package does not mirror `offset` when the document is RTL.
@@ -447,6 +469,7 @@ Classifier helpers `buildOrderDiff` and `classifyReorderAnim` are public if the 
 | List shift        | `createListShift`                           | Variable-height translateY FLIP                                                                                |
 | Dock              | `createDock`                                | Edge open/close + backdrop fade                                                                                |
 | Fade              | `createFade`                                | Opacity show/hide. Optional physical px offset at high.                                                       |
+| Loading reveal    | `createLoadingReveal`                       | Placeholder after a delay, held a minimum time, content crossfades over it. Opacity only.                     |
 | Crossfade         | `createCrossfade`                           | Stacked children in one cell. Opacity crossfade, optional inline-size spring, `aria-hidden` on the rest.       |
 | Property track    | `animateFrom` / `createPropertyTrack`       | Per-prop tween from computed; inline rest; retarget                                                            |
 | Springs           | `springEasing` / `SPRING_*`                 | Damped spring sampled into CSS `linear()`; no JS per frame                                                     |
