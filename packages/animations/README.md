@@ -91,7 +91,7 @@ let history = await loadHistory()
 await reveal.resolve(() => renderHistory(historyEl, history)).done
 ```
 
-The package draws nothing. The placeholder, its shimmer and its colours are the host's.
+The package draws nothing. The placeholder, its shimmer and its colours are the host's. Call `start` only when there is nothing to show yet; content that is already cached is rendered directly.
 
 ## Fade
 

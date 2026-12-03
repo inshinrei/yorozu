@@ -270,6 +270,33 @@ describe("createLoadingReveal", () => {
         expect(mounted[0]!.isConnected).toBe(false)
     })
 
+    it("render throws on the fast path: the error reaches the caller and no placeholder mounts later", () => {
+        let reveal = make()
+        reveal.start()
+        expect(() =>
+            reveal.resolve(() => {
+                throw new Error("boom")
+            }),
+        ).toThrow("boom")
+        expect(reveal.state).toBe("done")
+        vi.advanceTimersByTime(LOADING_REVEAL_DELAY_MS * 3)
+        expect(mounted).toHaveLength(0)
+    })
+
+    it("render throws during the reveal: cancelled, playback false, placeholder gone, content visible", async () => {
+        let reveal = make()
+        reveal.start()
+        vi.advanceTimersByTime(LOADING_REVEAL_DELAY_MS)
+        let playback = reveal.resolve(() => {
+            throw new Error("boom")
+        })
+        expect(() => vi.advanceTimersByTime(LOADING_REVEAL_MIN_VISIBLE_MS)).toThrow("boom")
+        expect(await playback.done).toBe(false)
+        expect(reveal.state).toBe("cancelled")
+        expect(mounted[0]!.isConnected).toBe(false)
+        expect(content.style.opacity).toBe("")
+    })
+
     it("a second resolve while held replaces the first: only the last render runs", async () => {
         let reveal = make()
         reveal.start()

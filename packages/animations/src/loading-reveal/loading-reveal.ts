@@ -86,7 +86,7 @@ export function createLoadingReveal(opts: LoadingRevealOptions): LoadingReveal {
     let show = (): void => {
         if (state !== "waiting") return
         placeholder = opts.mountPlaceholder()
-        shownAt = Date.now()
+        shownAt = performance.now()
         setState("shown")
         placeholderFade = createFade(placeholder, {
             durationMs: ms(fadeInMs, revealMs),
@@ -97,7 +97,7 @@ export function createLoadingReveal(opts: LoadingRevealOptions): LoadingReveal {
     }
 
     let waitMin = (): void => {
-        let wait = Math.max(0, shownAt + minVisibleMs - Date.now())
+        let wait = Math.max(0, shownAt + minVisibleMs - performance.now())
         minTimer = setTimeout(run, wait)
     }
 
@@ -106,7 +106,12 @@ export function createLoadingReveal(opts: LoadingRevealOptions): LoadingReveal {
         let job = pending
         setState("revealing")
         content.style.opacity = "0"
-        job.render()
+        try {
+            job.render()
+        } catch (error) {
+            finish("cancelled")
+            throw error
+        }
         contentFade = createFade(content, {
             durationMs: ms(revealMs, revealMs),
             easing: levelOf() === "high" ? easing : "linear",
@@ -132,8 +137,11 @@ export function createLoadingReveal(opts: LoadingRevealOptions): LoadingReveal {
         },
         resolve(render) {
             if (state === "waiting" || state === "idle") {
-                render()
-                finish("done")
+                try {
+                    render()
+                } finally {
+                    finish("done")
+                }
                 return settled(true)
             }
             if (state !== "shown") return settled(false)
