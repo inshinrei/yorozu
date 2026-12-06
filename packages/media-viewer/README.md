@@ -85,13 +85,13 @@ Each thumb `aria-label` uses `item.alt` when set. Otherwise it is `Photo 3 of 10
 
 ## Album layout
 
-`calculateAlbumLayoutByRatios` and `albumRatiosFromSizes` are exported from the package. They pack item ratios into absolute cells. One item fills `maxWidth`. Two or more use the multi-row packer. You paint the cells.
+`calculateAlbumLayoutByRatios` and `albumRatiosFromSizes` are exported from the package. They pack item ratios into absolute cells. One item fills `maxWidth`. Two or more use the multi-row packer. You paint the cells. `albumRatiosFromSizes` turns a missing or non-positive size into ratio 1.
 
 Pass `columns: true` to also try a column for 3 or 4 items whose first item is narrow (ratio under 0.8). The first item takes the left column at full height and the rest stack on the right. The column is kept only when it crops less than the rows (summed over cells, by at least 0.05). Off by default, so existing layouts do not change.
 
 ### Fitting media in a cell
 
-`fitMediaInCell(cellWidth, cellHeight, mediaWidth, mediaHeight, { minVisible, maxUpscale })` says whether to crop. It returns `mode: "cover"` when a crop keeps at least `minVisible` of the media (default `DEFAULT_MEDIA_MIN_VISIBLE`, 0.9) and needs no upscale past `maxUpscale` (default none). Otherwise it returns `mode: "contain"`, the centred `inner` rect, and `fill` (`"x"`, `"y"` or `"both"`), the empty edges. You paint those edges: a blurred copy of the media, a colour, or nothing.
+`fitMediaInCell(cellWidth, cellHeight, mediaWidth, mediaHeight, { minVisible, maxUpscale })` says whether to crop. It returns `mode: "cover"` when a crop keeps at least `minVisible` of the media (default `DEFAULT_MEDIA_MIN_VISIBLE`, 0.9) without upscaling past `maxUpscale` (default none), and also for a non-positive size. Otherwise it returns `mode: "contain"` with the centred `inner` rect and `fill` (`"x"`, `"y"`, or `"both"`) for the empty edges, unless rounding already fills the cell, which stays `cover`. You paint those edges: a blurred copy of the media, a colour, or nothing.
 
 `calculateSingleMediaBox({ width, height }, { maxWidth, maxHeight, minWidth, minHeight, captionWidth, maxUpscale, minVisible })` sizes one media in a message. Width follows the media, or a wider `captionWidth`, clamped to `minWidth`…`maxWidth`. Height is at least `minHeight`. When a caption widens the box, the box first grows taller toward `maxHeight` so less is cropped. `by` says what set the width (`"media"`, `"caption"` or `"min"`), and `fit` is `fitMediaInCell` for the box.
 
@@ -111,4 +111,4 @@ In a chrome slot, `api.pinChrome(reason)` keeps chrome shown. `unpinChrome` rest
 
 ## Attach
 
-`attachMediaViewer(viewer, root, opts)` paints the overlay. `nativeVideoControls: false` hides native `<video>` controls so you can render your own bar. Default is true. `onPaneState` reports `{ id, state }` for the active pane. `state` is `"loading"`, `"ready"`, or `"error"`. On error the pane keeps `[data-yorozu-media-error]`.
+`attachMediaViewer(viewer, root, opts)` paints the overlay. `nativeVideoControls: false` hides native `<video>` controls so you can render your own bar. Default is true. `onPaneState` reports `{ id, state }` for the active pane. `state` is `"loading"`, `"ready"`, or `"error"`. On error the pane keeps `[data-yorozu-media-error]` until `setItems` or a later `open` rebuilds it. `setCanNav`, `setFilmstrip`, and a swipe settle leave that pane in place.

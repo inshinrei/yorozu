@@ -253,12 +253,49 @@ function withTime(day: Date, hours: number, minutes: number): Date
 - `level`: `defaultLevel` from `@yorozu/animations`
 - `toBlob`: `size` 512, `type` `"image/jpeg"`, `quality` 0.9, `upscale` false. JPEG fills `#ffffff` unless `background` is set.
 - `createCalendar`: `weekStartsOn` 1. `now` is `() => new Date()`.
-- `createDatePicker`: `theme` `"auto"`, `size` `"compact"`. `time` omitted is off. `time: true` or a `DatePickerTimeOpts` object uses `step` 5, `quick` `["09:00", "13:00", "18:00"]`, `initial` `"09:00"`. `reducedMotion` defaults to `matchMedia("(prefers-reduced-motion: reduce)").matches`. `views` omitted is `["days", "months", "years"]`; `initialView` omitted is `"days"`. `DATE_PICKER_MONTH_MS` 220, `DATE_PICKER_VIEW_MS` 220, `DATE_PICKER_VIEW_REDUCED_MS` 150, `DATE_PICKER_VIEW_SCALE` 0.92.
+- `createDatePicker`: `theme` `"auto"`, `size` `"compact"`. `time` omitted is off. `time: true` or a `DatePickerTimeOpts` object uses `step` 5, `quick` `["09:00", "13:00", "18:00"]`, `initial` `"09:00"`. `reducedMotion` defaults to `matchMedia("(prefers-reduced-motion: reduce)").matches`. `views` omitted is `["days", "months", "years"]`; `initialView` omitted is `"days"`. `"years"` without `"months"` still enables months. `DATE_PICKER_MONTH_MS` 220, `DATE_PICKER_VIEW_MS` 220, `DATE_PICKER_VIEW_REDUCED_MS` 150, `DATE_PICKER_VIEW_SCALE` 0.92.
+- `createDatePicker` motion follows `reducedMotion`, not `defaultLevel`. When it is true, a month or year page change is instant and a view change crossfades over `DATE_PICKER_VIEW_REDUCED_MS` (150, linear, no transform). When it is false, the incoming view scales from the origin cell (`DATE_PICKER_VIEW_SCALE` 0.92) over `DATE_PICKER_VIEW_MS` (220), the outgoing view uses 60% of that duration, and a page change on the day, month, or year grid slides 14 px over `DATE_PICKER_MONTH_MS` (220). A computed duration of 0 skips the view animation.
+- `onCommit` runs only for a valid value. Enter or Space on the day grid commits when `time` is off. Enter on a time spinbutton commits when `time` is on. A day click does not commit.
 
 ## Rules
 
 - No outlines or borders in default.css except under `forced-colors: active`. Focus is a fill.
-- `level` `"high"` rubber-bands and springs. `"med"` clamps hard and uses 150 ms linear. `"low"` is instant. Keep the three paths covered in `session.unit.ts`.
+- `level` `"high"` rubber-bands and springs. `"med"` clamps hard and uses 150 ms linear. `"low"` is instant. Keep the three paths covered in `session.unit.ts`. The slider reveal is CSS and ignores `level`.
 - Geometry stays pure (`geometry.ts`, no DOM). The session owns DOM and listeners.
 - E2E project: `ui` (`e2e/tests/ui.spec.ts`). Date picker project: `date-picker` (`e2e/tests/date-picker.spec.ts`).
 - `createDatePicker` appends markup under `host`. `createCalendar` has no DOM. Focus is a fill. Outlines only under `forced-colors: active`.
+- Arrow, `+`, `-`, and `0` on the cropper run only when the stage itself is focused. `relayout()` keeps the relative zoom.
+
+## Examples
+
+### avatar cropper
+
+```ts
+import { createAvatarCropper } from "@yorozu/ui"
+
+let stage = document.createElement("div")
+let image = document.createElement("img")
+let cropper = createAvatarCropper({ stage, image })
+image.addEventListener("load", () => {
+    cropper.load()
+})
+```
+
+### date picker
+
+```ts
+import { createDatePicker } from "@yorozu/ui"
+
+let host = document.createElement("div")
+let picker = createDatePicker(host, { time: { step: 15 } })
+picker.setView("months")
+```
+
+### calendar
+
+```ts
+import { createCalendar } from "@yorozu/ui"
+
+let cal = createCalendar({ weekStartsOn: 1 })
+cal.select(new Date(2026, 11, 6))
+```

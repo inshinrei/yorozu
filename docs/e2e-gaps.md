@@ -1,6 +1,6 @@
 # E2E gaps
 
-Playwright covers Must and Should scenarios for `@yorozu/confirm-tooltip`, `@yorozu/context-menu`, `@yorozu/media-viewer`, `@yorozu/sortable`, and `@yorozu/virtual-list`. This file records product features the packages do not have (do not test as if they exist).
+Playwright covers Must and Should scenarios for `@yorozu/confirm-tooltip`, `@yorozu/context-menu`, `@yorozu/island`, `@yorozu/media-viewer`, `@yorozu/sortable`, `@yorozu/ui`, and `@yorozu/virtual-list`. This file records product features the packages do not have (do not test as if they exist).
 
 ## Product gaps
 

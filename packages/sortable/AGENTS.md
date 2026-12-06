@@ -237,7 +237,7 @@ type ViewportRect = { top: number; bottom: number }
 - Space or Enter starts a keyboard grab when the focused node is the registered row. `handleSelector` also allows a matching descendant. Other descendants, including buttons and links, do not grab, and a keydown that is already `defaultPrevented` does not grab.
 - `keyboard` and `clampToItems` exist only on `createSortableSession`. `keyboard` defaults to `true`. `false` skips Space, Enter, and arrow grab, and it does not mount the live region, so Space, Enter, and arrows keep their native meaning on the rows. Escape still cancels a pointer drag. `moveBy` is unaffected.
 - `clampToItems` defaults to `false`. `true` clamps `getOffset(draggingKey)` and `getOverlayOffset()` to the span of the keys in `getItems()` (measured at drag start; the overlay bound shifts by the auto-scrolled distance).
-- `moveBy(key, delta)` moves one key inside `getItems()` order, truncates a fractional `delta`, clamps the target index to the ends, calls `onReorder` with the new array and returns the new index. The array still includes items that `canDragKey` refuses. It returns `null`, without calling `onReorder`, for an unknown key, `canDragKey` false on the moved key, `NaN` or non-finite `delta`, `delta` that truncates to 0, no movement left, or a drag in progress. It is not a gesture: `onDragEnd` does not fire.
+- `moveBy(key, delta)` moves one key inside `getItems()` order, truncates a fractional `delta`, clamps the target index to the ends, calls `onReorder` with the new array and returns the new index. The array still includes items that `canDragKey` refuses. It returns `null`, without calling `onReorder`, for an unknown key, `canDragKey` false on the moved key, `NaN` or non-finite `delta`, `delta` that truncates to 0, no movement left, a pending pointer activation, or a drag in progress. It is not a gesture: `onDragEnd` does not fire.
 - `findScrollParent(el, axis = "y")` walks parents for `overflow` `auto` | `scroll` | `overlay` that actually overflow.
 
 ## Reduced motion
@@ -280,4 +280,23 @@ createSortableBothAxis({
     getItems: () => items,
     getKey: (item) => item.id,
 })
+```
+
+### move by
+
+```ts
+import { createSortableSession } from "@yorozu/sortable"
+
+let pinned = ["a", "b"]
+let session = createSortableSession({
+    axis: "y",
+    getItems: () => pinned,
+    getKey: (item) => item,
+    keyboard: false,
+    clampToItems: true,
+    onReorder: (next) => {
+        pinned = next
+    },
+})
+session.moveBy("a", 1)
 ```
