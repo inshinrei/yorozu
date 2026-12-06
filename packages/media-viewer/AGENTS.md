@@ -671,7 +671,7 @@ function zoomStatesNearlyEqual(a: MediaZoomState, b: MediaZoomState, epsilon: nu
 
 - `createMediaViewer` options are all optional. `prefersReducedMotion` omitted means `reducedMotion()` is false. `swipeParallax` defaults on (`!== false`). `chromeAutoHideMs` omitted or `<= 0` means `chromeAutoHideMs()` is 0 (tap toggle only). `open` index defaults to 0. `ghost` on open is on when an `origin` is set, unless `ghost: false`. Filmstrip defaults on when there are at least two items. Item sizes default to `DEFAULT_FILMSTRIP_ITEM_SIZE_PX` (44) and current 44 until `filmstrip` is an object. `decodeBudget` fills missing fields from `DEFAULT_DECODE_BUDGET_ACTIVE` (1), `DEFAULT_DECODE_BUDGET_PEEK` (2), `DEFAULT_DECODE_BUDGET_THUMB` (4).
 - `MEDIA_OPEN_MS` 150, `MEDIA_CLOSE_MS` 100, `MEDIA_CHROME_MS` 150, `MEDIA_CHROME_CLOSE_MS` 100, `MEDIA_CHROME_IDLE_MS` 2600, `MEDIA_SWITCH_MS` 320.
-- `attachMediaViewer` `nativeVideoControls` defaults true. `onPaneState` omitted means no host callback. `calculateAlbumLayoutByRatios` uses `DEFAULT_ALBUM_MAX_WIDTH` 450, `DEFAULT_ALBUM_SPACING` 2, `minWidth` 100, `maxHeight` equal to `maxWidth`, `columns` false. `fitMediaInCell` uses `minVisible` `DEFAULT_MEDIA_MIN_VISIBLE` (0.9) and no upscale cap. `calculateSingleMediaBox` uses `minWidth` 0, `minHeight` 0, `captionWidth` 0, no upscale cap.
+- `attachMediaViewer` `nativeVideoControls` defaults true. `onPaneState` omitted means no host callback. A pane with `[data-yorozu-media-error]` is rebuilt when `setItems` or `open` runs. `setCanNav`, `setFilmstrip`, and a swipe settle do not. `calculateAlbumLayoutByRatios` uses `DEFAULT_ALBUM_MAX_WIDTH` 450, `DEFAULT_ALBUM_SPACING` 2, `minWidth` 100, `maxHeight` equal to `maxWidth`, `columns` false. `columns: true` tries a left column for 3 or 4 items whose first ratio is under 0.8, and keeps it only when the summed crop loss is at least 0.05 lower than the row layout. `albumRatiosFromSizes` maps a missing or non-positive size to ratio 1. `fitMediaInCell` uses `minVisible` `DEFAULT_MEDIA_MIN_VISIBLE` (0.9) and no upscale cap. A non-positive size returns `mode: "cover"`. `calculateSingleMediaBox` uses `minWidth` 0, `minHeight` 0, `captionWidth` 0, no upscale cap.
 - `swipeSettleDurationMs(kind, reduced)` returns 0 when `reduced` is true. Otherwise it returns `MOTION_NAV_MS` (350) for `"nav"` and `MOTION_SETTLE_MS` (250) for `"bounce"`.
 - `attachMediaViewer(viewer, opts)` paints into `opts.root`. It uses `viewer.reducedMotion()` for ghost, zoom, pane kind, and swipe settle.
 - `:focus-visible` on `[data-yorozu-media-thumb]` paints `--yorozu-media-thumb-focus` (default `rgba(255, 255, 255, 0.35)`). `--yorozu-media-thumb-focus-outline` defaults to `none` in `tokens.css`. The `:focus-visible` rule reads that token with no second fallback. Set it to opt into a ring. Default styles draw no focus outline. Focus shows as that fill. The wash does not transition. `forced-colors: active` keeps `outline: 2px solid CanvasText`.
@@ -709,4 +709,14 @@ viewer.open({
 })
 stop()
 viewer.destroy()
+```
+
+### album fit
+
+```ts
+import { calculateAlbumLayoutByRatios, calculateSingleMediaBox, fitMediaInCell } from "@yorozu/media-viewer"
+
+fitMediaInCell(200, 120, 400, 300)
+calculateSingleMediaBox({ width: 800, height: 600 }, { maxWidth: 320, maxHeight: 400, captionWidth: 280 })
+calculateAlbumLayoutByRatios([0.5, 1, 1], { columns: true })
 ```
