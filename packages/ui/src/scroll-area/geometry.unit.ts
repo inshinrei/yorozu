@@ -1,10 +1,13 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import {
     SCROLL_AREA_INSET_PX,
     SCROLL_AREA_MIN_LEN_PX,
     SCROLL_AREA_RAIL_PX,
     SCROLL_AREA_THUMB_MIN_PX,
     defaultScrollAreaMode,
+    parseCssMs,
+    parseCssPx,
+    scrollDragK,
     scrollGeom,
     type ScrollMetrics,
 } from "./geometry"
@@ -77,6 +80,31 @@ describe("scrollGeom", () => {
     })
 })
 
+describe("parseCssPx", () => {
+    it("accepts px and unitless numbers and rejects other units", () => {
+        expect(parseCssPx("12px", 0)).toBe(12)
+        expect(parseCssPx("12", 0)).toBe(12)
+        expect(parseCssPx("2rem", 0)).toBe(0)
+        expect(parseCssPx("", 0)).toBe(0)
+    })
+})
+
+describe("parseCssMs", () => {
+    it("accepts ms, seconds, and unitless numbers and rejects other units", () => {
+        expect(parseCssMs("900ms", 0)).toBe(900)
+        expect(parseCssMs("0.9s", 0)).toBe(900)
+        expect(parseCssMs("900", 0)).toBe(900)
+        expect(parseCssMs("2rem", 0)).toBe(0)
+    })
+})
+
+describe("scrollDragK", () => {
+    it("maps thumb travel 1:1 onto max scroll", () => {
+        let g = scrollGeom(base)
+        expect(scrollDragK(g) * (g.len - g.thumbLen)).toBeCloseTo(g.max)
+    })
+})
+
 describe("defaultScrollAreaMode", () => {
     it("is native on Mac and iOS platforms", () => {
         expect(defaultScrollAreaMode("MacIntel")).toBe("native")
@@ -88,5 +116,26 @@ describe("defaultScrollAreaMode", () => {
     it("is overlay on Windows and Linux", () => {
         expect(defaultScrollAreaMode("Win32")).toBe("overlay")
         expect(defaultScrollAreaMode("Linux x86_64")).toBe("overlay")
+    })
+
+    it("is native for an iPhone userAgent string", () => {
+        expect(
+            defaultScrollAreaMode(
+                "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+            ),
+        ).toBe("native")
+    })
+
+    it("uses userAgent when platform is empty", () => {
+        vi.stubGlobal("navigator", {
+            platform: "",
+            userAgent:
+                "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+        })
+        try {
+            expect(defaultScrollAreaMode()).toBe("native")
+        } finally {
+            vi.unstubAllGlobals()
+        }
     })
 })

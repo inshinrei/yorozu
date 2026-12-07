@@ -113,9 +113,20 @@ describe("scroll area default.css", () => {
         let forced = block.indexOf("@media (forced-colors: active)")
         expect(block.slice(0, forced)).not.toMatch(/outline:(?!\s*none)/)
         expect(block.slice(0, forced)).not.toMatch(/\bborder:/)
+        expect(block.slice(forced)).toMatch(/\[data-yorozu-scroll-thumb\][\s\S]*background: CanvasText/)
         expect(block.slice(forced)).toMatch(/\[data-yorozu-scroll-thumb\][\s\S]*outline: 2px solid CanvasText/)
         expect(block.slice(forced)).toMatch(
             /\[data-yorozu-scroll-rail\]\[data-hot\][\s\S]*outline: 2px solid CanvasText/,
         )
+    })
+
+    it("keeps a shown rail out of the way except the thumb and a hot or dragging rail", () => {
+        expect(css).toMatch(/\[data-yorozu-scroll-rail\]\[data-show\]\s*\{[^}]*pointer-events:\s*none/)
+        expect(css).not.toMatch(/\[data-yorozu-scroll-rail\]\[data-show\]\s*\{[^}]*pointer-events:\s*auto/)
+        expect(css).toMatch(
+            /\[data-yorozu-scroll-rail\]\[data-show\] \[data-yorozu-scroll-thumb\]\s*\{[^}]*pointer-events:\s*auto/,
+        )
+        expect(css).toMatch(/\[data-yorozu-scroll-rail\]\[data-hot\][^{]*\{[^}]*pointer-events:\s*auto/)
+        expect(css).toMatch(/\[data-yorozu-scroll-rail\]\[data-dragging\][^{]*\{[^}]*pointer-events:\s*auto/)
     })
 })

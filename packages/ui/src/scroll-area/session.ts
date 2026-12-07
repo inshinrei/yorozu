@@ -4,6 +4,9 @@ import {
     SCROLL_AREA_RAIL_PX,
     SCROLL_AREA_THUMB_MIN_PX,
     defaultScrollAreaMode,
+    parseCssMs,
+    parseCssPx,
+    scrollDragK,
     scrollGeom,
     type ScrollAreaMode,
     type ScrollMetrics,
@@ -55,12 +58,14 @@ export function createScrollArea(config: ScrollAreaConfig): ScrollArea {
     let scroller = config.scroller
     let mode: ScrollAreaMode = config.mode ?? defaultScrollAreaMode()
     let alive = true
+    let seenConnected = scroller.isConnected
     let hideT = 0
     let hover = false
     let overRail = false
     let dragging: { y0: number; s0: number; k: number } | null = null
     let ro: ResizeObserver | null = null
     let mo: MutationObserver | null = null
+    let parentMo: MutationObserver | null = null
     let reducedMotion =
         config.reducedMotion ??
         ((): boolean =>
@@ -78,12 +83,11 @@ export function createScrollArea(config: ScrollAreaConfig): ScrollArea {
     document.body.append(rail)
 
     function cssPx(name: string, fallback: number): number {
-        let n = parseFloat(getComputedStyle(rail).getPropertyValue(name))
-        return Number.isFinite(n) ? n : fallback
+        return parseCssPx(getComputedStyle(rail).getPropertyValue(name), fallback)
     }
 
     function idleMs(): number {
-        return cssPx("--yorozu-scroll-idle", SCROLL_AREA_IDLE_MS)
+        return parseCssMs(getComputedStyle(rail).getPropertyValue("--yorozu-scroll-idle"), SCROLL_AREA_IDLE_MS)
     }
 
     function stamp(): void {
@@ -121,6 +125,11 @@ export function createScrollArea(config: ScrollAreaConfig): ScrollArea {
 
     function update(): void {
         if (!alive) return
+        if (seenConnected && !scroller.isConnected) {
+            destroy()
+            return
+        }
+        if (scroller.isConnected) seenConnected = true
         let g = scrollGeom(metrics())
         let on = canPaint(g.overflow)
         setFlag(rail, "data-off", !on)
@@ -176,7 +185,7 @@ export function createScrollArea(config: ScrollAreaConfig): ScrollArea {
         e.preventDefault()
         e.stopPropagation()
         let g = scrollGeom(metrics())
-        dragging = { y0: e.clientY, s0: scroller.scrollTop, k: g.max / Math.max(1, g.len - g.thumbLen) }
+        dragging = { y0: e.clientY, s0: scroller.scrollTop, k: scrollDragK(g) }
         thumb.setPointerCapture(e.pointerId)
         setFlag(rail, "data-dragging", true)
         setFlag(rail, "data-hot", true)
@@ -223,6 +232,11 @@ export function createScrollArea(config: ScrollAreaConfig): ScrollArea {
         update()
     }
 
+    function onWinScroll(e: Event): void {
+        if (e.target === scroller) return
+        update()
+    }
+
     function destroy(): void {
         if (!alive) return
         alive = false
@@ -230,8 +244,9 @@ export function createScrollArea(config: ScrollAreaConfig): ScrollArea {
         dragging = null
         ro?.disconnect()
         mo?.disconnect()
+        parentMo?.disconnect()
         window.removeEventListener("resize", update)
-        window.removeEventListener("scroll", update, true)
+        window.removeEventListener("scroll", onWinScroll, true)
         scroller.removeEventListener("scroll", onScroll)
         scroller.removeEventListener("pointerenter", onEnter)
         scroller.removeEventListener("pointerleave", onLeave)
@@ -261,7 +276,7 @@ export function createScrollArea(config: ScrollAreaConfig): ScrollArea {
     thumb.addEventListener("pointerup", onThumbStop)
     thumb.addEventListener("lostpointercapture", onThumbStop)
     window.addEventListener("resize", update)
-    window.addEventListener("scroll", update, true)
+    window.addEventListener("scroll", onWinScroll, true)
 
     if (typeof ResizeObserver === "function") {
         ro = new ResizeObserver((): void => {
@@ -276,6 +291,12 @@ export function createScrollArea(config: ScrollAreaConfig): ScrollArea {
             update()
         })
         mo.observe(scroller, { childList: true })
+        if (scroller.parentNode) {
+            parentMo = new MutationObserver((): void => {
+                if (!scroller.isConnected) destroy()
+            })
+            parentMo.observe(scroller.parentNode, { childList: true })
+        }
     }
 
     update()

@@ -50,6 +50,34 @@ export function scrollGeom(m: ScrollMetrics): ScrollGeom {
     }
 }
 
-export function defaultScrollAreaMode(platform: string = navigator.platform): ScrollAreaMode {
+export function parseCssPx(raw: string, fallback: number): number {
+    let s = raw.trim().toLowerCase()
+    let n = Number.parseFloat(s)
+    if (!Number.isFinite(n)) return fallback
+    if (s.endsWith("px")) return n
+    if (/[a-z%]/.test(s)) return fallback
+    return n
+}
+
+export function parseCssMs(raw: string, fallback: number): number {
+    let s = raw.trim().toLowerCase()
+    let n = Number.parseFloat(s)
+    if (!Number.isFinite(n)) return fallback
+    if (s.endsWith("ms")) return n
+    if (s.endsWith("s")) return n * 1000
+    if (/[a-z%]/.test(s)) return fallback
+    return n
+}
+
+export function scrollDragK(g: ScrollGeom): number {
+    return g.max / Math.max(1, g.len - g.thumbLen)
+}
+
+function navigatorScrollHint(): string {
+    if (typeof navigator === "undefined") return ""
+    return navigator.platform || navigator.userAgent
+}
+
+export function defaultScrollAreaMode(platform: string = navigatorScrollHint()): ScrollAreaMode {
     return /Mac|iPhone|iPod|iPad/.test(platform) ? "native" : "overlay"
 }

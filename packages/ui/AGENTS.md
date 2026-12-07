@@ -247,7 +247,7 @@ function withTime(day: Date, hours: number, minutes: number): Date
 
 function createScrollArea(config: ScrollAreaConfig): ScrollArea
 
-function defaultScrollAreaMode(platform: string = navigator.platform): ScrollAreaMode
+function defaultScrollAreaMode(platform: string = navigator.platform || navigator.userAgent): ScrollAreaMode
 
 const SCROLL_AREA_IDLE_MS: number = 900
 
@@ -327,7 +327,7 @@ function scrollGeom(m: ScrollMetrics): ScrollGeom
 - E2E project: `ui` covers cropper (`e2e/tests/ui.spec.ts`) and scroll-area (`e2e/tests/scroll-area.spec.ts`). Date picker project: `date-picker` (`e2e/tests/date-picker.spec.ts`). Run `--project=date-picker` as well when changing ui `src/`.
 - `createDatePicker` appends markup under `host`. `createCalendar` has no DOM. Focus is a fill. Outlines only under `forced-colors: active`.
 - Arrow, `+`, `-`, and `0` on the cropper run only when the stage itself is focused. `relayout()` keeps the relative zoom.
-- Hosts own the overflow element. `createScrollArea` paints a `position: fixed` rail on `document.body`. Hide the native scrollbar only on `[data-yorozu-scroll-area][data-yorozu-scroll-mode="overlay"]`. Vertical and LTR only. Always create a new session. Do not scan the document or reuse instances.
+- Hosts own the overflow element. `createScrollArea` paints a `position: fixed` rail on `document.body`. Hide the native scrollbar only on `[data-yorozu-scroll-area][data-yorozu-scroll-mode="overlay"]`. Vertical and LTR only. Always create a new session. Do not scan the document or reuse instances. A scroller that was connected and then leaves the tree destroys the session. Recreate it after re-insert.
 
 ## Examples
 

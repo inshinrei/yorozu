@@ -617,8 +617,17 @@ button[data-yorozu-date-picker-title]:focus-visible [data-yorozu-date-picker-tit
 
 [data-yorozu-scroll-rail][data-show] {
     opacity: 1;
-    pointer-events: auto;
+    pointer-events: none;
     transition-duration: var(--yorozu-scroll-fade-in), var(--yorozu-scroll-grow);
+}
+
+[data-yorozu-scroll-rail][data-show] [data-yorozu-scroll-thumb] {
+    pointer-events: auto;
+}
+
+[data-yorozu-scroll-rail][data-hot],
+[data-yorozu-scroll-rail][data-dragging] {
+    pointer-events: auto;
 }
 
 [data-yorozu-scroll-rail][data-off] {
@@ -660,6 +669,8 @@ button[data-yorozu-date-picker-title]:focus-visible [data-yorozu-date-picker-tit
 
 @media (forced-colors: active) {
     [data-yorozu-scroll-thumb] {
+        forced-color-adjust: none;
+        background: CanvasText;
         outline: 2px solid CanvasText;
     }
 

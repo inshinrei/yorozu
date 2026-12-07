@@ -47,7 +47,7 @@ test("hovering the rail grows the thumb", async ({ page }) => {
     let thumb = page.locator("[data-yorozu-scroll-thumb]")
     await expect(rail).toHaveCSS("opacity", "1")
     await expect(thumb).toHaveCSS("width", "4px")
-    await rail.hover()
+    await thumb.hover()
     await expect(thumb).toHaveCSS("width", "8px")
 })
 
@@ -63,9 +63,10 @@ test("wheel over the rail scrolls once, not twice", async ({ page }) => {
         el.scrollTop = 100
     })
     let rail = page.locator("[data-yorozu-scroll-rail]")
+    let thumb = page.locator("[data-yorozu-scroll-thumb]")
     await expect(rail).toHaveCSS("opacity", "1")
-    let box = (await rail.boundingBox())!
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height - 20)
+    let box = (await thumb.boundingBox())!
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
     await page.mouse.wheel(0, 100)
     await expect.poll(() => page.locator("#scroller").evaluate((el) => el.scrollTop)).toBe(200)
     await page.waitForTimeout(300)
@@ -82,7 +83,9 @@ test("track click jumps under prefers-reduced-motion and glides otherwise", asyn
             el.scrollTop = 0
         })
         let rail = page.locator("[data-yorozu-scroll-rail]")
+        let thumb = page.locator("[data-yorozu-scroll-thumb]")
         await expect(rail).toHaveCSS("opacity", "1")
+        await thumb.hover()
         let box = (await rail.boundingBox())!
         await page.mouse.click(box.x + box.width / 2, box.y + box.height - 10)
         await page.waitForTimeout(40)
@@ -105,6 +108,14 @@ test("appending children re-measures the thumb without a scroll", async ({ page 
         el.append(d)
     })
     await expect.poll(async () => (await thumb.boundingBox())!.height).toBeLessThan(h0 - 5)
+})
+
+test("removing the scroller removes the rail", async ({ page }) => {
+    await expect(page.locator("[data-yorozu-scroll-rail]")).toHaveCount(1)
+    await page.locator("#scroller").evaluate((el) => {
+        el.remove()
+    })
+    await expect(page.locator("[data-yorozu-scroll-rail]")).toHaveCount(0)
 })
 
 test("theme: 'dark' on the session paints the dark thumb under a light page", async ({ page }) => {

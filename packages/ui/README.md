@@ -155,7 +155,7 @@ A page change on the day, month, or year grid slides 14 px and fades over `--yor
 
 ## Scroll area
 
-`createScrollArea({ scroller })` paints a fixed overlay rail on `document.body`. You own the overflow element. The overlay is vertical and LTR only. macOS and iOS keep the native overlay scrollbar (`mode: "native"`). Linux and Windows get a custom auto-hide overlay (`mode: "overlay"`). Pass `mode` to force either.
+`createScrollArea({ scroller })` paints a fixed overlay rail on `document.body`. You own the overflow element. The overlay is vertical and LTR only. `defaultScrollAreaMode()` reads `navigator.platform || navigator.userAgent` and returns `"native"` on Mac, iPhone, iPod, and iPad, else `"overlay"`. Pass `mode` to force either.
 
 ```html
 <div id="list" style="height: 240px; overflow: auto">
@@ -172,8 +172,8 @@ sa.update()
 sa.destroy()
 ```
 
-Svelte and React wrap the same factory. Call it in `onMount` or `useEffect`, and call `destroy()` on unmount.
+Svelte and React wrap the same factory. Call it in `onMount` or `useEffect`, and call `destroy()` on unmount. If a connected scroller leaves the document, the session destroys itself. Recreate it after you re-insert the scroller.
 
-Overlay mode hides the native scrollbar on `[data-yorozu-scroll-area][data-yorozu-scroll-mode="overlay"]` only. The rail takes no layout space. It shows on scroll and on pointer enter, then fades after `--yorozu-scroll-idle` (900 ms) unless the pointer is over the scroller, over the rail, or dragging. Hovering the rail grows the thumb from 4 px to 8 px. Track click pages toward the click. `reducedMotion` defaults to `matchMedia("(prefers-reduced-motion: reduce)").matches`; with it true the click jumps instead of gliding, and the CSS drops the fades and the thumb grow. Wheel over the rail scrolls the scroller once (the default scroll is cancelled). The rail sits on `document.body`, so a `data-theme` on a wrapper does not reach it: pass `theme: "light" | "dark"` or set `data-theme` on `<html>`. Appending or removing children of the scroller re-measures the thumb.
+Overlay mode hides the native scrollbar on `[data-yorozu-scroll-area][data-yorozu-scroll-mode="overlay"]` only. The rail takes no layout space. It shows on scroll and on pointer enter, then fades after `--yorozu-scroll-idle` (900 ms) unless the pointer is over the scroller, over the rail, or dragging. The overlay rail is `pointer-events: none` except the thumb, and the whole rail while it is hot or dragging. Hovering the thumb grows it from 4 px to 8 px. Track click pages toward the click once the rail is hot. `reducedMotion` defaults to `matchMedia("(prefers-reduced-motion: reduce)").matches`; with it true the click jumps instead of gliding, and the CSS drops the fades and the thumb grow. Wheel over the thumb or a hot rail scrolls the scroller once (the default scroll is cancelled). The rail sits on `document.body`, so a `data-theme` on a wrapper does not reach it: pass `theme: "light" | "dark"` or set `data-theme` on `<html>`. Appending or removing children of the scroller re-measures the thumb.
 
 `insetTop` and `insetBottom` are numbers or getters, for a sticky header or composer that covers the scroller. Geometry is `scrollGeom`. Tokens live on `[data-yorozu-scroll-rail]` because the rail is not inside the scroller.

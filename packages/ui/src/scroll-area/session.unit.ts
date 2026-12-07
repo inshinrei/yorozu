@@ -108,13 +108,13 @@ describe("createScrollArea", () => {
         again.destroy()
     })
 
-    it("maps thumb drag to scrollTop", () => {
+    it("maps thumb drag 1:1 onto the thumb", () => {
         mount()
-        let thumb = sa.rail.querySelector("[data-yorozu-scroll-thumb]")!
+        let thumb = sa.rail.querySelector("[data-yorozu-scroll-thumb]") as HTMLElement
         thumb.dispatchEvent(pointer("pointerdown", 20))
         thumb.dispatchEvent(pointer("pointermove", 40))
-        let k = 800 / Math.max(1, 196 - 39.2)
-        expect(scroller.scrollTop).toBeCloseTo(20 * k)
+        sa.update()
+        expect(Number.parseFloat(/translateY\((.+)px\)/.exec(thumb.style.transform)?.[1] ?? "NaN")).toBeCloseTo(20)
     })
 
     it("pages toward a track click", () => {
@@ -163,19 +163,68 @@ describe("createScrollArea", () => {
         expect(sa.rail.hasAttribute("data-show")).toBe(true)
     })
 
-    it("hides when the scroller is inert or disconnected", () => {
+    it("hides when the scroller is inert and destroys when it leaves the tree", () => {
         mount()
         sa.show()
         expect(sa.rail.hasAttribute("data-off")).toBe(false)
         scroller.setAttribute("inert", "")
         sa.update()
         expect(sa.rail.hasAttribute("data-off")).toBe(true)
+        expect(sa.rail.isConnected).toBe(true)
         scroller.removeAttribute("inert")
         sa.update()
         expect(sa.rail.hasAttribute("data-off")).toBe(false)
         scroller.remove()
         sa.update()
-        expect(sa.rail.hasAttribute("data-off") || !sa.rail.isConnected).toBe(true)
+        expect(sa.rail.isConnected).toBe(false)
+    })
+
+    it("destroys when a connected scroller is removed without an explicit update", async () => {
+        vi.useRealTimers()
+        mount()
+        scroller.remove()
+        await Promise.resolve()
+        await new Promise((r) => setTimeout(r, 0))
+        expect(sa.rail.isConnected).toBe(false)
+        expect(document.querySelector("[data-yorozu-scroll-rail]")).toBeNull()
+    })
+
+    it("does not auto-destroy a never-connected scroller", () => {
+        let el = document.createElement("div")
+        let probe = createScrollArea({ scroller: el, mode: "overlay" })
+        expect(el.isConnected).toBe(false)
+        expect(probe.rail.isConnected).toBe(true)
+        probe.update()
+        expect(probe.rail.isConnected).toBe(true)
+        probe.destroy()
+        expect(probe.rail.isConnected).toBe(false)
+    })
+
+    it("measures the scroller once on a scroller scroll event", () => {
+        mount()
+        let n = 0
+        scroller.getBoundingClientRect = (): DOMRect => {
+            n += 1
+            return box(300, 200)
+        }
+        n = 0
+        scroller.dispatchEvent(new Event("scroll"))
+        expect(n).toBe(1)
+    })
+
+    it("re-places the rail when the window or document scrolls", () => {
+        mount()
+        let n = 0
+        scroller.getBoundingClientRect = (): DOMRect => {
+            n += 1
+            return box(300, 200)
+        }
+        n = 0
+        document.dispatchEvent(new Event("scroll"))
+        expect(n).toBeGreaterThanOrEqual(1)
+        n = 0
+        window.dispatchEvent(new Event("scroll"))
+        expect(n).toBeGreaterThanOrEqual(1)
     })
 
     it("setMode restamps the scroller and hides the overlay rail", () => {
