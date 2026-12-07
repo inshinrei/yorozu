@@ -1,6 +1,6 @@
 # @yorozu/ui
 
-Framework-agnostic interactive UI components. v1: avatar cropper and date picker.
+Framework-agnostic interactive UI components. v1: avatar cropper, date picker, and scroll area.
 
 CSS: `import "@yorozu/ui/default.css"` (it imports `./tokens.css`). `@yorozu/ui/tokens.css` is the variables only.
 
@@ -244,6 +244,67 @@ function startOfDay(d: Date): Date
 function stepMinutes(hours: number, minutes: number, step: number): { hours: number; minutes: number }
 
 function withTime(day: Date, hours: number, minutes: number): Date
+
+function createScrollArea(config: ScrollAreaConfig): ScrollArea
+
+function defaultScrollAreaMode(platform: string = navigator.platform): ScrollAreaMode
+
+const SCROLL_AREA_IDLE_MS: number = 900
+
+const SCROLL_AREA_INSET_PX: number = 2
+
+const SCROLL_AREA_MIN_LEN_PX: number = 40
+
+const SCROLL_AREA_RAIL_PX: number = 12
+
+const SCROLL_AREA_THUMB_MIN_PX: number = 32
+
+type ScrollArea = {
+    readonly rail: HTMLElement
+    mode(): ScrollAreaMode
+    setMode(mode: ScrollAreaMode): void
+    update(): void
+    show(): void
+    destroy(): void
+}
+
+type ScrollAreaConfig = {
+    scroller: HTMLElement
+    mode?: ScrollAreaMode
+    insetTop?: number | (() => number)
+    insetBottom?: number | (() => number)
+    reducedMotion?: () => boolean
+    theme?: "auto" | "light" | "dark"
+}
+
+type ScrollAreaMode = "native" | "overlay"
+
+type ScrollGeom = {
+    overflow: boolean
+    top: number
+    left: number
+    len: number
+    thumbLen: number
+    thumbOffset: number
+    max: number
+}
+
+type ScrollMetrics = {
+    boxTop: number
+    boxRight: number
+    boxHeight: number
+    boxWidth: number
+    clientHeight: number
+    scrollHeight: number
+    scrollTop: number
+    insetTop: number
+    insetBottom: number
+    pad: number
+    rail: number
+    thumbMin: number
+}
+
+function scrollGeom(m: ScrollMetrics): ScrollGeom
 ```
 
 ## Defaults
@@ -256,15 +317,17 @@ function withTime(day: Date, hours: number, minutes: number): Date
 - `createDatePicker`: `theme` `"auto"`, `size` `"compact"`. `time` omitted is off. `time: true` or a `DatePickerTimeOpts` object uses `step` 5, `quick` `["09:00", "13:00", "18:00"]`, `initial` `"09:00"`. `reducedMotion` defaults to `matchMedia("(prefers-reduced-motion: reduce)").matches`. `views` omitted is `["days", "months", "years"]`; `initialView` omitted is `"days"`. `"years"` without `"months"` still enables months. `DATE_PICKER_MONTH_MS` 220, `DATE_PICKER_VIEW_MS` 220, `DATE_PICKER_VIEW_REDUCED_MS` 150, `DATE_PICKER_VIEW_SCALE` 0.92.
 - `createDatePicker` motion follows `reducedMotion`, not `defaultLevel`. When it is true, a month or year page change is instant and a view change crossfades over `DATE_PICKER_VIEW_REDUCED_MS` (150, linear, no transform). When it is false, the incoming view scales from the origin cell (`DATE_PICKER_VIEW_SCALE` 0.92) over `DATE_PICKER_VIEW_MS` (220), the outgoing view uses 60% of that duration, and a page change on the day, month, or year grid slides 14 px over `DATE_PICKER_MONTH_MS` (220). A computed duration of 0 skips the view animation.
 - `onCommit` runs only for a valid value. Enter or Space on the day grid commits when `time` is off. Enter on a time spinbutton commits when `time` is on. A day click does not commit.
+- `createScrollArea`: `mode` is `defaultScrollAreaMode()` (`"native"` on Mac, iPhone, iPod, iPad, else `"overlay"`). `insetTop` and `insetBottom` are 0. Geometry fallbacks: `pad` `SCROLL_AREA_INSET_PX` (2), `rail` `SCROLL_AREA_RAIL_PX` (12), `thumbMin` `SCROLL_AREA_THUMB_MIN_PX` (32), min rail length `SCROLL_AREA_MIN_LEN_PX` (40). Idle hide `SCROLL_AREA_IDLE_MS` (900), or `--yorozu-scroll-idle` on the rail. Track click uses `behavior` `"smooth"` unless `reducedMotion()` is true (`"auto"`). Omitted `reducedMotion` reads `matchMedia("(prefers-reduced-motion: reduce)")`. `theme` `"auto"` sets no attribute; `"light"` or `"dark"` sets `data-theme` on the rail.
 
 ## Rules
 
 - No outlines or borders in default.css except under `forced-colors: active`. Focus is a fill.
 - `level` `"high"` rubber-bands and springs. `"med"` clamps hard and uses 150 ms linear. `"low"` is instant. Keep the three paths covered in `session.unit.ts`. The slider reveal is CSS and ignores `level`.
 - Geometry stays pure (`geometry.ts`, no DOM). The session owns DOM and listeners.
-- E2E project: `ui` (`e2e/tests/ui.spec.ts`). Date picker project: `date-picker` (`e2e/tests/date-picker.spec.ts`).
+- E2E project: `ui` covers cropper (`e2e/tests/ui.spec.ts`) and scroll-area (`e2e/tests/scroll-area.spec.ts`). Date picker project: `date-picker` (`e2e/tests/date-picker.spec.ts`). Run `--project=date-picker` as well when changing ui `src/`.
 - `createDatePicker` appends markup under `host`. `createCalendar` has no DOM. Focus is a fill. Outlines only under `forced-colors: active`.
 - Arrow, `+`, `-`, and `0` on the cropper run only when the stage itself is focused. `relayout()` keeps the relative zoom.
+- Hosts own the overflow element. `createScrollArea` paints a `position: fixed` rail on `document.body`. Hide the native scrollbar only on `[data-yorozu-scroll-area][data-yorozu-scroll-mode="overlay"]`. Vertical and LTR only. Always create a new session. Do not scan the document or reuse instances.
 
 ## Examples
 

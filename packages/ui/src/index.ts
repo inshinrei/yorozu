@@ -57,3 +57,15 @@ export {
     DATE_PICKER_VIEW_SCALE,
     defaultDatePickerLabels,
 } from "./calendar/date-picker"
+export type { ScrollAreaMode, ScrollGeom, ScrollMetrics } from "./scroll-area/geometry"
+export {
+    SCROLL_AREA_IDLE_MS,
+    SCROLL_AREA_INSET_PX,
+    SCROLL_AREA_MIN_LEN_PX,
+    SCROLL_AREA_RAIL_PX,
+    SCROLL_AREA_THUMB_MIN_PX,
+    defaultScrollAreaMode,
+    scrollGeom,
+} from "./scroll-area/geometry"
+export type { ScrollArea, ScrollAreaConfig } from "./scroll-area/session"
+export { createScrollArea } from "./scroll-area/session"

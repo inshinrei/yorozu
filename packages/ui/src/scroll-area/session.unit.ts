@@ -1,0 +1,274 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { SCROLL_AREA_IDLE_MS } from "./geometry"
+import { createScrollArea, type ScrollArea } from "./session"
+
+function box(width: number, height: number, top: number = 0, left: number = 0): DOMRect {
+    return {
+        x: left,
+        y: top,
+        top,
+        left,
+        right: left + width,
+        bottom: top + height,
+        width,
+        height,
+        toJSON() {},
+    }
+}
+
+function pointer(type: string, clientY: number, extra: { button?: number } = {}): Event {
+    let e = new MouseEvent(type, {
+        clientX: 290,
+        clientY,
+        bubbles: true,
+        cancelable: true,
+        button: extra.button ?? 0,
+    })
+    Object.defineProperty(e, "pointerId", { value: 1 })
+    return e
+}
+
+let scroller: HTMLElement
+let inner: HTMLElement
+let sa: ScrollArea
+
+function mockOverflow(el: HTMLElement, clientHeight: number, scrollHeight: number): void {
+    el.getBoundingClientRect = (): DOMRect => box(300, clientHeight)
+    Object.defineProperty(el, "clientHeight", { configurable: true, get: () => clientHeight })
+    Object.defineProperty(el, "scrollHeight", { configurable: true, get: () => scrollHeight })
+}
+
+function mount(opts: { mode?: "native" | "overlay"; reducedMotion?: () => boolean } = {}): ScrollArea {
+    scroller = document.createElement("div")
+    inner = document.createElement("div")
+    scroller.append(inner)
+    document.body.append(scroller)
+    mockOverflow(scroller, 200, 1000)
+    scroller.scrollTop = 0
+    scroller.scrollBy = ((opts: ScrollToOptions): void => {
+        scroller.scrollTop += opts.top ?? 0
+    }) as HTMLElement["scrollBy"]
+    sa = createScrollArea({
+        scroller,
+        mode: opts.mode ?? "overlay",
+        reducedMotion: opts.reducedMotion,
+    })
+    sa.rail.setPointerCapture = (): void => {}
+    let thumb = sa.rail.firstElementChild as HTMLElement
+    thumb.setPointerCapture = (): void => {}
+    thumb.releasePointerCapture = (): void => {}
+    return sa
+}
+
+beforeEach(() => {
+    vi.useFakeTimers()
+})
+
+afterEach(() => {
+    sa?.destroy()
+    scroller?.remove()
+    vi.useRealTimers()
+    document.querySelectorAll("[data-yorozu-scroll-rail]").forEach((n) => n.remove())
+})
+
+describe("createScrollArea", () => {
+    it("mounts an overlay rail on document.body", () => {
+        mount()
+        expect(sa.rail.parentElement).toBe(document.body)
+        expect(sa.rail.getAttribute("data-yorozu-scroll-rail")).toBe("")
+        expect(sa.rail.getAttribute("aria-hidden")).toBe("true")
+        expect(sa.rail.querySelector("[data-yorozu-scroll-thumb]")?.getAttribute("aria-hidden")).toBe("true")
+        expect(scroller.getAttribute("data-yorozu-scroll-area")).toBe("")
+        expect(scroller.getAttribute("data-yorozu-scroll-mode")).toBe("overlay")
+        expect(getComputedStyle(sa.rail).position || sa.rail.style.position).toBe("fixed")
+    })
+
+    it("hides the rail in native mode and does not stamp overlay on the scroller", () => {
+        mount({ mode: "native" })
+        expect(scroller.getAttribute("data-yorozu-scroll-mode")).toBe("native")
+        expect(sa.rail.hasAttribute("data-off")).toBe(true)
+        expect(sa.mode()).toBe("native")
+    })
+
+    it("destroy removes the rail and the scroller attrs", () => {
+        mount()
+        sa.destroy()
+        expect(document.querySelector("[data-yorozu-scroll-rail]")).toBeNull()
+        expect(scroller.hasAttribute("data-yorozu-scroll-area")).toBe(false)
+        expect(scroller.hasAttribute("data-yorozu-scroll-mode")).toBe(false)
+    })
+
+    it("creates a fresh session after destroy", () => {
+        mount()
+        sa.destroy()
+        let again = createScrollArea({ scroller, mode: "overlay" })
+        expect(document.querySelectorAll("[data-yorozu-scroll-rail]")).toHaveLength(1)
+        expect(again.rail).not.toBe(sa.rail)
+        again.destroy()
+    })
+
+    it("maps thumb drag to scrollTop", () => {
+        mount()
+        let thumb = sa.rail.querySelector("[data-yorozu-scroll-thumb]")!
+        thumb.dispatchEvent(pointer("pointerdown", 20))
+        thumb.dispatchEvent(pointer("pointermove", 40))
+        let k = 800 / Math.max(1, 196 - 39.2)
+        expect(scroller.scrollTop).toBeCloseTo(20 * k)
+    })
+
+    it("pages toward a track click", () => {
+        mount()
+        let calls: ScrollToOptions[] = []
+        scroller.scrollBy = ((opts: ScrollToOptions): void => {
+            calls.push(opts)
+            scroller.scrollTop += opts.top ?? 0
+        }) as HTMLElement["scrollBy"]
+        sa.rail.dispatchEvent(pointer("pointerdown", 80))
+        expect(calls).toEqual([{ top: 180, behavior: "smooth" }])
+        expect(scroller.scrollTop).toBe(180)
+    })
+
+    it("pages with auto behavior when reducedMotion is true", () => {
+        mount({ reducedMotion: () => true })
+        let calls: ScrollToOptions[] = []
+        scroller.scrollBy = ((opts: ScrollToOptions): void => {
+            calls.push(opts)
+        }) as HTMLElement["scrollBy"]
+        sa.rail.dispatchEvent(pointer("pointerdown", 80))
+        expect(calls[0]?.behavior).toBe("auto")
+    })
+
+    it("does not page when the thumb is the target", () => {
+        mount()
+        let calls: ScrollToOptions[] = []
+        scroller.scrollBy = ((opts: ScrollToOptions): void => {
+            calls.push(opts)
+        }) as HTMLElement["scrollBy"]
+        sa.rail.querySelector("[data-yorozu-scroll-thumb]")!.dispatchEvent(pointer("pointerdown", 80))
+        expect(calls).toEqual([])
+    })
+
+    it("hides after the idle timeout unless the pointer is over the scroller", () => {
+        mount()
+        sa.show()
+        expect(sa.rail.hasAttribute("data-show")).toBe(true)
+        vi.advanceTimersByTime(SCROLL_AREA_IDLE_MS - 1)
+        expect(sa.rail.hasAttribute("data-show")).toBe(true)
+        vi.advanceTimersByTime(1)
+        expect(sa.rail.hasAttribute("data-show")).toBe(false)
+        scroller.dispatchEvent(new Event("pointerenter"))
+        expect(sa.rail.hasAttribute("data-show")).toBe(true)
+        vi.advanceTimersByTime(SCROLL_AREA_IDLE_MS + 50)
+        expect(sa.rail.hasAttribute("data-show")).toBe(true)
+    })
+
+    it("hides when the scroller is inert or disconnected", () => {
+        mount()
+        sa.show()
+        expect(sa.rail.hasAttribute("data-off")).toBe(false)
+        scroller.setAttribute("inert", "")
+        sa.update()
+        expect(sa.rail.hasAttribute("data-off")).toBe(true)
+        scroller.removeAttribute("inert")
+        sa.update()
+        expect(sa.rail.hasAttribute("data-off")).toBe(false)
+        scroller.remove()
+        sa.update()
+        expect(sa.rail.hasAttribute("data-off") || !sa.rail.isConnected).toBe(true)
+    })
+
+    it("setMode restamps the scroller and hides the overlay rail", () => {
+        mount()
+        sa.setMode("native")
+        expect(sa.mode()).toBe("native")
+        expect(scroller.getAttribute("data-yorozu-scroll-mode")).toBe("native")
+        expect(sa.rail.hasAttribute("data-off")).toBe(true)
+        sa.setMode("overlay")
+        expect(scroller.getAttribute("data-yorozu-scroll-mode")).toBe("overlay")
+        expect(sa.rail.hasAttribute("data-off")).toBe(false)
+    })
+
+    it("adds wheel deltaY to scrollTop and cancels the default scroll", () => {
+        mount()
+        let e = new WheelEvent("wheel", { deltaY: 40, bubbles: true, cancelable: true })
+        sa.rail.dispatchEvent(e)
+        expect(scroller.scrollTop).toBe(40)
+        expect(e.defaultPrevented).toBe(true)
+    })
+
+    it("scales line and page wheel deltas and ignores ctrl-wheel zoom", () => {
+        mount()
+        sa.rail.dispatchEvent(new WheelEvent("wheel", { deltaY: 3, deltaMode: 1, bubbles: true, cancelable: true }))
+        expect(scroller.scrollTop).toBe(48)
+        sa.rail.dispatchEvent(new WheelEvent("wheel", { deltaY: 1, deltaMode: 2, bubbles: true, cancelable: true }))
+        expect(scroller.scrollTop).toBe(248)
+        let zoom = new WheelEvent("wheel", { deltaY: 100, ctrlKey: true, bubbles: true, cancelable: true })
+        sa.rail.dispatchEvent(zoom)
+        expect(scroller.scrollTop).toBe(248)
+        expect(zoom.defaultPrevented).toBe(false)
+    })
+
+    it("reads prefers-reduced-motion when reducedMotion is omitted", () => {
+        let original = window.matchMedia
+        window.matchMedia = ((q: string): MediaQueryList =>
+            ({ matches: q.includes("reduce"), media: q }) as MediaQueryList) as typeof window.matchMedia
+        try {
+            mount()
+            let calls: ScrollToOptions[] = []
+            scroller.scrollBy = ((opts: ScrollToOptions): void => {
+                calls.push(opts)
+            }) as HTMLElement["scrollBy"]
+            sa.rail.dispatchEvent(pointer("pointerdown", 80))
+            expect(calls[0]?.behavior).toBe("auto")
+        } finally {
+            window.matchMedia = original
+        }
+    })
+
+    it("an explicit reducedMotion wins over the media query", () => {
+        let original = window.matchMedia
+        window.matchMedia = ((q: string): MediaQueryList =>
+            ({ matches: true, media: q }) as MediaQueryList) as typeof window.matchMedia
+        try {
+            mount({ reducedMotion: () => false })
+            let calls: ScrollToOptions[] = []
+            scroller.scrollBy = ((opts: ScrollToOptions): void => {
+                calls.push(opts)
+            }) as HTMLElement["scrollBy"]
+            sa.rail.dispatchEvent(pointer("pointerdown", 80))
+            expect(calls[0]?.behavior).toBe("smooth")
+        } finally {
+            window.matchMedia = original
+        }
+    })
+
+    it("re-measures when children are added to or removed from the scroller", async () => {
+        vi.useRealTimers()
+        mount()
+        let thumb = sa.rail.firstElementChild as HTMLElement
+        let before = thumb.style.height
+        mockOverflow(scroller, 200, 4000)
+        scroller.append(document.createElement("div"))
+        await Promise.resolve()
+        await new Promise((r) => setTimeout(r, 0))
+        expect(thumb.style.height).not.toBe(before)
+    })
+
+    it("sets data-theme on the rail only for an explicit theme", () => {
+        let probe = createScrollArea({ scroller: document.createElement("div"), mode: "native", theme: "dark" })
+        expect(probe.rail.getAttribute("data-theme")).toBe("dark")
+        probe.destroy()
+        let auto = createScrollArea({ scroller: document.createElement("div"), mode: "native", theme: "auto" })
+        expect(auto.rail.hasAttribute("data-theme")).toBe(false)
+        auto.destroy()
+    })
+
+    it("setMode after destroy does nothing", () => {
+        mount()
+        sa.destroy()
+        sa.setMode("overlay")
+        expect(scroller.hasAttribute("data-yorozu-scroll-area")).toBe(false)
+        expect(scroller.hasAttribute("data-yorozu-scroll-mode")).toBe(false)
+    })
+})
