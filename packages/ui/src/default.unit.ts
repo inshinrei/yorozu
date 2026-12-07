@@ -118,15 +118,19 @@ describe("scroll area default.css", () => {
         expect(block.slice(forced)).toMatch(
             /\[data-yorozu-scroll-rail\]\[data-hot\][\s\S]*outline: 2px solid CanvasText/,
         )
+        expect(block.slice(forced)).toMatch(
+            /\[data-yorozu-scroll-rail\]\[data-hot\] \[data-yorozu-scroll-thumb\][\s\S]*background: CanvasText/,
+        )
+        expect(block.slice(forced)).toMatch(
+            /\[data-yorozu-scroll-rail\]\[data-dragging\] \[data-yorozu-scroll-thumb\][\s\S]*background: CanvasText/,
+        )
     })
 
-    it("keeps a shown rail out of the way except the thumb and a hot or dragging rail", () => {
-        expect(css).toMatch(/\[data-yorozu-scroll-rail\]\[data-show\]\s*\{[^}]*pointer-events:\s*none/)
-        expect(css).not.toMatch(/\[data-yorozu-scroll-rail\]\[data-show\]\s*\{[^}]*pointer-events:\s*auto/)
+    it("lets a shown rail catch the pointer and yields only while data-pass is set", () => {
+        expect(css).toMatch(/\[data-yorozu-scroll-rail\]\[data-show\]\s*\{[^}]*pointer-events:\s*auto/)
+        expect(css).toMatch(/\[data-yorozu-scroll-rail\]\[data-pass\][^{]*\{[^}]*pointer-events:\s*none/)
         expect(css).toMatch(
-            /\[data-yorozu-scroll-rail\]\[data-show\] \[data-yorozu-scroll-thumb\]\s*\{[^}]*pointer-events:\s*auto/,
+            /\[data-yorozu-scroll-rail\]\[data-pass\] \[data-yorozu-scroll-thumb\][^{]*\{[^}]*pointer-events:\s*none/,
         )
-        expect(css).toMatch(/\[data-yorozu-scroll-rail\]\[data-hot\][^{]*\{[^}]*pointer-events:\s*auto/)
-        expect(css).toMatch(/\[data-yorozu-scroll-rail\]\[data-dragging\][^{]*\{[^}]*pointer-events:\s*auto/)
     })
 })

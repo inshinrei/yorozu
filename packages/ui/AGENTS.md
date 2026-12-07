@@ -247,7 +247,7 @@ function withTime(day: Date, hours: number, minutes: number): Date
 
 function createScrollArea(config: ScrollAreaConfig): ScrollArea
 
-function defaultScrollAreaMode(platform: string = navigator.platform || navigator.userAgent): ScrollAreaMode
+function defaultScrollAreaMode(platform?: string): ScrollAreaMode
 
 const SCROLL_AREA_IDLE_MS: number = 900
 
@@ -317,7 +317,7 @@ function scrollGeom(m: ScrollMetrics): ScrollGeom
 - `createDatePicker`: `theme` `"auto"`, `size` `"compact"`. `time` omitted is off. `time: true` or a `DatePickerTimeOpts` object uses `step` 5, `quick` `["09:00", "13:00", "18:00"]`, `initial` `"09:00"`. `reducedMotion` defaults to `matchMedia("(prefers-reduced-motion: reduce)").matches`. `views` omitted is `["days", "months", "years"]`; `initialView` omitted is `"days"`. `"years"` without `"months"` still enables months. `DATE_PICKER_MONTH_MS` 220, `DATE_PICKER_VIEW_MS` 220, `DATE_PICKER_VIEW_REDUCED_MS` 150, `DATE_PICKER_VIEW_SCALE` 0.92.
 - `createDatePicker` motion follows `reducedMotion`, not `defaultLevel`. When it is true, a month or year page change is instant and a view change crossfades over `DATE_PICKER_VIEW_REDUCED_MS` (150, linear, no transform). When it is false, the incoming view scales from the origin cell (`DATE_PICKER_VIEW_SCALE` 0.92) over `DATE_PICKER_VIEW_MS` (220), the outgoing view uses 60% of that duration, and a page change on the day, month, or year grid slides 14 px over `DATE_PICKER_MONTH_MS` (220). A computed duration of 0 skips the view animation.
 - `onCommit` runs only for a valid value. Enter or Space on the day grid commits when `time` is off. Enter on a time spinbutton commits when `time` is on. A day click does not commit.
-- `createScrollArea`: `mode` is `defaultScrollAreaMode()` (`"native"` on Mac, iPhone, iPod, iPad, else `"overlay"`). `insetTop` and `insetBottom` are 0. Geometry fallbacks: `pad` `SCROLL_AREA_INSET_PX` (2), `rail` `SCROLL_AREA_RAIL_PX` (12), `thumbMin` `SCROLL_AREA_THUMB_MIN_PX` (32), min rail length `SCROLL_AREA_MIN_LEN_PX` (40). Idle hide `SCROLL_AREA_IDLE_MS` (900), or `--yorozu-scroll-idle` on the rail. Track click uses `behavior` `"smooth"` unless `reducedMotion()` is true (`"auto"`). Omitted `reducedMotion` reads `matchMedia("(prefers-reduced-motion: reduce)")`. `theme` `"auto"` sets no attribute; `"light"` or `"dark"` sets `data-theme` on the rail.
+- `createScrollArea`: `mode` is `defaultScrollAreaMode()` (`"native"` on Mac, iPhone, iPod, iPad, iOS, else `"overlay"`). Omitted `platform` concatenates `navigator.userAgentData.platform`, `navigator.platform`, and `navigator.userAgent`. `insetTop` and `insetBottom` are 0. Geometry fallbacks: `pad` `SCROLL_AREA_INSET_PX` (2), `rail` `SCROLL_AREA_RAIL_PX` (12), `thumbMin` `SCROLL_AREA_THUMB_MIN_PX` (32), min rail length `SCROLL_AREA_MIN_LEN_PX` (40). Idle hide `SCROLL_AREA_IDLE_MS` (900), or `--yorozu-scroll-idle` on the rail. Track click uses `behavior` `"smooth"` unless `reducedMotion()` is true (`"auto"`). Omitted `reducedMotion` reads `matchMedia("(prefers-reduced-motion: reduce)")`. `theme` `"auto"` sets no attribute; `"light"` or `"dark"` sets `data-theme` on the rail. The shown rail is the hover and click target. `data-pass` drops pointer events while a `[data-yorozu-menu]`, `[data-yorozu-confirm]`, `[data-yorozu-date-picker]`, or `[popover]:popover-open` occupies that point.
 
 ## Rules
 

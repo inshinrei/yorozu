@@ -138,4 +138,25 @@ describe("defaultScrollAreaMode", () => {
             vi.unstubAllGlobals()
         }
     })
+
+    it("is native for userAgentData iOS and macOS, overlay for Windows Linux Android", () => {
+        expect(defaultScrollAreaMode("iOS")).toBe("native")
+        expect(defaultScrollAreaMode("macOS")).toBe("native")
+        expect(defaultScrollAreaMode("Windows")).toBe("overlay")
+        expect(defaultScrollAreaMode("Linux")).toBe("overlay")
+        expect(defaultScrollAreaMode("Android")).toBe("overlay")
+    })
+
+    it("reads userAgentData.platform before platform", () => {
+        vi.stubGlobal("navigator", {
+            userAgentData: { platform: "iOS" },
+            platform: "Win32",
+            userAgent: "Mozilla/5.0",
+        })
+        try {
+            expect(defaultScrollAreaMode()).toBe("native")
+        } finally {
+            vi.unstubAllGlobals()
+        }
+    })
 })

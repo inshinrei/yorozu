@@ -320,4 +320,54 @@ describe("createScrollArea", () => {
         expect(scroller.hasAttribute("data-yorozu-scroll-area")).toBe(false)
         expect(scroller.hasAttribute("data-yorozu-scroll-mode")).toBe(false)
     })
+
+    it("keeps the thumb under the cursor when overflow grows mid-drag", () => {
+        mount()
+        let thumb = sa.rail.querySelector("[data-yorozu-scroll-thumb]") as HTMLElement
+        thumb.dispatchEvent(pointer("pointerdown", 20))
+        thumb.dispatchEvent(pointer("pointermove", 40))
+        mockOverflow(scroller, 200, 4000)
+        sa.update()
+        expect(Number.parseFloat(/translateY\((.+)px\)/.exec(thumb.style.transform)?.[1] ?? "NaN")).toBeCloseTo(20)
+    })
+
+    it("does not re-measure when a sibling scroller scrolls", () => {
+        mount()
+        let other = document.createElement("div")
+        other.append(document.createElement("div"))
+        document.body.append(other)
+        mockOverflow(other, 200, 1000)
+        let sb = createScrollArea({ scroller: other, mode: "overlay" })
+        let n = 0
+        scroller.getBoundingClientRect = (): DOMRect => {
+            n += 1
+            return box(300, 200)
+        }
+        n = 0
+        other.dispatchEvent(new Event("scroll"))
+        expect(n).toBe(0)
+        sb.destroy()
+        other.remove()
+    })
+
+    it("sets data-pass when a menu sits under the shown rail at the pointer", () => {
+        mount()
+        sa.show()
+        sa.rail.getBoundingClientRect = (): DOMRect => box(12, 196, 2, 286)
+        let menu = document.createElement("div")
+        menu.setAttribute("data-yorozu-menu", "")
+        document.body.append(menu)
+        let orig = document.elementsFromPoint
+        document.elementsFromPoint = (): Element[] => [sa.rail, menu]
+        try {
+            document.dispatchEvent(new MouseEvent("pointermove", { clientX: 290, clientY: 50, bubbles: true }))
+            expect(sa.rail.hasAttribute("data-pass")).toBe(true)
+            document.elementsFromPoint = (): Element[] => [sa.rail, scroller]
+            document.dispatchEvent(new MouseEvent("pointermove", { clientX: 290, clientY: 50, bubbles: true }))
+            expect(sa.rail.hasAttribute("data-pass")).toBe(false)
+        } finally {
+            document.elementsFromPoint = orig
+            menu.remove()
+        }
+    })
 })

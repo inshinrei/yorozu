@@ -75,9 +75,10 @@ export function scrollDragK(g: ScrollGeom): number {
 
 function navigatorScrollHint(): string {
     if (typeof navigator === "undefined") return ""
-    return navigator.platform || navigator.userAgent
+    let nav = navigator as Navigator & { userAgentData?: { platform?: string } }
+    return [nav.userAgentData?.platform, nav.platform, nav.userAgent].filter(Boolean).join(" ")
 }
 
 export function defaultScrollAreaMode(platform: string = navigatorScrollHint()): ScrollAreaMode {
-    return /Mac|iPhone|iPod|iPad/.test(platform) ? "native" : "overlay"
+    return /Mac|iPhone|iPod|iPad|iOS/i.test(platform) ? "native" : "overlay"
 }
