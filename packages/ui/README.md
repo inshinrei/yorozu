@@ -2,7 +2,7 @@
 
 Framework-agnostic interactive UI components.
 
-v1 ships two components. The avatar cropper attaches to host-owned markup. The date picker ships its own markup under a host node.
+v1 ships three components. The avatar cropper and scroll area attach to host-owned markup. The date picker ships its own markup under a host node.
 
 Import `@yorozu/ui/tokens.css` for the variables. Import `@yorozu/ui/default.css` when you want the layout rules (it imports `./tokens.css`).
 
@@ -152,3 +152,28 @@ Custom properties `--yorozu-date-picker-*`: `bg`, `fg`, `fg-secondary`, `fg-week
 Set `--yorozu-date-picker-accent` on `[data-yorozu-date-picker]`. A parent rule does not apply. The token recolours selected, today, and focus through `color-mix`. Focus is a fill using `focus-bg` and `focus-fg`. Outlines appear only under `forced-colors: active`.
 
 A page change on the day, month, or year grid slides 14 px and fades over `--yorozu-date-picker-month-ms` (220 ms, `DATE_PICKER_MONTH_MS`). Reduced motion is instant.
+
+## Scroll area
+
+`createScrollArea({ scroller })` paints a fixed overlay rail on `document.body`. You own the overflow element. The overlay is vertical and LTR only. `defaultScrollAreaMode()` reads `navigator.userAgentData.platform`, then `navigator.platform`, then `navigator.userAgent`, and returns `"native"` on Mac, iPhone, iPod, iPad, and iOS, else `"overlay"`. Pass `mode` to force either.
+
+```html
+<div id="list" style="height: 240px; overflow: auto">
+    <div></div>
+</div>
+```
+
+```ts
+import "@yorozu/ui/default.css"
+import { createScrollArea } from "@yorozu/ui"
+
+let sa = createScrollArea({ scroller: list, mode: "overlay" })
+sa.update()
+sa.destroy()
+```
+
+Svelte and React wrap the same factory. Call it in `onMount` or `useEffect`, and call `destroy()` on unmount. If a connected scroller leaves the document, the session destroys itself. Recreate it after you re-insert the scroller.
+
+Overlay mode hides the native scrollbar on `[data-yorozu-scroll-area][data-yorozu-scroll-mode="overlay"]` only. The rail takes no layout space. It shows on scroll and on pointer enter, then fades after `--yorozu-scroll-idle` (900 ms) unless the pointer is over the scroller, over the rail, or dragging. The whole shown rail is the hover and click target: hovering the empty track grows the thumb from 4 px to 8 px and shows the track fill; a track click pages toward the click. The rail paint is `pointer-events: none` except the thumb, so a tap on an overlay in that strip reaches the overlay with no prior move. Pointer geometry over the rail still heats the track and pages. While a menu, confirm, date picker, open popover, `role="menu"`, `role="dialog"`, or any overlay outside the scroller occupies that point, the rail sets `data-pass` and also yields the thumb. Thumb drag steps `scrollTop` from pointer movement; growing content mid-drag leaves `scrollTop` still. `reducedMotion` defaults to `matchMedia("(prefers-reduced-motion: reduce)").matches`; with it true the click jumps instead of gliding, and the CSS drops the fades and the thumb grow. Wheel over the rail scrolls the scroller once (the default scroll is cancelled). The rail sits on `document.body`, so a `data-theme` on a wrapper does not reach it: pass `theme: "light" | "dark"` or set `data-theme` on `<html>`. Appending or removing children of the scroller re-measures the thumb.
+
+`insetTop` and `insetBottom` are numbers or getters, for a sticky header or composer that covers the scroller. Geometry is `scrollGeom`. Tokens live on `[data-yorozu-scroll-rail]` because the rail is not inside the scroller.

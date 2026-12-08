@@ -592,3 +592,94 @@ button[data-yorozu-date-picker-title]:focus-visible [data-yorozu-date-picker-tit
         color: GrayText;
     }
 }
+
+[data-yorozu-scroll-area][data-yorozu-scroll-mode="overlay"] {
+    scrollbar-width: none;
+}
+
+[data-yorozu-scroll-area][data-yorozu-scroll-mode="overlay"]::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+}
+
+[data-yorozu-scroll-rail] {
+    position: fixed;
+    width: var(--yorozu-scroll-rail);
+    border-radius: 999px;
+    opacity: 0;
+    pointer-events: none;
+    background: transparent;
+    transition:
+        opacity var(--yorozu-scroll-fade-out) ease,
+        background-color var(--yorozu-scroll-grow) ease;
+}
+
+[data-yorozu-scroll-rail][data-show] {
+    opacity: 1;
+    transition-duration: var(--yorozu-scroll-fade-in), var(--yorozu-scroll-grow);
+}
+
+[data-yorozu-scroll-rail][data-show] [data-yorozu-scroll-thumb] {
+    pointer-events: auto;
+}
+
+[data-yorozu-scroll-rail][data-pass],
+[data-yorozu-scroll-rail][data-pass] [data-yorozu-scroll-thumb] {
+    pointer-events: none;
+}
+
+[data-yorozu-scroll-rail][data-off] {
+    display: none;
+}
+
+[data-yorozu-scroll-thumb] {
+    position: absolute;
+    top: 0;
+    right: calc((var(--yorozu-scroll-rail) - var(--yorozu-scroll-thumb-hover)) / 2);
+    width: var(--yorozu-scroll-thumb);
+    border-radius: 999px;
+    background: var(--yorozu-scroll-thumb-bg);
+    transition:
+        width var(--yorozu-scroll-grow) ease,
+        background-color var(--yorozu-scroll-grow) ease;
+    touch-action: none;
+}
+
+[data-yorozu-scroll-rail][data-hot] {
+    background: var(--yorozu-scroll-track-bg);
+}
+
+[data-yorozu-scroll-rail][data-hot] [data-yorozu-scroll-thumb] {
+    width: var(--yorozu-scroll-thumb-hover);
+    background: var(--yorozu-scroll-thumb-hover-bg);
+}
+
+[data-yorozu-scroll-rail][data-dragging] [data-yorozu-scroll-thumb] {
+    background: var(--yorozu-scroll-thumb-active-bg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-yorozu-scroll-rail],
+    [data-yorozu-scroll-thumb] {
+        transition: none;
+    }
+}
+
+@media (forced-colors: active) {
+    [data-yorozu-scroll-thumb] {
+        forced-color-adjust: none;
+        background: CanvasText;
+        outline: 2px solid CanvasText;
+    }
+
+    [data-yorozu-scroll-rail][data-hot] {
+        outline: 2px solid CanvasText;
+    }
+
+    [data-yorozu-scroll-rail][data-hot] [data-yorozu-scroll-thumb],
+    [data-yorozu-scroll-rail][data-dragging] [data-yorozu-scroll-thumb] {
+        forced-color-adjust: none;
+        background: CanvasText;
+    }
+}
