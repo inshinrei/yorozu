@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>context-menu hover button e2e</title>
+        <style>
+            body {
+                margin: 0;
+                min-height: 100vh;
+            }
+            #composer {
+                position: absolute;
+                left: 40px;
+                right: 40px;
+                bottom: 24px;
+                display: flex;
+                gap: 8px;
+            }
+            #plus {
+                width: 34px;
+                height: 34px;
+            }
+            #field {
+                flex: 1;
+            }
+        </style>
+    </head>
+    <body>
+        <div id="composer">
+            <button id="plus" aria-label="Attach" aria-haspopup="menu" aria-expanded="false">+</button>
+            <input id="field" aria-label="Message" />
+        </div>
+        <script type="module" src="/src/context-menu-hover.ts"></script>
+    </body>
+</html>

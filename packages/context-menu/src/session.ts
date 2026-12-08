@@ -33,6 +33,8 @@ export type MenuSessionOpts = {
     swallowOutsideClick?: boolean
     scale?: number
     level?: () => AnimationLevel
+    focusOnOpen?: boolean | (() => boolean)
+    history?: boolean
 }
 
 export type MenuSession = {
@@ -157,8 +159,15 @@ export function createMenuSession(opts: MenuSessionOpts): MenuSession {
         invoker = active
     }
 
-    function restoreInvoker(reason: MenuCloseReason): void {
+    function shouldFocusOnOpen(): boolean {
+        let f = opts.focusOnOpen
+        if (typeof f === "function") return f()
+        return f !== false
+    }
+
+    function restoreInvoker(reason: MenuCloseReason, hadFocus: boolean): void {
         if (reason === "select") return
+        if (!hadFocus && !shouldFocusOnOpen()) return
         if (invoker == null || !invoker.isConnected) return
         invoker.focus({ preventScroll: true })
     }
@@ -171,7 +180,7 @@ export function createMenuSession(opts: MenuSessionOpts): MenuSession {
             durationMs: durationFor("open"),
             easing: MENU_POPOVER_OPEN_EASING,
         })
-        el.focus({ preventScroll: true })
+        if (shouldFocusOnOpen()) el.focus({ preventScroll: true })
     }
 
     function applyPointer(anchor: { x: number; y: number }, placeOpts?: PlacePointerOpts): void {
@@ -216,6 +225,8 @@ export function createMenuSession(opts: MenuSessionOpts): MenuSession {
             finishClose()
             return
         }
+        let active = document.activeElement
+        let hadFocus = active instanceof Node && (active === el || el.contains(active))
         let playback = popover.playClose(el, {
             durationMs: durationFor("close"),
             easing: MENU_POPOVER_CLOSE_EASING,
@@ -224,7 +235,7 @@ export function createMenuSession(opts: MenuSessionOpts): MenuSession {
         void playback.done.then((ran) => {
             if (!ran || !closing || currentPlayback !== playback) return
             finishClose()
-            restoreInvoker(reason)
+            restoreInvoker(reason, hadFocus)
             opts.onClose(reason)
         })
     }
@@ -247,7 +258,7 @@ export function createMenuSession(opts: MenuSessionOpts): MenuSession {
             historyLayer = null
         }
         el = node
-        if (!opts.nested) {
+        if (!opts.nested && opts.history !== false) {
             historyLayer = bindHistoryLayer({
                 onBack: () => {
                     close("history")

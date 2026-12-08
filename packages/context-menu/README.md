@@ -26,3 +26,56 @@ A `.destructive` item paints `--yorozu-menu-destructive-hover` on hover. On `:fo
     --yorozu-menu-destructive-focus-color: #ffffff;
 }
 ```
+
+## Hover menu button
+
+`bindMenuHoverTrigger(trigger, opts)` adds hover intent to a menu button, such as an attach button above a composer. The host renders the menu and owns focus.
+
+```ts
+import {
+    bindMenuHoverTrigger,
+    createMenuSession,
+    handleMenuKey,
+    moveMenuFocus,
+    placeAboveAnchor,
+} from "@yorozu/context-menu"
+
+let menuEl: HTMLElement | null = null
+let session = createMenuSession({
+    onClose: () => {
+        menuEl?.remove()
+        menuEl = null
+        hover.notifyClosed()
+    },
+    focusOnOpen: () => hover.source === "keyboard",
+    history: false,
+    insideSelector: "[data-yorozu-menu], #attach",
+})
+let hover = bindMenuHoverTrigger(plus, {
+    getMenu: () => menuEl,
+    isOpen: () => menuEl != null,
+    onOpen: (source, focus) => {
+        if (menuEl == null) {
+            menuEl = render()
+            menuEl.addEventListener("keydown", (e) => handleMenuKey(e, menuEl!, { focusDisabled: true }))
+            session.attach(menuEl)
+            session.placeAbove(placeAboveAnchor(plus.getBoundingClientRect(), "start"))
+        }
+        if (focus !== "none") moveMenuFocus(menuEl, focus === "first" ? 1 : -1, { focusDisabled: true })
+    },
+    onClose: () => session.close("api"),
+})
+```
+
+- Hover opens after `openDelayMs` (`MENU_HOVER_OPEN_DELAY_MS`, 150). A pass over the button shorter than that opens nothing. Hover never moves focus.
+- A mouse click opens at once. A click on a hover-opened menu pins it. A click on a pinned menu closes it.
+- Enter, Space and ArrowDown open it with `"first"` focus, ArrowUp with `"last"`. Keyboard clicks (`detail === 0`) are ignored by the click handler.
+- Touch never opens on hover. A tap toggles.
+- Leaving closes after `closeGraceMs` (`MENU_HOVER_CLOSE_GRACE_MS`, 300) for a hover open and `pinnedGraceMs` (`MENU_HOVER_PINNED_GRACE_MS`, 600; `null` never) for a click open. The pointer counts as inside on the trigger, the menu (`slackPx`, 4), the gap between them, and the safe triangle from where it left the trigger to the menu's near edge (`inHoverCorridor`, pure). Keyboard and touch opens never close on pointer leave.
+- Call `notifyClosed()` when the menu closes by Esc, an outside click or a selection.
+
+`createMenuSession` options for hover menus: `focusOnOpen: false` (or a function) places the menu without focusing it. The invoker gets focus back on close only if focus had moved into the menu. `history: false` skips the history layer, so a hover does not push a history entry.
+
+## Disabled items
+
+`handleMenuKey(e, root, { focusDisabled: true })` and `moveMenuFocus(root, dir, { focusDisabled: true })` let the arrows, Home, End and typeahead land on `aria-disabled` and `.disabled` items (`MENU_ITEM_SELECTOR`), as in the WAI-ARIA menu pattern. Enter and Space on a disabled item are prevented and do nothing. A focused disabled item paints `--yorozu-menu-item-disabled-focus` (default: 35% of `--yorozu-menu-item-focus`). Hover on a disabled item stays transparent. `isMenuItemDisabled(item)` reads both markers.

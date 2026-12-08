@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest"
-import { MENU_FOCUSABLE_SELECTOR, activateMenuItem, handleMenuKey, moveMenuFocus } from "./keyboard"
+import {
+    MENU_FOCUSABLE_SELECTOR,
+    MENU_ITEM_SELECTOR,
+    activateMenuItem,
+    handleMenuKey,
+    isMenuItemDisabled,
+    moveMenuFocus,
+} from "./keyboard"
 
 describe("moveMenuFocus", () => {
     let root: HTMLElement
@@ -334,5 +341,38 @@ describe("activateMenuItem", () => {
         expect(all.getAttribute("aria-checked")).toBe("false")
         expect(muted.getAttribute("aria-checked")).toBe("true")
         menu.remove()
+    })
+})
+
+describe("focusDisabled", () => {
+    it("arrows land on aria-disabled items, Enter and Space on them do nothing", () => {
+        HTMLElement.prototype.scrollIntoView = vi.fn()
+        let root = document.createElement("div")
+        let photo = item("menuitem", "Photo or video")
+        let poll = item("menuitem", "Poll")
+        poll.setAttribute("aria-disabled", "true")
+        let link = item("menuitem", "Call link")
+        link.classList.add("disabled")
+        root.append(photo, poll, link)
+        document.body.append(root)
+        let onActivate = vi.fn()
+        photo.focus()
+        expect(handleMenuKey(key("ArrowDown"), root, { focusDisabled: true })).toBe(true)
+        expect(document.activeElement).toBe(poll)
+        let enter = key("Enter")
+        expect(handleMenuKey(enter, root, { focusDisabled: true, onActivate })).toBe(true)
+        expect(enter.defaultPrevented).toBe(true)
+        expect(handleMenuKey(key(" "), root, { focusDisabled: true, onActivate })).toBe(true)
+        expect(onActivate).not.toHaveBeenCalled()
+        handleMenuKey(key("End"), root, { focusDisabled: true })
+        expect(document.activeElement).toBe(link)
+        handleMenuKey(key("ArrowDown"), root)
+        expect(document.activeElement).toBe(photo)
+        moveMenuFocus(root, 1, { focusDisabled: true })
+        expect(document.activeElement).toBe(poll)
+        expect(isMenuItemDisabled(poll)).toBe(true)
+        expect(isMenuItemDisabled(photo)).toBe(false)
+        expect(MENU_ITEM_SELECTOR).toContain('[role="menuitem"]')
+        root.remove()
     })
 })

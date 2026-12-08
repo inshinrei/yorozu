@@ -36,6 +36,7 @@ let tokenNames = [
     "--yorozu-menu-destructive-focus-color",
     "--yorozu-menu-divider",
     "--yorozu-menu-disabled-opacity",
+    "--yorozu-menu-item-disabled-focus",
     "--yorozu-menu-divider-margin",
 ]
 
@@ -131,12 +132,19 @@ describe("default compact menu styles", () => {
         )
         let disabledIndex = rules.findIndex(
             (m) =>
-                m[1].includes('[role="menuitem"].disabled:focus-visible') &&
+                m[1].includes('[role="menuitem"].disabled:hover') &&
                 m[1].includes('[role="menuitem"][aria-disabled="true"]:hover') &&
                 m[2].includes("background: transparent;"),
+        )
+        let disabledFocusIndex = rules.findIndex(
+            (m) =>
+                m[1].includes('[role="menuitem"].disabled:focus-visible') &&
+                m[1].includes('[role="menuitem"][aria-disabled="true"]:focus-visible') &&
+                m[2].includes("background: var(--yorozu-menu-item-disabled-focus);"),
         )
         expect(hoverIndex).toBeGreaterThan(-1)
         expect(focusIndex).toBeGreaterThan(hoverIndex)
         expect(disabledIndex).toBeGreaterThan(focusIndex)
+        expect(disabledFocusIndex).toBeGreaterThan(focusIndex)
     })
 })

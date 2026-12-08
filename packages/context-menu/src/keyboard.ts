@@ -1,8 +1,11 @@
 export const MENU_FOCUSABLE_SELECTOR: string =
     '[role="menuitem"]:not(.disabled):not([aria-disabled="true"]), [role="menuitemcheckbox"]:not(.disabled):not([aria-disabled="true"]), [role="menuitemradio"]:not(.disabled):not([aria-disabled="true"])'
 
+export const MENU_ITEM_SELECTOR: string = '[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]'
+
 export type HandleMenuKeyOpts = {
     wrap?: boolean
+    focusDisabled?: boolean
     typeahead?: boolean
     onOpenSubmenu?: (item: HTMLElement) => void
     onCloseSubmenu?: () => void
@@ -28,8 +31,12 @@ function typeaheadQuery(root: HTMLElement, char: string, now: number): string {
     return buffer
 }
 
-function focusableItems(root: HTMLElement): HTMLElement[] {
-    return Array.from(root.querySelectorAll<HTMLElement>(MENU_FOCUSABLE_SELECTOR))
+function focusableItems(root: HTMLElement, focusDisabled?: boolean): HTMLElement[] {
+    return Array.from(root.querySelectorAll<HTMLElement>(focusDisabled ? MENU_ITEM_SELECTOR : MENU_FOCUSABLE_SELECTOR))
+}
+
+export function isMenuItemDisabled(item: HTMLElement): boolean {
+    return item.classList.contains("disabled") || item.getAttribute("aria-disabled") === "true"
 }
 
 function focusMenuItem(item: HTMLElement): void {
@@ -50,8 +57,8 @@ function stepIndex(items: HTMLElement[], direction: 1 | -1, wrap: boolean): numb
     return Math.min(Math.max(from + direction, 0), items.length - 1)
 }
 
-export function moveMenuFocus(root: HTMLElement, direction: 1 | -1): void {
-    let items = focusableItems(root)
+export function moveMenuFocus(root: HTMLElement, direction: 1 | -1, opts?: { focusDisabled?: boolean }): void {
+    let items = focusableItems(root, opts?.focusDisabled)
     if (items.length === 0) return
     focusMenuItem(items[stepIndex(items, direction, false)]!)
 }
@@ -93,7 +100,7 @@ export function activateMenuItem(
 }
 
 export function handleMenuKey(e: KeyboardEvent, root: HTMLElement, opts?: HandleMenuKeyOpts): boolean {
-    let items = focusableItems(root)
+    let items = focusableItems(root, opts?.focusDisabled)
     let wrap = opts?.wrap !== false
     let typeahead = opts?.typeahead !== false
     let k = e.key
@@ -121,6 +128,10 @@ export function handleMenuKey(e: KeyboardEvent, root: HTMLElement, opts?: Handle
 
     if (k === "Enter" || k === " ") {
         let current = items[activeIndex(items)]
+        if (current != null && isMenuItemDisabled(current)) {
+            e.preventDefault()
+            return true
+        }
         if (current?.hasAttribute("aria-haspopup")) {
             e.preventDefault()
             opts?.onOpenSubmenu?.(current)
