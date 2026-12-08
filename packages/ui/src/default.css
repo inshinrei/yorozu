@@ -617,8 +617,11 @@ button[data-yorozu-date-picker-title]:focus-visible [data-yorozu-date-picker-tit
 
 [data-yorozu-scroll-rail][data-show] {
     opacity: 1;
-    pointer-events: auto;
     transition-duration: var(--yorozu-scroll-fade-in), var(--yorozu-scroll-grow);
+}
+
+[data-yorozu-scroll-rail][data-show] [data-yorozu-scroll-thumb] {
+    pointer-events: auto;
 }
 
 [data-yorozu-scroll-rail][data-pass],

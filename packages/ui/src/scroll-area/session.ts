@@ -62,8 +62,7 @@ export function createScrollArea(config: ScrollAreaConfig): ScrollArea {
     let hideT = 0
     let hover = false
     let overRail = false
-    let applying = false
-    let dragging: { grab: number; y: number } | null = null
+    let dragging: { y: number } | null = null
     let ro: ResizeObserver | null = null
     let mo: MutationObserver | null = null
     let parentMo: MutationObserver | null = null
@@ -129,27 +128,15 @@ export function createScrollArea(config: ScrollAreaConfig): ScrollArea {
         for (let el of stack) {
             if (el === rail || rail.contains(el)) continue
             if (
-                el instanceof Element &&
                 el.closest(
-                    "[data-yorozu-menu], [data-yorozu-confirm], [data-yorozu-date-picker], [popover]:popover-open",
+                    "[data-yorozu-menu], [data-yorozu-confirm], [data-yorozu-date-picker], [popover]:popover-open, [role=menu], [role=dialog]",
                 )
             ) {
                 return true
             }
+            return el !== scroller && !scroller.contains(el)
         }
         return false
-    }
-
-    function applyDrag(): void {
-        if (!dragging || applying) return
-        let g = scrollGeom(metrics())
-        let travel = Math.max(1, g.len - g.thumbLen)
-        let thumbTop = dragging.y - dragging.grab - g.top
-        let next = Math.min(travel, Math.max(0, thumbTop)) * scrollDragK(g)
-        if (scroller.scrollTop === next) return
-        applying = true
-        scroller.scrollTop = next
-        applying = false
     }
 
     function update(): void {
@@ -159,7 +146,6 @@ export function createScrollArea(config: ScrollAreaConfig): ScrollArea {
             return
         }
         if (scroller.isConnected) seenConnected = true
-        if (dragging) applyDrag()
         let g = scrollGeom(metrics())
         let on = canPaint(g.overflow)
         setFlag(rail, "data-off", !on)
@@ -214,8 +200,7 @@ export function createScrollArea(config: ScrollAreaConfig): ScrollArea {
         if (e.button !== 0) return
         e.preventDefault()
         e.stopPropagation()
-        let g = scrollGeom(metrics())
-        dragging = { grab: e.clientY - (g.top + g.thumbOffset), y: e.clientY }
+        dragging = { y: e.clientY }
         thumb.setPointerCapture(e.pointerId)
         setFlag(rail, "data-dragging", true)
         setFlag(rail, "data-hot", true)
@@ -225,8 +210,10 @@ export function createScrollArea(config: ScrollAreaConfig): ScrollArea {
 
     function onThumbMove(e: PointerEvent): void {
         if (!dragging) return
+        let dy = e.clientY - dragging.y
         dragging.y = e.clientY
-        applyDrag()
+        if (dy === 0) return
+        scroller.scrollTop += dy * scrollDragK(scrollGeom(metrics()))
     }
 
     function onThumbStop(): void {
@@ -237,21 +224,9 @@ export function createScrollArea(config: ScrollAreaConfig): ScrollArea {
         show()
     }
 
-    function onRailDown(e: PointerEvent): void {
-        if (e.target !== rail) return
-        if (e.button !== 0) return
-        e.preventDefault()
-        let g = scrollGeom(metrics())
-        let dir = e.clientY < g.top + g.thumbOffset ? -1 : 1
-        scroller.scrollBy({
-            top: dir * scroller.clientHeight * 0.9,
-            behavior: reducedMotion() ? "auto" : "smooth",
-        })
-        show()
-    }
-
     function onRailWheel(e: WheelEvent): void {
         if (e.ctrlKey) return
+        if (occludedAt(e.clientX, e.clientY)) return
         e.preventDefault()
         let unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? scroller.clientHeight : 1
         scroller.scrollTop += e.deltaY * unit
@@ -276,18 +251,63 @@ export function createScrollArea(config: ScrollAreaConfig): ScrollArea {
         update()
     }
 
+    function inRail(e: MouseEvent): boolean {
+        let r = rail.getBoundingClientRect()
+        return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom
+    }
+
+    function pageToward(clientY: number): void {
+        let g = scrollGeom(metrics())
+        let dir = clientY < g.top + g.thumbOffset ? -1 : 1
+        scroller.scrollBy({
+            top: dir * scroller.clientHeight * 0.9,
+            behavior: reducedMotion() ? "auto" : "smooth",
+        })
+        show()
+    }
+
     function onPassMove(e: MouseEvent): void {
         if (!alive || dragging) return
-        if (!rail.hasAttribute("data-show")) {
+        if (!rail.hasAttribute("data-show") || rail.hasAttribute("data-off")) {
             setFlag(rail, "data-pass", false)
             return
         }
-        let r = rail.getBoundingClientRect()
-        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) {
+        if (!inRail(e)) {
             setFlag(rail, "data-pass", false)
+            if (overRail) {
+                overRail = false
+                setFlag(rail, "data-hot", false)
+                show()
+            }
             return
         }
-        setFlag(rail, "data-pass", occludedAt(e.clientX, e.clientY))
+        let pass = occludedAt(e.clientX, e.clientY)
+        setFlag(rail, "data-pass", pass)
+        if (pass) {
+            if (overRail) {
+                overRail = false
+                setFlag(rail, "data-hot", false)
+                show()
+            }
+            return
+        }
+        overRail = true
+        setFlag(rail, "data-hot", true)
+        show()
+    }
+
+    function onPassDown(e: PointerEvent): void {
+        if (!alive || dragging) return
+        onPassMove(e)
+        if (e.button !== 0) return
+        if (rail.hasAttribute("data-pass")) return
+        if (!rail.hasAttribute("data-show") || rail.hasAttribute("data-off")) return
+        if (!inRail(e)) return
+        if (e.target === thumb || (e.target instanceof Node && thumb.contains(e.target))) return
+        if (occludedAt(e.clientX, e.clientY)) return
+        e.preventDefault()
+        e.stopPropagation()
+        pageToward(e.clientY)
     }
 
     function destroy(): void {
@@ -301,12 +321,13 @@ export function createScrollArea(config: ScrollAreaConfig): ScrollArea {
         window.removeEventListener("resize", update)
         window.removeEventListener("scroll", onWinScroll, true)
         window.removeEventListener("pointermove", onPassMove, true)
+        window.removeEventListener("pointerover", onPassMove, true)
+        window.removeEventListener("pointerdown", onPassDown, true)
         scroller.removeEventListener("scroll", onScroll)
         scroller.removeEventListener("pointerenter", onEnter)
         scroller.removeEventListener("pointerleave", onLeave)
         rail.removeEventListener("pointerenter", onRailEnter)
         rail.removeEventListener("pointerleave", onRailLeave)
-        rail.removeEventListener("pointerdown", onRailDown)
         rail.removeEventListener("wheel", onRailWheel)
         thumb.removeEventListener("pointerdown", onThumbDown)
         thumb.removeEventListener("pointermove", onThumbMove)
@@ -323,7 +344,6 @@ export function createScrollArea(config: ScrollAreaConfig): ScrollArea {
     scroller.addEventListener("pointerleave", onLeave)
     rail.addEventListener("pointerenter", onRailEnter)
     rail.addEventListener("pointerleave", onRailLeave)
-    rail.addEventListener("pointerdown", onRailDown)
     rail.addEventListener("wheel", onRailWheel, { passive: false })
     thumb.addEventListener("pointerdown", onThumbDown)
     thumb.addEventListener("pointermove", onThumbMove)
@@ -332,6 +352,8 @@ export function createScrollArea(config: ScrollAreaConfig): ScrollArea {
     window.addEventListener("resize", update)
     window.addEventListener("scroll", onWinScroll, true)
     window.addEventListener("pointermove", onPassMove, true)
+    window.addEventListener("pointerover", onPassMove, true)
+    window.addEventListener("pointerdown", onPassDown, true)
 
     if (typeof ResizeObserver === "function") {
         ro = new ResizeObserver((): void => {

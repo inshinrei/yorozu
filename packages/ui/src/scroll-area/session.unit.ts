@@ -61,6 +61,11 @@ function mount(opts: { mode?: "native" | "overlay"; reducedMotion?: () => boolea
     return sa
 }
 
+function primeRail(): void {
+    sa.show()
+    sa.rail.getBoundingClientRect = (): DOMRect => box(12, 196, 2, 286)
+}
+
 beforeEach(() => {
     vi.useFakeTimers()
 })
@@ -119,28 +124,31 @@ describe("createScrollArea", () => {
 
     it("pages toward a track click", () => {
         mount()
+        primeRail()
         let calls: ScrollToOptions[] = []
         scroller.scrollBy = ((opts: ScrollToOptions): void => {
             calls.push(opts)
             scroller.scrollTop += opts.top ?? 0
         }) as HTMLElement["scrollBy"]
-        sa.rail.dispatchEvent(pointer("pointerdown", 80))
+        document.dispatchEvent(pointer("pointerdown", 80))
         expect(calls).toEqual([{ top: 180, behavior: "smooth" }])
         expect(scroller.scrollTop).toBe(180)
     })
 
     it("pages with auto behavior when reducedMotion is true", () => {
         mount({ reducedMotion: () => true })
+        primeRail()
         let calls: ScrollToOptions[] = []
         scroller.scrollBy = ((opts: ScrollToOptions): void => {
             calls.push(opts)
         }) as HTMLElement["scrollBy"]
-        sa.rail.dispatchEvent(pointer("pointerdown", 80))
+        document.dispatchEvent(pointer("pointerdown", 80))
         expect(calls[0]?.behavior).toBe("auto")
     })
 
     it("does not page when the thumb is the target", () => {
         mount()
+        primeRail()
         let calls: ScrollToOptions[] = []
         scroller.scrollBy = ((opts: ScrollToOptions): void => {
             calls.push(opts)
@@ -268,7 +276,8 @@ describe("createScrollArea", () => {
             scroller.scrollBy = ((opts: ScrollToOptions): void => {
                 calls.push(opts)
             }) as HTMLElement["scrollBy"]
-            sa.rail.dispatchEvent(pointer("pointerdown", 80))
+            primeRail()
+            document.dispatchEvent(pointer("pointerdown", 80))
             expect(calls[0]?.behavior).toBe("auto")
         } finally {
             window.matchMedia = original
@@ -285,7 +294,8 @@ describe("createScrollArea", () => {
             scroller.scrollBy = ((opts: ScrollToOptions): void => {
                 calls.push(opts)
             }) as HTMLElement["scrollBy"]
-            sa.rail.dispatchEvent(pointer("pointerdown", 80))
+            primeRail()
+            document.dispatchEvent(pointer("pointerdown", 80))
             expect(calls[0]?.behavior).toBe("smooth")
         } finally {
             window.matchMedia = original
@@ -321,14 +331,16 @@ describe("createScrollArea", () => {
         expect(scroller.hasAttribute("data-yorozu-scroll-mode")).toBe(false)
     })
 
-    it("keeps the thumb under the cursor when overflow grows mid-drag", () => {
+    it("keeps scrollTop still when overflow grows mid-drag", () => {
         mount()
         let thumb = sa.rail.querySelector("[data-yorozu-scroll-thumb]") as HTMLElement
         thumb.dispatchEvent(pointer("pointerdown", 20))
         thumb.dispatchEvent(pointer("pointermove", 40))
+        let top = scroller.scrollTop
+        expect(top).toBeGreaterThan(0)
         mockOverflow(scroller, 200, 4000)
         sa.update()
-        expect(Number.parseFloat(/translateY\((.+)px\)/.exec(thumb.style.transform)?.[1] ?? "NaN")).toBeCloseTo(20)
+        expect(scroller.scrollTop).toBe(top)
     })
 
     it("does not re-measure when a sibling scroller scrolls", () => {
@@ -350,24 +362,110 @@ describe("createScrollArea", () => {
         other.remove()
     })
 
-    it("sets data-pass when a menu sits under the shown rail at the pointer", () => {
-        mount()
+    function withHits(hits: Element[], run: () => void): void {
         sa.show()
         sa.rail.getBoundingClientRect = (): DOMRect => box(12, 196, 2, 286)
+        let orig = document.elementsFromPoint
+        document.elementsFromPoint = (): Element[] => hits
+        try {
+            run()
+        } finally {
+            document.elementsFromPoint = orig
+        }
+    }
+
+    it("sets data-pass when a menu sits under the shown rail at the pointer", () => {
+        mount()
         let menu = document.createElement("div")
         menu.setAttribute("data-yorozu-menu", "")
         document.body.append(menu)
-        let orig = document.elementsFromPoint
-        document.elementsFromPoint = (): Element[] => [sa.rail, menu]
         try {
-            document.dispatchEvent(new MouseEvent("pointermove", { clientX: 290, clientY: 50, bubbles: true }))
-            expect(sa.rail.hasAttribute("data-pass")).toBe(true)
-            document.elementsFromPoint = (): Element[] => [sa.rail, scroller]
-            document.dispatchEvent(new MouseEvent("pointermove", { clientX: 290, clientY: 50, bubbles: true }))
-            expect(sa.rail.hasAttribute("data-pass")).toBe(false)
+            withHits([sa.rail, menu], () => {
+                document.dispatchEvent(new MouseEvent("pointermove", { clientX: 290, clientY: 50, bubbles: true }))
+                expect(sa.rail.hasAttribute("data-pass")).toBe(true)
+            })
+            withHits([sa.rail, scroller], () => {
+                document.dispatchEvent(new MouseEvent("pointermove", { clientX: 290, clientY: 50, bubbles: true }))
+                expect(sa.rail.hasAttribute("data-pass")).toBe(false)
+            })
+        } finally {
+            menu.remove()
+        }
+    })
+
+    it("heats the rail on pointerover over the empty track", () => {
+        mount()
+        sa.show()
+        sa.rail.getBoundingClientRect = (): DOMRect => box(12, 196, 2, 286)
+        let orig = document.elementsFromPoint
+        document.elementsFromPoint = (): Element[] => [scroller]
+        try {
+            document.dispatchEvent(new MouseEvent("pointerover", { clientX: 290, clientY: 80, bubbles: true }))
+            expect(sa.rail.hasAttribute("data-hot")).toBe(true)
         } finally {
             document.elementsFromPoint = orig
+        }
+    })
+
+    it("sets data-pass on pointerover so a tap can yield before pointerdown", () => {
+        mount()
+        let menu = document.createElement("div")
+        menu.setAttribute("data-yorozu-menu", "")
+        document.body.append(menu)
+        try {
+            withHits([sa.rail, menu], () => {
+                document.dispatchEvent(new MouseEvent("pointerover", { clientX: 290, clientY: 50, bubbles: true }))
+                expect(sa.rail.hasAttribute("data-pass")).toBe(true)
+            })
+        } finally {
             menu.remove()
+        }
+    })
+
+    it("does not page when a tap hits a menu under the rail without a prior move", () => {
+        mount()
+        let menu = document.createElement("div")
+        menu.setAttribute("data-yorozu-menu", "")
+        document.body.append(menu)
+        let calls: ScrollToOptions[] = []
+        scroller.scrollBy = ((opts: ScrollToOptions): void => {
+            calls.push(opts)
+        }) as HTMLElement["scrollBy"]
+        try {
+            withHits([sa.rail, menu], () => {
+                document.dispatchEvent(pointer("pointerdown", 50))
+                expect(calls).toEqual([])
+            })
+        } finally {
+            menu.remove()
+        }
+    })
+
+    it("sets data-pass for role=menu, role=dialog, and a host overlay outside the scroller", () => {
+        mount()
+        let menu = document.createElement("div")
+        menu.setAttribute("role", "menu")
+        let dialog = document.createElement("div")
+        dialog.setAttribute("role", "dialog")
+        let overlay = document.createElement("div")
+        document.body.append(menu, dialog, overlay)
+        try {
+            withHits([sa.rail, menu], () => {
+                document.dispatchEvent(new MouseEvent("pointermove", { clientX: 290, clientY: 50, bubbles: true }))
+                expect(sa.rail.hasAttribute("data-pass")).toBe(true)
+            })
+            withHits([sa.rail, dialog], () => {
+                document.dispatchEvent(new MouseEvent("pointermove", { clientX: 290, clientY: 50, bubbles: true }))
+                expect(sa.rail.hasAttribute("data-pass")).toBe(true)
+            })
+            withHits([sa.rail, overlay], () => {
+                document.dispatchEvent(new MouseEvent("pointermove", { clientX: 290, clientY: 50, bubbles: true }))
+                expect(sa.rail.hasAttribute("data-pass")).toBe(true)
+            })
+        } finally {
+            menu.remove()
+            dialog.remove()
+            overlay.remove()
         }
     })
 })

@@ -126,8 +126,12 @@ describe("scroll area default.css", () => {
         )
     })
 
-    it("lets a shown rail catch the pointer and yields only while data-pass is set", () => {
-        expect(css).toMatch(/\[data-yorozu-scroll-rail\]\[data-show\]\s*\{[^}]*pointer-events:\s*auto/)
+    it("keeps a shown rail out of the hit test except the thumb, and yields the thumb while data-pass is set", () => {
+        expect(css).toMatch(/\[data-yorozu-scroll-rail\]\s*\{[^}]*pointer-events:\s*none/)
+        expect(css).not.toMatch(/\[data-yorozu-scroll-rail\]\[data-show\]\s*\{[^}]*pointer-events:\s*auto/)
+        expect(css).toMatch(
+            /\[data-yorozu-scroll-rail\]\[data-show\] \[data-yorozu-scroll-thumb\]\s*\{[^}]*pointer-events:\s*auto/,
+        )
         expect(css).toMatch(/\[data-yorozu-scroll-rail\]\[data-pass\][^{]*\{[^}]*pointer-events:\s*none/)
         expect(css).toMatch(
             /\[data-yorozu-scroll-rail\]\[data-pass\] \[data-yorozu-scroll-thumb\][^{]*\{[^}]*pointer-events:\s*none/,

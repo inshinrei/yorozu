@@ -47,7 +47,8 @@ test("hovering the rail grows the thumb", async ({ page }) => {
     let thumb = page.locator("[data-yorozu-scroll-thumb]")
     await expect(rail).toHaveCSS("opacity", "1")
     await expect(thumb).toHaveCSS("width", "4px")
-    await rail.hover()
+    let box = (await rail.boundingBox())!
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height - 8)
     await expect(thumb).toHaveCSS("width", "8px")
 })
 
@@ -113,6 +114,39 @@ test("removing the scroller removes the rail", async ({ page }) => {
         el.remove()
     })
     await expect(page.locator("[data-yorozu-scroll-rail]")).toHaveCount(0)
+})
+
+test.describe("touch", () => {
+    test.use({ hasTouch: true })
+
+    test("tap on a menu over the rail clicks the menu", async ({ page }) => {
+        await page.mouse.move(5, 5)
+        await page.locator("#scroller").evaluate((el) => {
+            el.scrollTop = 80
+        })
+        let rail = page.locator("[data-yorozu-scroll-rail]")
+        await expect(rail).toHaveCSS("opacity", "1")
+        let box = (await rail.boundingBox())!
+        let x = box.x + box.width / 2
+        let y = box.y + box.height - 8
+        await page.evaluate(
+            ({ x, y }) => {
+                let menu = document.createElement("div")
+                menu.id = "edge-menu"
+                menu.setAttribute("data-yorozu-menu", "")
+                menu.style.cssText = `position:fixed;left:${x - 6}px;top:${y - 6}px;width:12px;height:12px`
+                menu.addEventListener("pointerdown", () => {
+                    menu.dataset.hit = "1"
+                })
+                document.body.append(menu)
+            },
+            { x, y },
+        )
+        let t0 = await page.locator("#scroller").evaluate((el) => el.scrollTop)
+        await page.touchscreen.tap(x, y)
+        expect(await page.locator("#edge-menu").getAttribute("data-hit")).toBe("1")
+        expect(await page.locator("#scroller").evaluate((el) => el.scrollTop)).toBe(t0)
+    })
 })
 
 test("theme: 'dark' on the session paints the dark thumb under a light page", async ({ page }) => {
