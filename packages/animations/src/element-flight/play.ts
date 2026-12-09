@@ -36,6 +36,12 @@ function flightTransform(x: number, y: number, scale: number): string {
     return `translate(${x}px, ${y}px) scale(${scale})`
 }
 
+function clearCloneIds(node: Node): void {
+    if (!(node instanceof Element)) return
+    node.removeAttribute("id")
+    for (let el of node.querySelectorAll("[id]")) el.removeAttribute("id")
+}
+
 function playReduced(options: ElementFlightOptions): Playback {
     let { playback, resolve } = createPlayback()
     let anim = animateElement(options.to, [{ opacity: "0" }, { opacity: "1" }], {
@@ -75,7 +81,7 @@ function playHigh(options: ElementFlightOptions): Playback {
     if (typeof options.content === "string") ghost.textContent = options.content
     else {
         let clone = options.content.cloneNode(true)
-        if (clone instanceof Element) clone.removeAttribute("id")
+        clearCloneIds(clone)
         ghost.appendChild(clone)
     }
 

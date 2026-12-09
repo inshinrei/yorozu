@@ -278,6 +278,24 @@ describe("playElementFlight", () => {
         expect(host.children).toHaveLength(0)
     })
 
+    it("a low call cancels a flight already running on the target", async () => {
+        let cancel = vi.fn()
+        animate = createFakeAnimate(() => ({
+            finished: new Promise<void>(() => undefined),
+            cancel,
+        }))
+        target.style.opacity = "0.4"
+        let first = run()
+        expect(target.style.opacity).toBe("0")
+        expect(host.children).toHaveLength(1)
+        let second = run({ level: () => "low" })
+        expect(cancel).toHaveBeenCalledOnce()
+        expect(await first.done).toBe(false)
+        expect(await second.done).toBe(true)
+        expect(target.style.opacity).toBe("0.4")
+        expect(host.children).toHaveLength(0)
+    })
+
     it("clones a node and leaves the caller's node in place", async () => {
         let parent = createFakeEl()
         let node = createFakeEl("em")

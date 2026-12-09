@@ -18,7 +18,10 @@ describe("playElementFlight clone id", () => {
             }) as unknown as Animation
         let source = document.createElement("em")
         source.id = "flight-glyph"
-        source.textContent = "glyph"
+        let child = document.createElement("span")
+        child.id = "flight-child"
+        child.textContent = "glyph"
+        source.append(child)
         document.body.append(source)
         let host = document.createElement("div")
         document.body.append(host)
@@ -47,8 +50,12 @@ describe("playElementFlight clone id", () => {
             landPulse: false,
         })
         expect(source.id).toBe("flight-glyph")
+        expect(child.id).toBe("flight-child")
         expect(document.querySelectorAll("#flight-glyph")).toHaveLength(1)
-        expect(host.querySelector("[aria-hidden='true']")?.firstElementChild?.getAttribute("id")).toBeNull()
+        expect(document.querySelectorAll("#flight-child")).toHaveLength(1)
+        let clone = host.querySelector("[aria-hidden='true']")?.firstElementChild
+        expect(clone?.getAttribute("id")).toBeNull()
+        expect(clone?.querySelector("[id]")).toBeNull()
         playback.cancel()
     })
 })
