@@ -183,6 +183,16 @@ describe("bindMenuHoverTrigger", () => {
         expect(onOpen).toHaveBeenLastCalledWith("keyboard", "first")
     })
 
+    it("a synthetic click still opens after Enter without notifyClosed", () => {
+        trigger.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }))
+        expect(onOpen).toHaveBeenCalledWith("keyboard", "first")
+        open = false
+        menu = null
+        trigger.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 0 }))
+        expect(onOpen).toHaveBeenCalledTimes(2)
+        expect(onOpen).toHaveBeenLastCalledWith("keyboard", "first")
+    })
+
     it("pinnedGraceMs null keeps a clicked menu open on leave", () => {
         h.destroy()
         h = bindMenuHoverTrigger(trigger, {
@@ -219,6 +229,17 @@ describe("bindMenuHoverTrigger", () => {
         trigger.dispatchEvent(pe("pointerdown", 20, 520, "touch"))
         trigger.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }))
         expect(onClose).toHaveBeenCalledWith("toggle")
+    })
+
+    it("a synthetic click still opens as keyboard after a touch tap without notifyClosed", () => {
+        trigger.dispatchEvent(pe("pointerdown", 20, 520, "touch"))
+        trigger.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }))
+        expect(onOpen).toHaveBeenCalledWith("touch", "none")
+        open = false
+        menu = null
+        trigger.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 0 }))
+        expect(onOpen).toHaveBeenCalledTimes(2)
+        expect(onOpen).toHaveBeenLastCalledWith("keyboard", "first")
     })
 
     it("enabled false and notifyClosed reset timers", () => {
