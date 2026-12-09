@@ -160,17 +160,12 @@ export function mountChatTranscript(root: HTMLElement): () => void {
             if (!alive || busy.has(row) || !handles.has(row)) return
             busy.add(row)
             shift.snapshot()
-            if (canAnimateFull(getAnimationLevel())) {
-                let playback = playPresencePop(row, { direction: "out" })
-                void playback.done.then(() => {
-                    if (!alive || !row.isConnected) return
-                    unmountRow(row)
-                    shift.play()
-                })
-                return
-            }
-            unmountRow(row)
-            shift.play()
+            let playback = playPresencePop(row, { direction: "out", level: getAnimationLevel })
+            void playback.done.then(() => {
+                if (!alive || !row.isConnected) return
+                unmountRow(row)
+                shift.play()
+            })
         })
 
         tools.append(edit, react, del)
@@ -201,19 +196,15 @@ export function mountChatTranscript(root: HTMLElement): () => void {
         chip.className = "pg-chat-chip"
         chip.textContent = `Photo ${photo}`
         shelf.append(chip)
-        if (canAnimateFull(getAnimationLevel())) playPresencePop(chip)
+        playPresencePop(chip, { level: getAnimationLevel })
         chip.addEventListener("click", () => {
             if (!alive || busy.has(chip)) return
             busy.add(chip)
-            if (canAnimateFull(getAnimationLevel())) {
-                let playback = playPresencePop(chip, { direction: "out" })
-                void playback.done.then(() => {
-                    if (!alive) return
-                    dropChip(chip)
-                })
-                return
-            }
-            dropChip(chip)
+            let playback = playPresencePop(chip, { direction: "out", level: getAnimationLevel })
+            void playback.done.then(() => {
+                if (!alive) return
+                dropChip(chip)
+            })
         })
     })
 

@@ -77,6 +77,24 @@ let hover = bindMenuHoverTrigger(plus, {
 
 `createMenuSession` options for hover menus: `focusOnOpen: false` (or a function) places the menu without focusing it. The invoker gets focus back on close only if focus had moved into the menu. `history: false` skips the history layer, so a hover does not push a history entry.
 
+## Anchored panel
+
+`placeAnchored(anchor, panel, options?)` returns `top`, `left`, `side`, `originX`, and `origin` for a panel next to an anchor. It does not write styles. Pass `getBoundingClientRect()` for the anchor and the panel's width and height.
+
+Side defaults to `"below"`. Align defaults to `"center"`. `"start"` is the anchor's left edge and `"end"` is its right edge, the same physical edges `placeAboveAnchor` uses. Gap defaults to `COMPOSER_MENU_GAP_PX` (8). Margin defaults to `ANCHORED_MARGIN_PX` (8). Omit `viewport` and the function reads `window.innerWidth` and `window.innerHeight`. It flips only when the side you asked for does not fit and the other side does. When neither side fits, it keeps the requested side and leaves `top` unclamped. `originX` tracks the anchor center. A panel at least 16px wide keeps that point 8px inside the panel. A narrower panel uses no inset. Below, `origin` is the top edge. Above, it is the bottom edge.
+
+```ts
+import { placeAnchored } from "@yorozu/context-menu"
+
+let placed = placeAnchored(trigger.getBoundingClientRect(), {
+    width: panel.offsetWidth,
+    height: panel.offsetHeight,
+})
+panel.style.top = `${placed.top}px`
+panel.style.left = `${placed.left}px`
+panel.style.transformOrigin = placed.origin
+```
+
 ## Disabled items
 
 `handleMenuKey(e, root, { focusDisabled: true })` and `moveMenuFocus(root, dir, { focusDisabled: true })` let the arrows, Home, End and typeahead land on `aria-disabled` and `.disabled` items (`MENU_ITEM_SELECTOR`), as in the WAI-ARIA menu pattern. Enter and Space on a disabled item are prevented and do nothing. A focused disabled item paints `--yorozu-menu-item-disabled-focus` (default: 35% of `--yorozu-menu-item-focus`) and `--yorozu-menu-item-disabled-focus-color` (default: `--yorozu-menu-color`) at `opacity: 1`. Hover on a disabled item stays transparent. `isMenuItemDisabled(item)` reads both markers.
