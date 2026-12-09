@@ -14,7 +14,7 @@ import {
 
 /** A press on one of these inside the scroller belongs to the element, not to the rail strip over it. */
 export const SCROLL_AREA_INTERACTIVE_SELECTOR: string =
-    "button, a[href], input, select, textarea, label, summary, [role=button], [role=link], [role=option], [role=menuitem], [role=tab], [tabindex]:not([tabindex='-1']), [contenteditable='true']"
+    "button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), label, summary, [role=button], [role=link], [role=option], [role=menuitem], [role=tab], [tabindex]:not([tabindex='-1']), [contenteditable='true']"
 
 export type ScrollAreaConfig = {
     scroller: HTMLElement
@@ -308,7 +308,8 @@ export function createScrollArea(config: ScrollAreaConfig): ScrollArea {
             if (el === rail || rail.contains(el)) continue
             if (!scroller.contains(el)) return false
             let hit = el.closest(SCROLL_AREA_INTERACTIVE_SELECTOR)
-            return hit !== null && scroller.contains(hit)
+            if (hit === null || hit === scroller || !scroller.contains(hit)) return false
+            return hit.getBoundingClientRect().height < scroller.clientHeight
         }
         return false
     }

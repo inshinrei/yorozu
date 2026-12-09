@@ -43,6 +43,26 @@ describe("attachMediaViewer", () => {
         teardownAttach({ viewer, root, stop, animate, onIndexChange })
     })
 
+    it("sets data-reduced only when reducedMotion is true", () => {
+        let on = createMediaViewer({ prefersReducedMotion: () => true })
+        let off = createMediaViewer({ prefersReducedMotion: () => false })
+        let hostOn = document.createElement("div")
+        let hostOff = document.createElement("div")
+        document.body.append(hostOn, hostOff)
+        let stopOn = attachMediaViewer(on, hostOn)
+        let stopOff = attachMediaViewer(off, hostOff)
+        on.open({ items: [img("a")], index: 0 })
+        off.open({ items: [img("b")], index: 0 })
+        expect(hostOn.querySelector("[data-yorozu-media-viewer]")?.hasAttribute("data-reduced")).toBe(true)
+        expect(hostOff.querySelector("[data-yorozu-media-viewer]")?.hasAttribute("data-reduced")).toBe(false)
+        stopOn()
+        stopOff()
+        on.destroy()
+        off.destroy()
+        hostOn.remove()
+        hostOff.remove()
+    })
+
     it("does not wrap viewer.open", () => {
         let session = createMediaViewer()
         let open = session.open

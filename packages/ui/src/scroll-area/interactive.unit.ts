@@ -46,6 +46,42 @@ afterEach(() => {
 })
 
 describe("rail strip over controls inside the scroller", () => {
+    it("a focusable scroller itself does not make the whole rail pass", () => {
+        mount()
+        scroller.setAttribute("tabindex", "0")
+        withHits([sa.rail, scroller], () => {
+            let e = down()
+            document.dispatchEvent(e)
+            expect(e.defaultPrevented).toBe(true)
+        })
+    })
+
+    it("a focusable content wrapper as tall as the scroller does not make the rail pass", () => {
+        mount()
+        let wrap = document.createElement("div")
+        wrap.setAttribute("tabindex", "0")
+        wrap.getBoundingClientRect = (): DOMRect => box(300, 1000)
+        scroller.append(wrap)
+        withHits([sa.rail, wrap, scroller], () => {
+            let e = down()
+            document.dispatchEvent(e)
+            expect(e.defaultPrevented).toBe(true)
+        })
+    })
+
+    it("a disabled button under the rail still pages", () => {
+        mount()
+        let btn = document.createElement("button")
+        btn.disabled = true
+        scroller.append(btn)
+        withHits([sa.rail, btn, scroller], () => {
+            let e = down()
+            document.dispatchEvent(e)
+            expect(scroller.scrollTop).toBeGreaterThan(0)
+            expect(e.defaultPrevented).toBe(true)
+        })
+    })
+
     it("a press on a button under the shown rail does not page and is not swallowed", () => {
         mount()
         let btn = document.createElement("button")

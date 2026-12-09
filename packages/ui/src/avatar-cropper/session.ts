@@ -343,7 +343,12 @@ export function createAvatarCropper(config: AvatarCropperConfig): AvatarCropper 
             window.clearTimeout(wheelTimer)
             releaseDrag()
             sliderActive = false
-            commit(legalizeCrop(frame, next), "api")
+            let safe: CropState = {
+                scale: Number.isFinite(next.scale) ? next.scale : state.scale,
+                x: Number.isFinite(next.x) ? next.x : state.x,
+                y: Number.isFinite(next.y) ? next.y : state.y,
+            }
+            commit(legalizeCrop(frame, safe), "api")
             return { ...state }
         },
         rect(): CropRect {

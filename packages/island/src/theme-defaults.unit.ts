@@ -29,7 +29,18 @@ describe("island, toast, and confirm theme defaults", () => {
         expect(css).toContain("--yorozu-island-backdrop: rgba(0, 0, 0, 0.4)")
         expect(css).toContain("--yorozu-island-backdrop: rgba(0, 0, 0, 0.6)")
     })
-    it("toast action has no underline", () => {
-        expect(read("toast")).toContain("--yorozu-toast-action-decoration: none")
+    it("island sets its own text colour per theme so content follows the glass", () => {
+        let css = read("island")
+        expect(css).toContain("--yorozu-island-color: #0d0d0d")
+        expect(css).toContain("--yorozu-island-color: #f2f2f2")
+    })
+    it("confirm danger button is AA text in both themes", () => {
+        let css = read("confirm-tooltip")
+        expect(css).toContain("--yorozu-confirm-danger-bg: #bf2433")
+        expect(css).toContain("--yorozu-confirm-danger-bg: #ff6b6f")
+        expect(css).toContain("--yorozu-confirm-danger-color: #0d0d0d")
+    })
+    it("toast action keeps its underline", () => {
+        expect(read("toast")).toContain("--yorozu-toast-action-decoration: underline")
     })
 })

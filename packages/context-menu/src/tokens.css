@@ -22,6 +22,7 @@
     --yorozu-menu-item-active-scale: 0.98;
     --yorozu-menu-icon-size: 1.25rem;
     --yorozu-menu-icon-color: #555555;
+    --yorozu-menu-icon-focus-color: #bbbbbb;
     --yorozu-menu-destructive: #bf2433;
     --yorozu-menu-destructive-hover: var(--yorozu-menu-item-hover);
     --yorozu-menu-destructive-focus: var(--yorozu-menu-destructive);
@@ -42,6 +43,7 @@
         --yorozu-menu-item-focus: #f2f2f2;
         --yorozu-menu-item-focus-color: #0d0d0d;
         --yorozu-menu-icon-color: #a6a6a6;
+        --yorozu-menu-icon-focus-color: #444444;
         --yorozu-menu-destructive: #ff6b6f;
         --yorozu-menu-destructive-focus-color: #0d0d0d;
     }
@@ -56,6 +58,7 @@
     --yorozu-menu-item-focus: #f2f2f2;
     --yorozu-menu-item-focus-color: #0d0d0d;
     --yorozu-menu-icon-color: #a6a6a6;
+    --yorozu-menu-icon-focus-color: #444444;
     --yorozu-menu-destructive: #ff6b6f;
     --yorozu-menu-destructive-focus-color: #0d0d0d;
 }
@@ -69,6 +72,7 @@
     --yorozu-menu-item-focus: #111111;
     --yorozu-menu-item-focus-color: #ffffff;
     --yorozu-menu-icon-color: #555555;
+    --yorozu-menu-icon-focus-color: #bbbbbb;
     --yorozu-menu-destructive: #bf2433;
     --yorozu-menu-destructive-focus-color: #ffffff;
 }

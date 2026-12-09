@@ -64,6 +64,13 @@ describe("setState restores a saved crop", () => {
         expect(Math.abs(out.y)).toBeLessThanOrEqual(b.y + 1e-9)
     })
 
+    it("ignores non-finite fields and keeps the current value for them", () => {
+        let before = { ...cropper.state }
+        let out = cropper.setState({ scale: Number.NaN, x: Number.POSITIVE_INFINITY, y: Number.NaN })
+        expect(out).toEqual(before)
+        expect(Number.isFinite(out.scale) && Number.isFinite(out.x) && Number.isFinite(out.y)).toBe(true)
+    })
+
     it("rect() follows the restored state", () => {
         let before = cropper.rect()
         cropper.setState({ scale: minCropScale(frame) * 2, x: 0, y: 0 })

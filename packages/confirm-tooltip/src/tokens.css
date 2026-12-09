@@ -22,7 +22,7 @@
     --yorozu-confirm-desc-line: 1.2rem;
     --yorozu-confirm-desc-margin: 0.35rem 0 0;
     --yorozu-confirm-actions-margin: 0.75rem 0 0;
-    --yorozu-confirm-danger-bg: #ff3b30;
+    --yorozu-confirm-danger-bg: #bf2433;
     --yorozu-confirm-danger-color: #ffffff;
     --yorozu-confirm-danger-focus-bg: color-mix(in srgb, var(--yorozu-confirm-danger-bg) 80%, black);
     --yorozu-confirm-danger-focus-color: var(--yorozu-confirm-danger-color);
@@ -41,7 +41,9 @@
         --yorozu-confirm-bg: rgba(30, 30, 30, 0.72);
         --yorozu-confirm-shadow: 0 4px 16px rgba(0, 0, 0, 0.4), 0 8px 30px rgba(0, 0, 0, 0.35);
         --yorozu-confirm-desc-color: rgba(235, 235, 245, 0.7);
-        --yorozu-confirm-danger-bg: #ff453a;
+        --yorozu-confirm-danger-bg: #ff6b6f;
+        --yorozu-confirm-danger-color: #0d0d0d;
+        --yorozu-confirm-danger-focus-bg: color-mix(in srgb, var(--yorozu-confirm-danger-bg) 78%, white);
     }
 }
 
@@ -53,7 +55,9 @@
     --yorozu-confirm-bg: rgba(30, 30, 30, 0.72);
     --yorozu-confirm-shadow: 0 4px 16px rgba(0, 0, 0, 0.4), 0 8px 30px rgba(0, 0, 0, 0.35);
     --yorozu-confirm-desc-color: rgba(235, 235, 245, 0.7);
-    --yorozu-confirm-danger-bg: #ff453a;
+    --yorozu-confirm-danger-bg: #ff6b6f;
+    --yorozu-confirm-danger-color: #0d0d0d;
+    --yorozu-confirm-danger-focus-bg: color-mix(in srgb, var(--yorozu-confirm-danger-bg) 78%, white);
 }
 
 :where([data-theme="light"]) [data-yorozu-confirm-root],
@@ -64,5 +68,7 @@
     --yorozu-confirm-bg: rgba(255, 255, 255, 0.72);
     --yorozu-confirm-shadow: 0 4px 16px rgba(0, 0, 0, 0.2), 0 8px 30px rgba(0, 0, 0, 0.2);
     --yorozu-confirm-desc-color: rgba(60, 60, 67, 0.8);
-    --yorozu-confirm-danger-bg: #ff3b30;
+    --yorozu-confirm-danger-bg: #bf2433;
+    --yorozu-confirm-danger-color: #ffffff;
+    --yorozu-confirm-danger-focus-bg: color-mix(in srgb, var(--yorozu-confirm-danger-bg) 80%, black);
 }

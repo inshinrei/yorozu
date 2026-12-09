@@ -36,4 +36,7 @@ describe("media viewer theme defaults", () => {
                 .find((b) => b.includes("[data-yorozu-media-header]")) ?? ""
         expect(reduce).toContain("transition: none")
     })
+    it("data-reduced drops chrome transitions when the host reduced callback is on", () => {
+        expect(css).toContain("[data-yorozu-media-viewer][data-reduced] {\n    transition: none;\n}")
+    })
 })
