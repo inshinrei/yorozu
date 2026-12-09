@@ -348,7 +348,7 @@ type ViewportBox = {
 - `handleMenuKey` / `moveMenuFocus`: `focusDisabled` defaults to `false` (disabled items are skipped).
 - `bindLongPress`: `ms` defaults to `MENU_LONG_PRESS_MS`. Pointer types default to mouse, pen, and touch.
 - `placeAboveAnchor` gap defaults to `COMPOSER_MENU_GAP_PX`. `placeFixedMenu` margin defaults to `MENU_VIEW_MARGIN_PX`.
-- `placeAnchored` side defaults to `"below"`, align to `"center"`, gap to `COMPOSER_MENU_GAP_PX` (8), and margin to `ANCHORED_MARGIN_PX` (8). Omitted `viewport` reads `window.innerWidth` and `window.innerHeight`.
+- `placeAnchored` side defaults to `"below"`, align to `"center"`, gap to `COMPOSER_MENU_GAP_PX` (8), and margin to `ANCHORED_MARGIN_PX` (8). Omitted `viewport` reads `window.innerWidth` and `window.innerHeight`. `"start"` is `anchor.left` and `"end"` is `anchor.right` minus the panel width. Both are physical edges, as in `placeAboveAnchor`.
 
 ## Reduced motion
 

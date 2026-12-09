@@ -315,7 +315,7 @@ Own send composes `playSendFlight` with `createListShift`; incoming is list shif
 
 ## Element flight
 
-`playElementFlight` moves a glyph, or a clone of a node, from a rect onto an element. `host` is required. `"high"` arcs over 420ms. `"med"` fades the target opacity over 150ms. `"low"` settles and writes nothing. `done` resolves when the flight ends, before the land pulse ends.
+`playElementFlight` moves a glyph, or a clone of a node, from a rect onto an element. `host` is required. `"high"` arcs over 420ms. `"med"` fades the target opacity over 150ms. `"low"` settles and writes nothing. `done` resolves when the flight ends, before the land pulse ends. The target rectangle is read once, when the flight starts. The ghost is `position: fixed` on `host`. A transformed host offsets the landing, as it does for `playSendFlight`.
 
 ```ts
 import { playElementFlight } from "@yorozu/animations"

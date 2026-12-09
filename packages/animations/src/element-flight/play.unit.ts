@@ -122,6 +122,7 @@ describe("playElementFlight", () => {
         vi.stubGlobal("document", {
             createElement: (tag: string) => createFakeEl(tag),
         })
+        vi.stubGlobal("Element", class Element {})
         vi.stubGlobal("getComputedStyle", () => ({ fontSize: "124px" }))
     })
 
@@ -160,6 +161,10 @@ describe("playElementFlight", () => {
         expect(ghost.style.getPropertyValue("pointer-events")).toBe("none")
         expect(ghost.style.getPropertyValue("line-height")).toBe("1")
         expect(ghost.style.getPropertyValue("z-index")).toBe("2147483647")
+        expect(ghost.style.getPropertyValue("display")).toBe("flex")
+        expect(ghost.style.getPropertyValue("align-items")).toBe("center")
+        expect(ghost.style.getPropertyValue("justify-content")).toBe("center")
+        expect(ghost.style.getPropertyValue("text-align")).toBe("center")
         let scale = endScale(124)
         let frames = animate.mock.calls[0]![0]
         expect(frames).toEqual([
@@ -261,6 +266,16 @@ describe("playElementFlight", () => {
         target.style.opacity = "0.9"
         playback.cancel()
         expect(target.style.opacity).toBe("0.9")
+    })
+
+    it("cancels the previous flight so the target does not stay hidden", async () => {
+        target.style.opacity = "0.4"
+        let first = run()
+        let second = run()
+        expect(await first.done).toBe(false)
+        expect(await second.done).toBe(true)
+        expect(target.style.opacity).toBe("0.4")
+        expect(host.children).toHaveLength(0)
     })
 
     it("clones a node and leaves the caller's node in place", async () => {

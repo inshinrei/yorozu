@@ -27,6 +27,7 @@ describe("mapChangedFilesToE2eProjects", () => {
         expect(mapChangedFilesToE2eProjects(["packages/animations/src/overscroll-bounce/session.ts"])).toEqual([
             "confirm-tooltip",
             "context-menu",
+            "element-flight",
             "island",
             "media-viewer",
             "ui",

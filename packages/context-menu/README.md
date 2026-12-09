@@ -81,7 +81,7 @@ let hover = bindMenuHoverTrigger(plus, {
 
 `placeAnchored(anchor, panel, options?)` returns `top`, `left`, `side`, `originX`, and `origin` for a panel next to an anchor. It does not write styles. Pass `getBoundingClientRect()` for the anchor and the panel's width and height.
 
-Side defaults to `"below"`. Align defaults to `"center"`. Gap defaults to `COMPOSER_MENU_GAP_PX` (8). Margin defaults to `ANCHORED_MARGIN_PX` (8). Omit `viewport` and the function reads `window.innerWidth` and `window.innerHeight`. It flips only when the side you asked for does not fit and the other side does. When neither side fits, it keeps the requested side and leaves `top` unclamped. `originX` tracks the anchor center. A panel at least 16px wide keeps that point 8px inside the panel. A narrower panel uses no inset. Below, `origin` is the top edge. Above, it is the bottom edge.
+Side defaults to `"below"`. Align defaults to `"center"`. `"start"` is the anchor's left edge and `"end"` is its right edge, the same physical edges `placeAboveAnchor` uses. Gap defaults to `COMPOSER_MENU_GAP_PX` (8). Margin defaults to `ANCHORED_MARGIN_PX` (8). Omit `viewport` and the function reads `window.innerWidth` and `window.innerHeight`. It flips only when the side you asked for does not fit and the other side does. When neither side fits, it keeps the requested side and leaves `top` unclamped. `originX` tracks the anchor center. A panel at least 16px wide keeps that point 8px inside the panel. A narrower panel uses no inset. Below, `origin` is the top edge. Above, it is the bottom edge.
 
 ```ts
 import { placeAnchored } from "@yorozu/context-menu"

@@ -5,6 +5,8 @@ import { applyStyles } from "../core/styles"
 import type { Playback } from "../core/types"
 import type { Rect } from "../rect/types"
 
+let flights = new WeakMap<HTMLElement, Playback>()
+
 export const ELEMENT_FLIGHT_MS: number = 420
 export const ELEMENT_FLIGHT_REDUCED_MS: number = 150
 export const ELEMENT_FLIGHT_ARC_PX: number = 40
@@ -71,12 +73,20 @@ function playHigh(options: ElementFlightOptions): Playback {
     let ghost = document.createElement("span")
     ghost.setAttribute("aria-hidden", "true")
     if (typeof options.content === "string") ghost.textContent = options.content
-    else ghost.appendChild(options.content.cloneNode(true))
+    else {
+        let clone = options.content.cloneNode(true)
+        if (clone instanceof Element) clone.removeAttribute("id")
+        ghost.appendChild(clone)
+    }
 
     let sourceX = options.from.left + options.from.width / 2
     let sourceY = options.from.top + options.from.height / 2
     applyStyles(ghost, {
         position: "fixed",
+        display: "flex",
+        "align-items": "center",
+        "justify-content": "center",
+        "text-align": "center",
         "pointer-events": "none",
         "line-height": "1",
         "z-index": "2147483647",
@@ -162,8 +172,12 @@ function playHigh(options: ElementFlightOptions): Playback {
 }
 
 export function playElementFlight(options: ElementFlightOptions): Playback {
+    flights.get(options.to)?.cancel()
     let level = (options.level ?? defaultLevel)()
-    if (level === "low") return settle()
-    if (level === "med") return playReduced(options)
-    return playHigh(options)
+    let playback: Playback
+    if (level === "low") playback = settle()
+    else if (level === "med") playback = playReduced(options)
+    else playback = playHigh(options)
+    flights.set(options.to, playback)
+    return playback
 }
