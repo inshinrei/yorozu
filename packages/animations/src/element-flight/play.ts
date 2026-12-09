@@ -37,9 +37,16 @@ function flightTransform(x: number, y: number, scale: number): string {
 }
 
 function clearCloneIds(node: Node): void {
-    if (!(node instanceof Element)) return
-    node.removeAttribute("id")
-    for (let el of node.querySelectorAll("[id]")) el.removeAttribute("id")
+    if (node instanceof Element) node.removeAttribute("id")
+    let scope = parentScope(node)
+    if (!scope) return
+    for (let el of scope.querySelectorAll("[id]")) el.removeAttribute("id")
+}
+
+function parentScope(node: Node): ParentNode | null {
+    if (node instanceof Element) return node
+    if (typeof DocumentFragment !== "undefined" && node instanceof DocumentFragment) return node
+    return null
 }
 
 function playReduced(options: ElementFlightOptions): Playback {
