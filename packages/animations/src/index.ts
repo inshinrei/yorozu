@@ -183,12 +183,23 @@ export {
     DIGIT_FLIP_EASING,
     PRESENCE_POP_EASING,
     PRESENCE_POP_MS,
+    PRESENCE_POP_REDUCED_MS,
     playDigitFlip,
     playPresencePop,
 } from "./digit-flip/play"
 
 export type { SendFlightOptions } from "./send-flight/flight"
 export { SEND_FLIGHT_EASING, SEND_FLIGHT_MS, playSendFlight } from "./send-flight/flight"
+
+export type { ElementFlightOptions } from "./element-flight/play"
+export {
+    ELEMENT_FLIGHT_ARC_PX,
+    ELEMENT_FLIGHT_EASING,
+    ELEMENT_FLIGHT_LAND_MS,
+    ELEMENT_FLIGHT_MS,
+    ELEMENT_FLIGHT_REDUCED_MS,
+    playElementFlight,
+} from "./element-flight/play"
 
 export type { SwipeReveal, SwipeRevealOptions } from "./swipe-reveal/swipe"
 export {

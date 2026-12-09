@@ -1,4 +1,4 @@
-import { canAnimate, playPresencePop, shouldPresencePop } from "@yorozu/animations"
+import { playPresencePop, shouldPresencePop } from "@yorozu/animations"
 import { getAnimationLevel } from "../level"
 
 export function mountPresencePop(root: HTMLElement): () => void {
@@ -22,7 +22,7 @@ export function mountPresencePop(root: HTMLElement): () => void {
 
     let hint = document.createElement("p")
     hint.className = "pg-hint"
-    hint.textContent = "Badge scales in only on 0 → N, never on remount or later increments."
+    hint.textContent = "Badge scales at high, fades at med, and snaps at low, only on 0 → N."
 
     let wrap = document.createElement("div")
     wrap.className = "pg-presence-wrap"
@@ -50,7 +50,7 @@ export function mountPresencePop(root: HTMLElement): () => void {
         }
         badge.hidden = false
         badge.textContent = String(next)
-        if (shouldPresencePop(prev, next) && canAnimate(getAnimationLevel())) playPresencePop(badge)
+        if (shouldPresencePop(prev, next)) playPresencePop(badge, { level: getAnimationLevel })
     }
 
     add.addEventListener("click", () => paint(count + 1))

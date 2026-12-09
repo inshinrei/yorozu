@@ -326,6 +326,29 @@ function easeOutCubic(t: number): number
 
 function elasticOverscrollAt(x0: number, v0: number, elapsedSec: number): number
 
+const ELEMENT_FLIGHT_ARC_PX: number = 40
+
+const ELEMENT_FLIGHT_EASING: string = MOTION_SPRING_EASE
+
+const ELEMENT_FLIGHT_LAND_MS: number = 160
+
+const ELEMENT_FLIGHT_MS: number = 420
+
+const ELEMENT_FLIGHT_REDUCED_MS: number = 150
+
+type ElementFlightOptions = {
+    host: HTMLElement
+    from: Rect
+    to: HTMLElement
+    content: string | Node
+    arcPx?: number
+    durationMs?: number
+    easing?: string
+    hideTarget?: boolean
+    landPulse?: boolean
+    level?: () => AnimationLevel
+}
+
 type Fade = {
     setVisible: (visible: boolean) => Playback
     destroy: () => void
@@ -618,6 +641,8 @@ type Playback = {
 
 function playDigitFlip(el: HTMLElement, options?: { durationMs?: number; easing?: string }): Playback
 
+function playElementFlight(options: ElementFlightOptions): Playback
+
 function playPresencePop(el: HTMLElement, options?: PresencePopOptions): Playback
 
 function playRipple(host: HTMLElement, options: RippleOptions): Playback
@@ -677,10 +702,13 @@ const PRESENCE_POP_EASING: string = MOTION_EASE
 
 const PRESENCE_POP_MS: number = MOTION_UI_MS
 
+const PRESENCE_POP_REDUCED_MS: number = 150
+
 type PresencePopOptions = {
     durationMs?: number
     easing?: string
     direction?: "in" | "out"
+    level?: () => AnimationLevel
 }
 
 function projectDragOffset(axis: DragAxis, offsetX: number, offsetY: number): { x: number; y: number }
@@ -1117,6 +1145,8 @@ function zoomTransform(state: ZoomState): string
 - `tween` requires `from`, `to`, `durationMs`, and `onUpdate`. `easing` defaults to `easeOutCubic`. `durationMs <= 0` writes `to` and resolves.
 - `createCancelGroup()` starts empty. `animateFrom` / `createPropertyTrack` take the element you pass; they do not read reduced motion.
 - Spring presets: `SPRING_SMOOTH` bounce 0, `SPRING_SNAPPY` bounce 0.15, `SPRING_BOUNCY` bounce 0.3, each `duration` 0.5. `springEasing` `samples` defaults to 40. Omitted `durationMs` is the simulated settle time. If `linear()` easing is unsupported, `easing` falls back to `options.fallback` or `MOTION_EASE`.
+- `playElementFlight` requires `host`, `from`, `to`, and `content`. `arcPx` defaults to `ELEMENT_FLIGHT_ARC_PX` (40). `durationMs` defaults to `ELEMENT_FLIGHT_MS` (420). `easing` defaults to `ELEMENT_FLIGHT_EASING` (`MOTION_SPRING_EASE`). A passed `0` is kept. `hideTarget` and `landPulse` default to true. `level` defaults to `defaultLevel` and is read once. `"high"` flies a glyph and resolves `done` when that flight ends, before the land pulse. `"med"` fades `to` from opacity 0 to 1 over `ELEMENT_FLIGHT_REDUCED_MS` (150), linear, with no ghost and no pulse. `"low"` resolves `true` and writes nothing. The return is always a `Playback`.
+- `playPresencePop` reads `level` once. Omitted `level` calls `defaultLevel()`. `"high"` scales and fades over `durationMs` (default `PRESENCE_POP_MS`, 200) with `easing` (default `PRESENCE_POP_EASING`). `"med"` fades opacity only over `durationMs` (default `PRESENCE_POP_REDUCED_MS`, 150), linear, and ignores `easing`. `"low"` uses the high frames at duration 0 and ignores `durationMs` and `easing`. `playDigitFlip` does not read `level`.
 
 Exports other than the ones named in this section and in Reduced motion do not read `prefers-reduced-motion`.
 
@@ -1138,6 +1168,8 @@ With no source, `prefers-reduced-motion: reduce` changes `defaultLevel()` from `
 | `createListShift` | rebase, no FLIP | rebase, no FLIP |
 | `createOffsetDrag` | settle duration 0 | settle duration 0 |
 | `createOverscrollBounce` | settle duration 0 | settle duration 0 |
+| `playElementFlight` | opacity fade 150ms linear, no ghost, no arc, no pulse | settles, no writes |
+| `playPresencePop` | opacity only, 150ms linear | high frames at duration 0 |
 
 `createListReorder`, `createLayoutGrow`, `createListShift`, `createOffsetDrag`, and `createOverscrollBounce` follow `defaultLevel` when their motion option is omitted. A passed `isReduced`, `isEnabled`, `prefersReducedMotion`, or `getDurationMs` replaces that default. A source `"low"` reaches them through `defaultLevel` and counts as not `"high"`, the same as `"med"`. With no source, `defaultLevel` is `"med"` or `"high"`. `createCrossfade` reads `level` on each `show`. Omitting `level` uses `defaultLevel`. `"med"` and `"low"` do not do the same thing there: `"med"` still crossfades opacity, `"low"` snaps. Both ignore `widthDelayMs`.
 
@@ -1148,6 +1180,7 @@ With no source, `prefers-reduced-motion: reduce` changes `defaultLevel()` from `
 - Do cancel a `Playback` you are replacing. `done` resolves `false` when cancelled, `true` when it finishes.
 - Don't treat `"med"` as "no motion". Opacity and crossfades still run. `createCrossfade` at `"med"` crossfades opacity and snaps width. `"low"` is the instant swap.
 - Don't assume every primitive reads `prefersReducedMotion()`. Most timing helpers (`playRipple`, `playDigitFlip`, `createDock`, `createSpoiler`, `createSwipeReveal`, `createStackLayer`, `playScrollTween`, `playSendFlight`, `createPinchZoom`) use their duration constants unless you pass a shorter `durationMs`.
+- Don't fly a glyph with `playSharedElement`. Use `playElementFlight`.
 - Do pass the first visible key as `active` on `createCrossfade`. Construction paints it with no transition. A deep link passes that key as `active`.
 - Don't pass `durationMs` to change the outgoing crossfade. At `"high"` that fade is `CROSSFADE_OUT_MS` (100). `durationMs` is only the incoming fade.
 - Don't expect `widthDelayMs` below `"high"`. `"med"` snaps the width and `"low"` swaps. `show` takes the key only.
@@ -1307,6 +1340,20 @@ playSharedElement({
     host: document.body,
     from: { top: 0, left: 0, width: 40, height: 40 },
     to: { top: 10, left: 10, width: 200, height: 200 },
+})
+```
+
+### element flight
+
+```ts
+import { playElementFlight } from "@yorozu/animations"
+
+let chip = document.createElement("span")
+playElementFlight({
+    host: document.body,
+    from: { top: 0, left: 0, width: 32, height: 32 },
+    to: chip,
+    content: "❤",
 })
 ```
 
