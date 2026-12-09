@@ -82,6 +82,29 @@ describe("rail strip over controls inside the scroller", () => {
         })
     })
 
+    it("an aria-disabled control under the rail still pages", () => {
+        mount()
+        let btn = document.createElement("button")
+        btn.setAttribute("aria-disabled", "true")
+        let row = document.createElement("div")
+        row.setAttribute("role", "button")
+        row.setAttribute("aria-disabled", "true")
+        scroller.append(btn, row)
+        withHits([sa.rail, btn, scroller], () => {
+            let e = down()
+            document.dispatchEvent(e)
+            expect(scroller.scrollTop).toBeGreaterThan(0)
+            expect(e.defaultPrevented).toBe(true)
+        })
+        scroller.scrollTop = 0
+        withHits([sa.rail, row, scroller], () => {
+            let e = down()
+            document.dispatchEvent(e)
+            expect(scroller.scrollTop).toBeGreaterThan(0)
+            expect(e.defaultPrevented).toBe(true)
+        })
+    })
+
     it("a press on a button under the shown rail does not page and is not swallowed", () => {
         mount()
         let btn = document.createElement("button")

@@ -14,7 +14,7 @@ import {
 
 /** A press on one of these inside the scroller belongs to the element, not to the rail strip over it. */
 export const SCROLL_AREA_INTERACTIVE_SELECTOR: string =
-    "button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), label, summary, [role=button], [role=link], [role=option], [role=menuitem], [role=tab], [tabindex]:not([tabindex='-1']), [contenteditable='true']"
+    "button:not(:disabled):not([aria-disabled='true']), a[href]:not([aria-disabled='true']), input:not(:disabled):not([aria-disabled='true']), select:not(:disabled):not([aria-disabled='true']), textarea:not(:disabled):not([aria-disabled='true']), label:not([aria-disabled='true']), summary:not([aria-disabled='true']), [role=button]:not([aria-disabled='true']), [role=link]:not([aria-disabled='true']), [role=option]:not([aria-disabled='true']), [role=menuitem]:not([aria-disabled='true']), [role=tab]:not([aria-disabled='true']), [tabindex]:not([tabindex='-1']):not([aria-disabled='true']), [contenteditable='true']:not([aria-disabled='true'])"
 
 export type ScrollAreaConfig = {
     scroller: HTMLElement

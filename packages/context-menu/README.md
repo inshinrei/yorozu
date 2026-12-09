@@ -4,7 +4,7 @@ Pointer-menu placement, keyboard, and session. Import `@yorozu/context-menu/defa
 
 ## Keyboard focus
 
-Hover paints `--yorozu-menu-item-hover`. `:focus-visible` paints `--yorozu-menu-item-focus` and sets the text to `--yorozu-menu-item-focus-color`. It also sets `--yorozu-menu-icon-color` to `--yorozu-menu-icon-focus-color` (`#bbb` light, `#444` dark). A `.destructive` focus sets the icon to `--yorozu-menu-destructive-focus-color`. Leave the item tokens unset and the fill follows `--yorozu-menu-item-hover` and the text follows `--yorozu-menu-color`.
+Hover paints `--yorozu-menu-item-hover`. `:focus-visible` paints `--yorozu-menu-item-focus` and sets the text to `--yorozu-menu-item-focus-color`. It also sets `--yorozu-menu-icon-color` to `--yorozu-menu-icon-focus-color` (`#bbb` light, `#444` dark). A `.destructive` focus sets the icon to `--yorozu-menu-destructive-focus-color`. A `.disabled` or `aria-disabled="true"` focus sets `--yorozu-menu-icon-color` to `inherit`. Leave the item tokens unset and the fill follows `--yorozu-menu-item-hover` and the text follows `--yorozu-menu-color`.
 
 ```css
 [data-yorozu-menu] {

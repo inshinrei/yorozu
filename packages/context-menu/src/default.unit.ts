@@ -153,6 +153,7 @@ describe("default compact menu styles", () => {
                 m[1].includes('[role="menuitem"][aria-disabled="true"]:focus-visible') &&
                 m[2].includes("background: var(--yorozu-menu-item-disabled-focus);") &&
                 m[2].includes("color: var(--yorozu-menu-item-disabled-focus-color);") &&
+                m[2].includes("--yorozu-menu-icon-color: inherit;") &&
                 m[2].includes("opacity: 1;"),
         )
         expect(hoverIndex).toBeGreaterThan(-1)
