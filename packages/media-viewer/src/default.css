@@ -257,6 +257,7 @@ html.yorozu-media-ghost-handoff [data-yorozu-media-viewport] {
     opacity: 0;
     pointer-events: none;
     transition-timing-function: var(--yorozu-media-chrome-hide-ease);
+    transition-duration: var(--yorozu-media-chrome-hide-ms);
 }
 
 [data-yorozu-media-viewer][data-chrome="hidden"] [data-yorozu-media-header] > *,

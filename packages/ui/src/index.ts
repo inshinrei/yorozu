@@ -68,4 +68,4 @@ export {
     scrollGeom,
 } from "./scroll-area/geometry"
 export type { ScrollArea, ScrollAreaConfig } from "./scroll-area/session"
-export { createScrollArea } from "./scroll-area/session"
+export { createScrollArea, SCROLL_AREA_INTERACTIVE_SELECTOR } from "./scroll-area/session"

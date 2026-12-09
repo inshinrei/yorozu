@@ -11,13 +11,13 @@ let tokenDefaults: Record<string, string> = {
     "--yorozu-island-max-width": "560px",
     "--yorozu-island-margin": "16px",
     "--yorozu-island-gap": "8px",
-    "--yorozu-island-radius": "20px",
-    "--yorozu-island-panel-radius": "18px",
+    "--yorozu-island-radius": "22px",
+    "--yorozu-island-panel-radius": "22px",
     "--yorozu-island-z": "1100",
     "--yorozu-island-backdrop-z": "1099",
-    "--yorozu-island-backdrop": "#0000004d",
-    "--yorozu-island-bg": "#ffffffcc",
-    "--yorozu-island-shadow": "0 0.5rem 2rem #0000002e",
+    "--yorozu-island-backdrop": "rgba(0, 0, 0, 0.4)",
+    "--yorozu-island-bg": "rgba(252, 252, 252, 0.86)",
+    "--yorozu-island-shadow": "0 1px 2px rgba(0, 0, 0, 0.06), 0 6px 20px rgba(0, 0, 0, 0.06)",
 }
 
 describe("default island styles", () => {
@@ -33,7 +33,7 @@ describe("default island styles", () => {
         let css = readFileSync(join(here, "tokens.css"), "utf8")
         let rule = css.match(/\[data-yorozu-island-backdrop\][^{]*\{[^}]*\}/)
         expect(rule?.[0]).toContain("--yorozu-island-backdrop-z: 1099")
-        expect(rule?.[0]).toContain("--yorozu-island-backdrop: #0000004d")
+        expect(rule?.[0]).toContain("--yorozu-island-backdrop: rgba(0, 0, 0, 0.4)")
     })
 
     it("default.css imports tokens, positions the shell, sets rest size, and uses z-index tokens", () => {

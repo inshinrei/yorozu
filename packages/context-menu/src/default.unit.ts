@@ -48,13 +48,11 @@ describe("default compact menu styles", () => {
             expect(css).toContain(name)
         }
         expect(css).toContain("--yorozu-menu-divider-margin: 0.25rem 0.5rem")
-        expect(css).toContain("--yorozu-menu-item-focus: var(--yorozu-menu-item-hover)")
-        expect(css).toContain("--yorozu-menu-item-focus-color: var(--yorozu-menu-color)")
+        expect(css).toContain("--yorozu-menu-item-focus: #111111")
+        expect(css).toContain("--yorozu-menu-item-focus-color: #ffffff")
         expect(css).toContain("--yorozu-menu-destructive-hover: var(--yorozu-menu-item-hover);")
-        expect(css).toContain(
-            "--yorozu-menu-destructive-focus: var(--yorozu-menu-item-focus, var(--yorozu-menu-item-hover));",
-        )
-        expect(css).toContain("--yorozu-menu-destructive-focus-color: var(--yorozu-menu-destructive, #e53935);")
+        expect(css).toContain("--yorozu-menu-destructive-focus: var(--yorozu-menu-destructive);")
+        expect(css).toContain("--yorozu-menu-destructive-focus-color: #ffffff;")
         expect(css).toContain("--yorozu-menu-item-disabled-focus-color: var(--yorozu-menu-color)")
     })
 

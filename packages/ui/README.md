@@ -37,7 +37,7 @@ image.src = URL.createObjectURL(file)
 let blob = await cropper.toBlob({ size: 512 })
 ```
 
-Call `load()` after every image decode. It resets to cover-fit, centred. Call `relayout()` when the stage size changes; it keeps the relative zoom. `destroy()` removes every listener.
+Call `load()` after every image decode. It resets to cover-fit, centred. Call `relayout()` when the stage size changes; it keeps the relative zoom. Call `setState(crop)` to restore a saved crop. It stops the gesture and any zoom animation, clamps with `legalizeCrop`, and reports `onChange` reason `"api"`. `destroy()` removes every listener.
 
 ### Input
 

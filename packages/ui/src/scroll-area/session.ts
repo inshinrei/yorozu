@@ -12,6 +12,10 @@ import {
     type ScrollMetrics,
 } from "./geometry"
 
+/** A press on one of these inside the scroller belongs to the element, not to the rail strip over it. */
+export const SCROLL_AREA_INTERACTIVE_SELECTOR: string =
+    "button, a[href], input, select, textarea, label, summary, [role=button], [role=link], [role=option], [role=menuitem], [role=tab], [tabindex]:not([tabindex='-1']), [contenteditable='true']"
+
 export type ScrollAreaConfig = {
     scroller: HTMLElement
     mode?: ScrollAreaMode
@@ -281,7 +285,7 @@ export function createScrollArea(config: ScrollAreaConfig): ScrollArea {
             }
             return
         }
-        let pass = occludedAt(e.clientX, e.clientY)
+        let pass = occludedAt(e.clientX, e.clientY) || interactiveAt(e.clientX, e.clientY)
         setFlag(rail, "data-pass", pass)
         if (pass) {
             if (overRail) {
@@ -294,6 +298,19 @@ export function createScrollArea(config: ScrollAreaConfig): ScrollArea {
         overRail = true
         setFlag(rail, "data-hot", true)
         show()
+    }
+
+    function interactiveAt(x: number, y: number): boolean {
+        let t = thumb.getBoundingClientRect()
+        if (x >= t.left && x <= t.right && y >= t.top && y <= t.bottom) return false
+        let stack = typeof document.elementsFromPoint === "function" ? document.elementsFromPoint(x, y) : []
+        for (let el of stack) {
+            if (el === rail || rail.contains(el)) continue
+            if (!scroller.contains(el)) return false
+            let hit = el.closest(SCROLL_AREA_INTERACTIVE_SELECTOR)
+            return hit !== null && scroller.contains(hit)
+        }
+        return false
     }
 
     function onPassDown(e: PointerEvent): void {

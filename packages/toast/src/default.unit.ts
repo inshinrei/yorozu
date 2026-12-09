@@ -54,7 +54,7 @@ describe("default iOS liquid-glass toast styles", () => {
         expect(css).toContain("--yorozu-toast-close-inset: 0.85rem")
         expect(css).toContain("--yorozu-toast-close-ms: 200ms")
         expect(css).toContain("--yorozu-toast-close-ease: cubic-bezier(0.25, 0.1, 0.25, 1)")
-        expect(css).toContain("--yorozu-toast-action-decoration: underline")
+        expect(css).toContain("--yorozu-toast-action-decoration: none")
         expect(css).toContain("--yorozu-toast-action-focus-bg: rgba(0, 0, 0, 0.08)")
         expect(css).toContain("--yorozu-toast-action-focus-color: initial")
         expect(css).toContain("--yorozu-toast-action-focus-outline: none")
@@ -122,9 +122,7 @@ describe("default iOS liquid-glass toast styles", () => {
         expect(focus).not.toContain("outline: auto")
         expect(focus).not.toContain("animation")
         expect(css).toContain("color: var(--yorozu-toast-action-focus-color, inherit)")
-        expect(css).toContain(
-            "color: var(--yorozu-toast-action-focus-color, var(--yorozu-toast-close-color))",
-        )
+        expect(css).toContain("color: var(--yorozu-toast-action-focus-color, var(--yorozu-toast-close-color))")
 
         let reduced =
             [...css.matchAll(/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\n\}/g)]
