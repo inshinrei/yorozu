@@ -70,7 +70,7 @@ let hover = bindMenuHoverTrigger(plus, {
 
 - Hover opens after `openDelayMs` (`MENU_HOVER_OPEN_DELAY_MS`, 150). A pass over the button shorter than that opens nothing. Hover never moves focus.
 - A mouse click opens at once. A click on a hover-opened menu pins it. A click on a pinned menu closes it.
-- Enter, Space and ArrowDown open it with `"first"` focus, ArrowUp with `"last"`. Enter and Space swallow the click they fire so the menu stays open. Arrow keys do not. A programmatic or assistive-technology click on a closed trigger opens with first-item focus.
+- Enter, Space and ArrowDown open it with `"first"` focus, ArrowUp with `"last"`. Enter and Space swallow the click they fire so the menu stays open. Arrow keys do not. A programmatic or assistive-technology click on a closed trigger opens with first-item focus even after a touch tap.
 - Touch never opens on hover. A tap toggles.
 - Leaving closes after `closeGraceMs` (`MENU_HOVER_CLOSE_GRACE_MS`, 300) for a hover open and `pinnedGraceMs` (`MENU_HOVER_PINNED_GRACE_MS`, 600; `null` never) for a click open. The pointer counts as inside on the trigger, the menu (`slackPx`, 4), the gap between them, and the safe triangle from where it left the trigger to the menu's near edge (`inHoverCorridor`, pure). Keyboard and touch opens never close on pointer leave.
 - Call `notifyClosed()` when the menu closes by Esc, an outside click or a selection.

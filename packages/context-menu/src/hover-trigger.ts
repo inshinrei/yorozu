@@ -249,10 +249,10 @@ export function bindMenuHoverTrigger(trigger: HTMLElement, opts: BindMenuHoverTr
         if (!enabled) return
         if (swallowClick) {
             swallowClick = false
-            if (e.detail === 0) return
+            if (e.detail === 0 && opts.isOpen()) return
         }
         let wasOpen = opts.isOpen()
-        if (lastPointerType === "touch") {
+        if (lastPointerType === "touch" && e.detail !== 0) {
             if (wasOpen) close("toggle")
             else open("touch", "none")
             return
