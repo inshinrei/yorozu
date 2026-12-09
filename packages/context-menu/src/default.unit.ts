@@ -37,6 +37,7 @@ let tokenNames = [
     "--yorozu-menu-divider",
     "--yorozu-menu-disabled-opacity",
     "--yorozu-menu-item-disabled-focus",
+    "--yorozu-menu-item-disabled-focus-color",
     "--yorozu-menu-divider-margin",
 ]
 
@@ -54,6 +55,7 @@ describe("default compact menu styles", () => {
             "--yorozu-menu-destructive-focus: var(--yorozu-menu-item-focus, var(--yorozu-menu-item-hover));",
         )
         expect(css).toContain("--yorozu-menu-destructive-focus-color: var(--yorozu-menu-destructive, #e53935);")
+        expect(css).toContain("--yorozu-menu-item-disabled-focus-color: var(--yorozu-menu-color)")
     })
 
     it("default.css paints hover and focus-visible from separate tokens without a focus ring", () => {
@@ -140,7 +142,9 @@ describe("default compact menu styles", () => {
             (m) =>
                 m[1].includes('[role="menuitem"].disabled:focus-visible') &&
                 m[1].includes('[role="menuitem"][aria-disabled="true"]:focus-visible') &&
-                m[2].includes("background: var(--yorozu-menu-item-disabled-focus);"),
+                m[2].includes("background: var(--yorozu-menu-item-disabled-focus);") &&
+                m[2].includes("color: var(--yorozu-menu-item-disabled-focus-color);") &&
+                m[2].includes("opacity: 1;"),
         )
         expect(hoverIndex).toBeGreaterThan(-1)
         expect(focusIndex).toBeGreaterThan(hoverIndex)

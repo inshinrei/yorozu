@@ -82,3 +82,19 @@ test("H6 keyboard opens on Enter with focus on the first item; disabled items ar
     await waitGone(menu(page))
     await expect(page.locator("#plus")).toBeFocused()
 })
+
+test("H7 a programmatic click opens the menu", async ({ page }) => {
+    await page.locator("#plus").evaluate((el) => (el as HTMLElement).click())
+    await waitOpacity(menu(page), "1")
+})
+
+test("H8 leaving the viewport closes after the grace", async ({ page }) => {
+    const c = await plusCenter(page)
+    await page.mouse.move(c.x, c.y)
+    await waitOpacity(menu(page), "1")
+    await page.evaluate(() => {
+        document.documentElement.dispatchEvent(new PointerEvent("pointerleave", { pointerType: "mouse" }))
+    })
+    await waitMs(400)
+    expect(await menu(page).count()).toBe(0)
+})

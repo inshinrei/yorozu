@@ -116,6 +116,17 @@ describe("bindMenuHoverTrigger", () => {
         expect(onClose).not.toHaveBeenCalled()
     })
 
+    it("leaving the viewport starts the close grace", () => {
+        trigger.dispatchEvent(pe("pointerenter", 20, 520))
+        vi.advanceTimersByTime(MENU_HOVER_OPEN_DELAY_MS)
+        trigger.dispatchEvent(pe("pointerleave", 30, 499))
+        document.documentElement.dispatchEvent(pe("pointerleave", 0, 0, "mouse"))
+        vi.advanceTimersByTime(MENU_HOVER_CLOSE_GRACE_MS - 1)
+        expect(onClose).not.toHaveBeenCalled()
+        vi.advanceTimersByTime(1)
+        expect(onClose).toHaveBeenCalledWith("leave")
+    })
+
     it("leaving closes after the grace, re-entering cancels it", () => {
         trigger.dispatchEvent(pe("pointerenter", 20, 520))
         vi.advanceTimersByTime(MENU_HOVER_OPEN_DELAY_MS)
@@ -155,6 +166,11 @@ describe("bindMenuHoverTrigger", () => {
         expect(h.source).toBe("click")
         trigger.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }))
         expect(onClose).toHaveBeenLastCalledWith("toggle")
+    })
+
+    it("a synthetic click on a closed trigger opens", () => {
+        trigger.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 0 }))
+        expect(onOpen).toHaveBeenCalledWith("click", "none")
     })
 
     it("pinnedGraceMs null keeps a clicked menu open on leave", () => {
