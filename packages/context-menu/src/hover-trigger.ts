@@ -258,7 +258,8 @@ export function bindMenuHoverTrigger(trigger: HTMLElement, opts: BindMenuHoverTr
             return
         }
         if (!wasOpen) {
-            open("click", "none")
+            let synthetic = e.detail === 0
+            open(synthetic ? "keyboard" : "click", synthetic ? "first" : "none")
             return
         }
         if (source === "hover") {
@@ -274,7 +275,7 @@ export function bindMenuHoverTrigger(trigger: HTMLElement, opts: BindMenuHoverTr
         let k = e.key
         if (k !== "Enter" && k !== " " && k !== "ArrowDown" && k !== "ArrowUp") return
         e.preventDefault()
-        swallowClick = true
+        if (k === "Enter" || k === " ") swallowClick = true
         open("keyboard", k === "ArrowUp" ? "last" : "first")
     }
 
