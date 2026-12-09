@@ -74,14 +74,19 @@
 }
 
 [data-yorozu-menu] [role="menuitem"].disabled:hover,
-[data-yorozu-menu] [role="menuitem"].disabled:focus-visible,
 [data-yorozu-menu] [role="menuitem"][aria-disabled="true"]:hover,
-[data-yorozu-menu] [role="menuitem"][aria-disabled="true"]:focus-visible,
 [data-yorozu-menu] [role="menuitemcheckbox"].disabled:hover,
-[data-yorozu-menu] [role="menuitemcheckbox"].disabled:focus-visible,
-[data-yorozu-menu] [role="menuitemcheckbox"][aria-disabled="true"]:hover,
-[data-yorozu-menu] [role="menuitemcheckbox"][aria-disabled="true"]:focus-visible {
+[data-yorozu-menu] [role="menuitemcheckbox"][aria-disabled="true"]:hover {
     background: transparent;
+}
+
+[data-yorozu-menu] [role="menuitem"].disabled:focus-visible,
+[data-yorozu-menu] [role="menuitem"][aria-disabled="true"]:focus-visible,
+[data-yorozu-menu] [role="menuitemcheckbox"].disabled:focus-visible,
+[data-yorozu-menu] [role="menuitemcheckbox"][aria-disabled="true"]:focus-visible {
+    background: var(--yorozu-menu-item-disabled-focus);
+    color: var(--yorozu-menu-item-disabled-focus-color);
+    opacity: 1;
 }
 
 [data-yorozu-menu] .destructive,

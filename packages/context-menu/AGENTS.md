@@ -61,8 +61,57 @@ function createSubmenuOpenRegistry(): SubmenuOpenRegistry
 
 function handleMenuKey(e: KeyboardEvent, root: HTMLElement, opts?: HandleMenuKeyOpts): boolean
 
+function bindMenuHoverTrigger(trigger: HTMLElement, opts: BindMenuHoverTriggerOpts): MenuHoverTrigger
+
+type BindMenuHoverTriggerOpts = {
+    getMenu: () => HTMLElement | null
+    isOpen: () => boolean
+    onOpen: (source: MenuOpenSource, focus: MenuFocusTarget) => void
+    onClose: (reason: HoverTriggerCloseReason) => void
+    openDelayMs?: number
+    closeGraceMs?: number
+    pinnedGraceMs?: number | null
+    slackPx?: number
+    enabled?: boolean
+}
+
+type HoverTriggerCloseReason = "leave" | "toggle"
+
+function inHoverCorridor(
+    p: { x: number; y: number },
+    trigger: { left: number; top: number; right: number; bottom: number },
+    menu: { left: number; top: number; right: number; bottom: number } | null,
+    exit: { x: number; y: number } | null,
+    slack: number = MENU_HOVER_SLACK_PX,
+): boolean
+
+function isMenuItemDisabled(item: HTMLElement): boolean
+
+type MenuFocusTarget = "first" | "last" | "none"
+
+type MenuHoverTrigger = {
+    readonly source: MenuOpenSource | null
+    readonly inside: boolean
+    notifyClosed: () => void
+    update: (o: { enabled?: boolean }) => void
+    destroy: () => void
+}
+
+type MenuOpenSource = "hover" | "click" | "keyboard" | "touch"
+
+const MENU_HOVER_CLOSE_GRACE_MS: number = 300
+
+const MENU_HOVER_OPEN_DELAY_MS: number = 150
+
+const MENU_HOVER_PINNED_GRACE_MS: number = 600
+
+const MENU_HOVER_SLACK_PX: number = 4
+
+const MENU_ITEM_SELECTOR: string = '[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]'
+
 type HandleMenuKeyOpts = {
     wrap?: boolean
+    focusDisabled?: boolean
     typeahead?: boolean
     onOpenSubmenu?: (item: HTMLElement) => void
     onCloseSubmenu?: () => void
@@ -147,9 +196,11 @@ type MenuSessionOpts = {
     swallowOutsideClick?: boolean
     scale?: number
     level?: () => AnimationLevel
+    focusOnOpen?: boolean | (() => boolean)
+    history?: boolean
 }
 
-function moveMenuFocus(root: HTMLElement, direction: 1 | -1): void
+function moveMenuFocus(root: HTMLElement, direction: 1 | -1, opts?: { focusDisabled?: boolean }): void
 
 function placeAboveAnchor(
     anchor: AnchorBox,
@@ -246,12 +297,13 @@ type ViewportBox = {
 
 ```
 
-
 ## Defaults
 
-- `createMenuSession` requires `onClose`. `insideSelector` defaults to `"[data-yorozu-menu]"`. `listenEsc` is on unless `false`. `swallowOutsideClick` is on unless `false`. `nested: true` skips the history layer. Otherwise `bindHistoryLayer` runs with `historyState` (optional). Open duration `MENU_POPOVER_OPEN_MS` (150), close `MENU_POPOVER_CLOSE_MS` (200), unless `getDurationMs` returns `0` or a number `> 0`.
+- `createMenuSession` requires `onClose`. `insideSelector` defaults to `"[data-yorozu-menu]"`. `listenEsc` is on unless `false`. `swallowOutsideClick` is on unless `false`. `nested: true` or `history: false` skips the history layer. `focusOnOpen` defaults to `true`; `false` (or a function returning `false`) places the menu without focusing it, and the invoker is restored on close only if focus had moved into the menu. Otherwise `bindHistoryLayer` runs with `historyState` (optional). Open duration `MENU_POPOVER_OPEN_MS` (150), close `MENU_POPOVER_CLOSE_MS` (200), unless `getDurationMs` returns `0` or a number `> 0`.
 - `createMenuPopover`: `scale` defaults to `MENU_POPOVER_SCALE` (0.85). `level` defaults to `defaultLevel` from `@yorozu/animations`. Open easing `MENU_POPOVER_OPEN_EASING`, close easing `MENU_POPOVER_CLOSE_EASING`.
 - `createSubmenuAim`: `slackPx` `MENU_SUBMENU_AIM_SLACK_PX`, `graceMs` `MENU_SUBMENU_AIM_GRACE_MS`.
+- `bindMenuHoverTrigger`: `openDelayMs` `MENU_HOVER_OPEN_DELAY_MS` (150), `closeGraceMs` `MENU_HOVER_CLOSE_GRACE_MS` (300), `pinnedGraceMs` `MENU_HOVER_PINNED_GRACE_MS` (600; `null` never closes a click-opened menu on leave), `slackPx` `MENU_HOVER_SLACK_PX` (4), `enabled` true. Keyboard and touch opens never close on pointer leave.
+- `handleMenuKey` / `moveMenuFocus`: `focusDisabled` defaults to `false` (disabled items are skipped).
 - `bindLongPress`: `ms` defaults to `MENU_LONG_PRESS_MS`. Pointer types default to mouse, pen, and touch.
 - `placeAboveAnchor` gap defaults to `COMPOSER_MENU_GAP_PX`. `placeFixedMenu` margin defaults to `MENU_VIEW_MARGIN_PX`.
 
@@ -259,12 +311,13 @@ type ViewportBox = {
 
 `createMenuPopover` uses `opts.level` or `defaultLevel`. `defaultLevel` reads `setLevelSource` first. A null source, a null return, or any other non-level return follows the OS: `reduce` selects `"med"` (opacity animates, transform duration is 0). `"low"` sets both durations to 0. `createMenuSession` forwards `opts.level` into that popover. A passed `level` replaces the default.
 
-`:focus-visible` on a menuitem uses `--yorozu-menu-item-focus` (default `var(--yorozu-menu-item-hover)`) and `--yorozu-menu-item-focus-color` (default `var(--yorozu-menu-color)`). Hover stays `--yorozu-menu-item-hover`. A `.destructive` item uses `--yorozu-menu-destructive-hover` on hover (default `var(--yorozu-menu-item-hover)`). On `:focus-visible` it uses `--yorozu-menu-destructive-focus` (default `var(--yorozu-menu-item-focus, var(--yorozu-menu-item-hover))`) and `--yorozu-menu-destructive-focus-color` (default `var(--yorozu-menu-destructive, #e53935)`). A `.disabled` or `aria-disabled="true"` item keeps a transparent background on hover and `:focus-visible`. Under `prefers-reduced-motion: reduce` the press transform is `scale(1)`. `--yorozu-menu-item-active-scale` stays 0.98. Default styles draw no focus outline. Focus shows as that fill. `--yorozu-menu-item-focus-outline` is not declared in `tokens.css`. The `:focus-visible` rule is `outline: var(--yorozu-menu-item-focus-outline, none)`. Set it on `[data-yorozu-menu]` to opt into a ring. Destructive items use that same outline. Under `forced-colors: active`, a `:focus-visible` item keeps `outline: 2px solid CanvasText`.
+`:focus-visible` on a menuitem uses `--yorozu-menu-item-focus` (default `var(--yorozu-menu-item-hover)`) and `--yorozu-menu-item-focus-color` (default `var(--yorozu-menu-color)`). Hover stays `--yorozu-menu-item-hover`. A `.destructive` item uses `--yorozu-menu-destructive-hover` on hover (default `var(--yorozu-menu-item-hover)`). On `:focus-visible` it uses `--yorozu-menu-destructive-focus` (default `var(--yorozu-menu-item-focus, var(--yorozu-menu-item-hover))`) and `--yorozu-menu-destructive-focus-color` (default `var(--yorozu-menu-destructive, #e53935)`). A `.disabled` or `aria-disabled="true"` item keeps a transparent background on hover. On `:focus-visible` (reachable with `focusDisabled`) it paints `--yorozu-menu-item-disabled-focus` (default `color-mix(in srgb, var(--yorozu-menu-item-focus) 35%, transparent)`), sets `opacity: 1`, and uses `--yorozu-menu-item-disabled-focus-color` (default `var(--yorozu-menu-color)`). Under `prefers-reduced-motion: reduce` the press transform is `scale(1)`. `--yorozu-menu-item-active-scale` stays 0.98. Default styles draw no focus outline. Focus shows as that fill. `--yorozu-menu-item-focus-outline` is not declared in `tokens.css`. The `:focus-visible` rule is `outline: var(--yorozu-menu-item-focus-outline, none)`. Set it on `[data-yorozu-menu]` to opt into a ring. Destructive items use that same outline. Under `forced-colors: active`, a `:focus-visible` item keeps `outline: 2px solid CanvasText`.
 
 ## Rules
 
 - Do put `data-yorozu-menu` on the menu root, or pass `insideSelector`. Outside-pointer closing uses that selector.
 - Do call `destroy()` on the session.
+- Do call `notifyClosed()` on a `bindMenuHoverTrigger` handle when the menu closes by Esc, outside click or selection. Don't move focus in `onOpen` for `"hover"`, `"click"` or `"touch"`.
 - Don't stack a non-nested menu without letting the session own history. Pass `nested: true` for a submenu that shares the parent history entry.
 
 ## Examples

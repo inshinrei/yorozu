@@ -12,7 +12,14 @@ export type { MenuAlign, AnchorBox, ViewportBox, AboveAnchorPlacement } from "./
 export { MENU_SUBMENU_OFFSET_PX, placeSubmenu } from "./place-submenu"
 export type { PlaceSubmenuInput, PlaceSubmenuResult } from "./place-submenu"
 
-export { MENU_FOCUSABLE_SELECTOR, activateMenuItem, handleMenuKey, moveMenuFocus } from "./keyboard"
+export {
+    MENU_FOCUSABLE_SELECTOR,
+    MENU_ITEM_SELECTOR,
+    activateMenuItem,
+    handleMenuKey,
+    isMenuItemDisabled,
+    moveMenuFocus,
+} from "./keyboard"
 export type { HandleMenuKeyOpts } from "./keyboard"
 
 export { MENU_SUBMENU_DELAY_MS, createSubmenuOpenRegistry, createSubmenuHover } from "./submenu"
@@ -23,6 +30,22 @@ export type { SubmenuAim } from "./submenu-aim"
 
 export { MENU_LONG_PRESS_MS, MENU_LONG_PRESS_SWALLOW_MS, bindLongPress } from "./long-press"
 export type { BindLongPressOpts, LongPressBinding, LongPressPointerType } from "./long-press"
+
+export {
+    MENU_HOVER_OPEN_DELAY_MS,
+    MENU_HOVER_CLOSE_GRACE_MS,
+    MENU_HOVER_PINNED_GRACE_MS,
+    MENU_HOVER_SLACK_PX,
+    bindMenuHoverTrigger,
+    inHoverCorridor,
+} from "./hover-trigger"
+export type {
+    BindMenuHoverTriggerOpts,
+    HoverTriggerCloseReason,
+    MenuFocusTarget,
+    MenuHoverTrigger,
+    MenuOpenSource,
+} from "./hover-trigger"
 
 export { MENU_HISTORY_STATE, isMenuHistoryState, bindHistoryLayer } from "./history"
 export type { HistoryLayer } from "./history"

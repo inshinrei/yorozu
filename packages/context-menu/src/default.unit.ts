@@ -36,6 +36,8 @@ let tokenNames = [
     "--yorozu-menu-destructive-focus-color",
     "--yorozu-menu-divider",
     "--yorozu-menu-disabled-opacity",
+    "--yorozu-menu-item-disabled-focus",
+    "--yorozu-menu-item-disabled-focus-color",
     "--yorozu-menu-divider-margin",
 ]
 
@@ -53,6 +55,7 @@ describe("default compact menu styles", () => {
             "--yorozu-menu-destructive-focus: var(--yorozu-menu-item-focus, var(--yorozu-menu-item-hover));",
         )
         expect(css).toContain("--yorozu-menu-destructive-focus-color: var(--yorozu-menu-destructive, #e53935);")
+        expect(css).toContain("--yorozu-menu-item-disabled-focus-color: var(--yorozu-menu-color)")
     })
 
     it("default.css paints hover and focus-visible from separate tokens without a focus ring", () => {
@@ -92,6 +95,10 @@ describe("default compact menu styles", () => {
         expect(reduced?.[0]).toContain("transform: scale(1)")
         let reducedBodies = [...(reduced?.[0] ?? "").matchAll(/\{([^{}]*)\}/g)].map((m) => m[1].trim())
         expect(reducedBodies).toEqual(["transform: scale(1);"])
+        expect(reduced?.[0]).not.toContain("--yorozu-menu-item-disabled-focus")
+        expect(reduced?.[0]).not.toContain("--yorozu-menu-item-disabled-focus-color")
+        expect(forced?.[0]).not.toContain(":not(.disabled)")
+        expect(forced?.[0]).not.toContain("aria-disabled")
         expect(reduced?.[0]).not.toContain("--yorozu-menu-destructive")
         expect(css).toContain('[role="menuitem"].destructive:focus-visible')
         expect(css).toContain('[role="menuitemcheckbox"].destructive:focus-visible')
@@ -131,12 +138,21 @@ describe("default compact menu styles", () => {
         )
         let disabledIndex = rules.findIndex(
             (m) =>
-                m[1].includes('[role="menuitem"].disabled:focus-visible') &&
+                m[1].includes('[role="menuitem"].disabled:hover') &&
                 m[1].includes('[role="menuitem"][aria-disabled="true"]:hover') &&
                 m[2].includes("background: transparent;"),
+        )
+        let disabledFocusIndex = rules.findIndex(
+            (m) =>
+                m[1].includes('[role="menuitem"].disabled:focus-visible') &&
+                m[1].includes('[role="menuitem"][aria-disabled="true"]:focus-visible') &&
+                m[2].includes("background: var(--yorozu-menu-item-disabled-focus);") &&
+                m[2].includes("color: var(--yorozu-menu-item-disabled-focus-color);") &&
+                m[2].includes("opacity: 1;"),
         )
         expect(hoverIndex).toBeGreaterThan(-1)
         expect(focusIndex).toBeGreaterThan(hoverIndex)
         expect(disabledIndex).toBeGreaterThan(focusIndex)
+        expect(disabledFocusIndex).toBeGreaterThan(focusIndex)
     })
 })
