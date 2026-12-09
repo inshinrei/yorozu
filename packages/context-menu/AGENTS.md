@@ -29,6 +29,29 @@ type AnchorBox = {
     right: number
 }
 
+const ANCHORED_MARGIN_PX: number = 8
+
+const ANCHORED_ORIGIN_INSET_PX: number = 8
+
+type AnchoredAlign = "start" | "center" | "end"
+
+type AnchoredPlacement = {
+    top: number
+    left: number
+    side: AnchoredSide
+    originX: number
+    origin: string
+}
+
+type AnchoredSide = "below" | "above"
+
+type AnchorRect = {
+    top: number
+    left: number
+    right: number
+    bottom: number
+}
+
 function bindHistoryLayer(opts: { onBack: () => void; state?: Record<string, unknown> }): HistoryLayer
 
 function bindLongPress(node: HTMLElement, opts?: BindLongPressOpts): LongPressBinding
@@ -202,12 +225,31 @@ type MenuSessionOpts = {
 
 function moveMenuFocus(root: HTMLElement, direction: 1 | -1, opts?: { focusDisabled?: boolean }): void
 
+type PanelSize = {
+    width: number
+    height: number
+}
+
 function placeAboveAnchor(
     anchor: AnchorBox,
     align: MenuAlign,
     viewport?: ViewportBox,
     gapPx?: number,
 ): AboveAnchorPlacement
+
+function placeAnchored(
+    anchor: AnchorRect,
+    panel: PanelSize,
+    options?: PlaceAnchoredOptions,
+): AnchoredPlacement
+
+type PlaceAnchoredOptions = {
+    side?: AnchoredSide
+    align?: AnchoredAlign
+    gapPx?: number
+    marginPx?: number
+    viewport?: ViewportBox
+}
 
 function placeFixedMenu(input: PlaceFixedMenuInput): PlaceFixedMenuResult
 
@@ -306,6 +348,7 @@ type ViewportBox = {
 - `handleMenuKey` / `moveMenuFocus`: `focusDisabled` defaults to `false` (disabled items are skipped).
 - `bindLongPress`: `ms` defaults to `MENU_LONG_PRESS_MS`. Pointer types default to mouse, pen, and touch.
 - `placeAboveAnchor` gap defaults to `COMPOSER_MENU_GAP_PX`. `placeFixedMenu` margin defaults to `MENU_VIEW_MARGIN_PX`.
+- `placeAnchored` side defaults to `"below"`, align to `"center"`, gap to `COMPOSER_MENU_GAP_PX` (8), and margin to `ANCHORED_MARGIN_PX` (8). Omitted `viewport` reads `window.innerWidth` and `window.innerHeight`. `"start"` is `anchor.left` and `"end"` is `anchor.right` minus the panel width. Both are physical edges, as in `placeAboveAnchor`.
 
 ## Reduced motion
 
@@ -336,7 +379,7 @@ session.placePointer({ x: 10, y: 10 })
 ### placement
 
 ```ts
-import { placeFixedMenu } from "@yorozu/context-menu"
+import { placeAnchored, placeFixedMenu } from "@yorozu/context-menu"
 
 placeFixedMenu({
     anchorX: 10,
@@ -346,6 +389,8 @@ placeFixedMenu({
     viewportWidth: 800,
     viewportHeight: 600,
 })
+
+placeAnchored({ top: 40, left: 180, right: 220, bottom: 80 }, { width: 120, height: 80 })
 ```
 
 ### popover

@@ -313,6 +313,22 @@ Do not use `createListReorder` for variable-height chat rows.
 
 Own send composes `playSendFlight` with `createListShift`; incoming is list shift only. Dest `opacity: 0` until `playback.done`.
 
+## Element flight
+
+`playElementFlight` moves a glyph, or a clone of a node, from a rect onto an element. `host` is required. `"high"` arcs over 420ms. `"med"` fades the target opacity over 150ms. `"low"` settles and writes nothing. `done` resolves when the flight ends, before the land pulse ends. The target rectangle is read once, when the flight starts. The ghost is `position: fixed` on `host`. A transformed host offsets the landing, as it does for `playSendFlight`. A later call for the same target cancels the flight already running, including a `low` call, which otherwise writes nothing.
+
+```ts
+import { playElementFlight } from "@yorozu/animations"
+
+let chip = document.createElement("span")
+playElementFlight({
+    host: document.body,
+    from: { top: 0, left: 0, width: 32, height: 32 },
+    to: chip,
+    content: "❤",
+})
+```
+
 ## Intensity
 
 Three playback levels. A stored pick owns playback. With no stored pick, `get()` uses `defaultLevel()`. Pass one `motion.get` into island and motion factories.
@@ -335,7 +351,7 @@ let level = motion.get()
 resolveViewSlideMode(level, "stack") // none | crossfade | push
 resolveViewSlideMode(level, "layer") // none | crossfade | cover
 canAnimate(level) // false only for low
-canAnimateFull(level) // true only for high — layout grow, list shift, send morph, presence pop
+canAnimateFull(level) // true only for high. Layout grow, list shift, and send morph.
 ```
 
 `pickAnimationLevelFromRatio` / `stepAnimationLevel` / `cycleAnimationLevel` drive a three-stop slider. `watchReducedMotion` is the raw OS subscription. `prefersReducedMotion()` stays an honest media-query probe. When you omit `level`, the primitive uses `defaultLevel`. `defaultLevel` calls the `setLevelSource` callback first. `"high"`, `"med"`, or `"low"` from that callback is the level. A `null` return follows `prefers-reduced-motion`. No source does the same. The OS reduce query selects `"med"`. Otherwise the level is `"high"`.
@@ -475,8 +491,9 @@ Classifier helpers `buildOrderDiff` and `classifyReorderAnim` are public if the 
 | Springs           | `springEasing` / `SPRING_*`                 | Damped spring sampled into CSS `linear()`; no JS per frame                                                     |
 | Popover           | `createPopover`                             | Scale + fade from an origin                                                                                    |
 | Digit flip        | `buildDigitSlots` / `playDigitFlip`         | Right-aligned slots + `rotateX`; budget resets per shared frame; skip when heavy lock held                     |
-| Presence pop      | `shouldPresencePop` / `playPresencePop`     | Scale-in on 0 → N; `direction?: "in" \| "out"` (`in` default)                                                  |
+| Presence pop      | `shouldPresencePop` / `playPresencePop`     | On 0 → N. Scale and fade at high, opacity only at med, snap at low. `direction?: "in" \| "out"` (`in` default) |
 | Send flight       | `playSendFlight`                            | Own send composes with `createListShift`; incoming is list shift only; dest `opacity: 0` until `playback.done` |
+| Element flight    | `playElementFlight`                         | Glyph or cloned node. Arc at high, 150ms fade at med, settle at low. `done` resolves before the land pulse ends. |
 | Swipe reveal      | `createSwipeReveal`                         | Pointer rubber + release tween                                                                                 |
 | Scroll tween      | `playScrollTween`                           | Animate `scrollLeft` / `scrollTop`                                                                             |
 | Overscroll bounce | `createOverscrollBounce`                    | Edge rubber on a native overflow scroller (AppKit-stiff wheel, iOS curve on touch).                            |
@@ -492,7 +509,7 @@ Respect user preference and host suppressors:
 - **`setLevelSource`** — app-wide level for every omitted motion option. Return `"high"`, `"med"`, `"low"`, or `null`. `null` and `setLevelSource(null)` follow the OS query. The callback runs on each `defaultLevel()` call and does not need `window`. `() => motion.get()` and `() => motion.stored` can both be the source. `get()` returns the stored level when one is set, and the OS level when nothing is stored. If the source calls `defaultLevel` again, that inner call returns the OS level.
 - **`prefersReducedMotion()`** — reads `(prefers-reduced-motion: reduce)`. Use it only to **seed** `defaultAnimationLevel` when no source level is set. Stored `low` / `med` / `high` owns playback after that.
 - **`canAnimate(level)`** — false only for `low`.
-- **`canAnimateFull(level)`** — true only for `high`. Layout grow, list shift, send morph, and presence pop snap at `med` and `low`.
+- **`canAnimateFull(level)`** — true only for `high`. Layout grow, list shift, and send morph snap at `med` and `low`. Presence pop fades at `med` and snaps at `low`. Element flight arcs at `high`, fades 150ms at `med`, and settles at `low`.
 - **`createCrossfade`** — omitted `level` is `defaultLevel()`, read on each `show`. `"med"` crossfades opacity over `reducedMs` (120) with `linear`, snaps the width, and ignores `widthDelayMs`. `"low"` swaps immediately and ignores `widthDelayMs`. `"high"` runs the fade and the inline-size spring after `widthDelayMs` (default 0).
 - **View slide `mode: "none"`** — skips animation; active key still updates and mount policy still applies.
 - **List reorder `isReduced`** — clears the order baseline (no FLIP). Omitted, this is true when `defaultLevel()` is not `"high"`.

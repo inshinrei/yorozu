@@ -9,6 +9,16 @@ export type { MenuPositionX, MenuPositionY, PlaceFixedMenuInput, PlaceFixedMenuR
 export { COMPOSER_MENU_GAP_PX, placeAboveAnchor } from "./place-above"
 export type { MenuAlign, AnchorBox, ViewportBox, AboveAnchorPlacement } from "./place-above"
 
+export { ANCHORED_MARGIN_PX, ANCHORED_ORIGIN_INSET_PX, placeAnchored } from "./place-anchored"
+export type {
+    AnchorRect,
+    AnchoredAlign,
+    AnchoredPlacement,
+    AnchoredSide,
+    PanelSize,
+    PlaceAnchoredOptions,
+} from "./place-anchored"
+
 export { MENU_SUBMENU_OFFSET_PX, placeSubmenu } from "./place-submenu"
 export type { PlaceSubmenuInput, PlaceSubmenuResult } from "./place-submenu"
 
