@@ -673,8 +673,8 @@ function zoomStatesNearlyEqual(a: MediaZoomState, b: MediaZoomState, epsilon: nu
 - `MEDIA_OPEN_MS` 150, `MEDIA_CLOSE_MS` 100, `MEDIA_CHROME_MS` 150, `MEDIA_CHROME_CLOSE_MS` 100, `MEDIA_CHROME_IDLE_MS` 2600, `MEDIA_SWITCH_MS` 320.
 - `attachMediaViewer` `nativeVideoControls` defaults true. `onPaneState` omitted means no host callback. A pane with `[data-yorozu-media-error]` is rebuilt when `setItems` or `open` runs. `setCanNav`, `setFilmstrip`, and a swipe settle do not. `calculateAlbumLayoutByRatios` uses `DEFAULT_ALBUM_MAX_WIDTH` 450, `DEFAULT_ALBUM_SPACING` 2, `minWidth` 100, `maxHeight` equal to `maxWidth`, `columns` false. `columns: true` tries a left column for 3 or 4 items whose first ratio is under 0.8, and keeps it only when the summed crop loss is at least 0.05 lower than the row layout. `albumRatiosFromSizes` maps a missing or non-positive size to ratio 1. `fitMediaInCell` uses `minVisible` `DEFAULT_MEDIA_MIN_VISIBLE` (0.9) and no upscale cap. A non-positive size returns `mode: "cover"`. `calculateSingleMediaBox` uses `minWidth` 0, `minHeight` 0, `captionWidth` 0, no upscale cap.
 - `swipeSettleDurationMs(kind, reduced)` returns 0 when `reduced` is true. Otherwise it returns `MOTION_NAV_MS` (350) for `"nav"` and `MOTION_SETTLE_MS` (250) for `"bounce"`.
-- `attachMediaViewer(viewer, opts)` paints into `opts.root`. It uses `viewer.reducedMotion()` for ghost, zoom, pane kind, and swipe settle.
-- `:focus-visible` on `[data-yorozu-media-thumb]` paints `--yorozu-media-thumb-focus` (default `rgba(255, 255, 255, 0.35)`). `--yorozu-media-thumb-focus-outline` defaults to `none` in `tokens.css`. The `:focus-visible` rule reads that token with no second fallback. Set it to opt into a ring. Default styles draw no focus outline. Focus shows as that fill. The wash does not transition. `forced-colors: active` keeps `outline: 2px solid CanvasText`.
+- `attachMediaViewer(viewer, opts)` paints into `opts.root`. It uses `viewer.reducedMotion()` for ghost, zoom, pane kind, and swipe settle. While that is true it sets `data-reduced` on `[data-yorozu-media-viewer]`. That attribute and `@media (prefers-reduced-motion: reduce)` both set chrome, backdrop, and filmstrip transitions to `none`.
+- `:focus-visible` on `[data-yorozu-media-thumb]` paints `--yorozu-media-thumb-focus` (default `rgba(255, 255, 255, 0.42)`). `--yorozu-media-thumb-focus-outline` defaults to `none` in `tokens.css`. The `:focus-visible` rule reads that token with no second fallback. Set it to opt into a ring. Default styles draw no focus outline. Focus shows as that fill. The wash does not transition. `forced-colors: active` keeps `outline: 2px solid CanvasText`.
 
 ## Reduced motion
 
@@ -687,6 +687,7 @@ When `reducedMotion()` is true:
 - A gif stage uses `poster`, then `src`, instead of animating the gif.
 - Zoom `animateTo` writes the target state immediately and skips inertia.
 - A committed nav or bounce settles in 0ms (`swipeSettleDurationMs` returns 0).
+- The overlay has `data-reduced`, so chrome, backdrop, and filmstrip transitions are `none`.
 
 ## Rules
 

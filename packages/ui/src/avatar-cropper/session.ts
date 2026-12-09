@@ -43,6 +43,8 @@ export type AvatarCropper = {
     relayout(): void
     zoomBy(factor: number): Playback
     reset(): Playback
+    /** Restore a saved crop (e.g. undo, or reopening the editor). Clamped to the current frame, no animation. Returns the applied state. */
+    setState(next: CropState): CropState
     rect(): CropRect
     toBlob(opts?: AvatarCropToBlobOpts): Promise<Blob | null>
     destroy(): void
@@ -335,6 +337,19 @@ export function createAvatarCropper(config: AvatarCropperConfig): AvatarCropper 
         reset(): Playback {
             announceZoom(minCropScale(frame))
             return animateTo({ scale: minCropScale(frame), x: 0, y: 0 }, AVATAR_CROP_ZOOM_STEP_MS)
+        },
+        setState(next: CropState): CropState {
+            stop()
+            window.clearTimeout(wheelTimer)
+            releaseDrag()
+            sliderActive = false
+            let safe: CropState = {
+                scale: Number.isFinite(next.scale) ? next.scale : state.scale,
+                x: Number.isFinite(next.x) ? next.x : state.x,
+                y: Number.isFinite(next.y) ? next.y : state.y,
+            }
+            commit(legalizeCrop(frame, safe), "api")
+            return { ...state }
         },
         rect(): CropRect {
             return cropRect(frame, state)

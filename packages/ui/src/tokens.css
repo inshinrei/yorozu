@@ -3,7 +3,7 @@
     --yorozu-avatar-crop-radius: 16px;
     --yorozu-avatar-crop-window-radius: 50%;
     --yorozu-avatar-crop-stage-bg: #0d0d0d;
-    --yorozu-avatar-crop-dim: #0000009e;
+    --yorozu-avatar-crop-dim: rgba(0, 0, 0, 0.55);
     --yorozu-avatar-crop-slider-height: 28px;
     --yorozu-avatar-crop-slider-bg: #1414148c;
     --yorozu-avatar-crop-slider-fill: #ffffff;
@@ -126,7 +126,7 @@
     --yorozu-scroll-fade-out: 300ms;
     --yorozu-scroll-grow: 120ms;
     --yorozu-scroll-thumb-bg: rgba(0, 0, 0, 0.26);
-    --yorozu-scroll-thumb-hover-bg: rgba(0, 0, 0, 0.42);
+    --yorozu-scroll-thumb-hover-bg: rgba(0, 0, 0, 0.43);
     --yorozu-scroll-thumb-active-bg: rgba(0, 0, 0, 0.55);
     --yorozu-scroll-track-bg: rgba(0, 0, 0, 0.05);
 }
@@ -151,7 +151,7 @@
 :where([data-theme="light"]) [data-yorozu-scroll-rail],
 [data-yorozu-scroll-rail][data-theme="light"] {
     --yorozu-scroll-thumb-bg: rgba(0, 0, 0, 0.26);
-    --yorozu-scroll-thumb-hover-bg: rgba(0, 0, 0, 0.42);
+    --yorozu-scroll-thumb-hover-bg: rgba(0, 0, 0, 0.43);
     --yorozu-scroll-thumb-active-bg: rgba(0, 0, 0, 0.55);
     --yorozu-scroll-track-bg: rgba(0, 0, 0, 0.05);
 }
@@ -182,4 +182,20 @@
     --yorozu-date-picker-chip-bg: rgba(0, 0, 0, 0.05);
     --yorozu-date-picker-danger: #bf2433;
     color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+    [data-yorozu-avatar-crop] {
+        --yorozu-avatar-crop-dim: rgba(0, 0, 0, 0.62);
+    }
+}
+
+:where([data-theme="dark"]) [data-yorozu-avatar-crop],
+[data-yorozu-avatar-crop][data-theme="dark"] {
+    --yorozu-avatar-crop-dim: rgba(0, 0, 0, 0.62);
+}
+
+:where([data-theme="light"]) [data-yorozu-avatar-crop],
+[data-yorozu-avatar-crop][data-theme="light"] {
+    --yorozu-avatar-crop-dim: rgba(0, 0, 0, 0.55);
 }

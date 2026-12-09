@@ -31,6 +31,7 @@
     border-radius: var(--yorozu-island-radius);
     transform-origin: calc(var(--yorozu-island-rest-size) / 2) calc(var(--yorozu-island-rest-size) / 2);
     background: var(--yorozu-island-bg);
+    color: var(--yorozu-island-color);
     box-shadow: var(--yorozu-island-shadow);
 }
 
@@ -42,5 +43,6 @@
     overflow: hidden;
     border-radius: var(--yorozu-island-panel-radius);
     background: var(--yorozu-island-bg);
+    color: var(--yorozu-island-color);
     box-shadow: var(--yorozu-island-shadow);
 }

@@ -327,6 +327,8 @@ export function attachMediaViewer(
         let strip = nodes.strip
         let phase = shell?.openPhase() ?? "open"
         overlay.setAttribute("data-phase", phase)
+        if (viewer.reducedMotion()) overlay.setAttribute("data-reduced", "")
+        else overlay.removeAttribute("data-reduced")
         if (shell?.scrimSolid()) overlay.setAttribute("data-scrim", "")
         else overlay.removeAttribute("data-scrim")
         let hidden = shell != null && !shell.mediaRevealed() && phase !== "closing"

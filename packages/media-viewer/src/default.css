@@ -257,6 +257,7 @@ html.yorozu-media-ghost-handoff [data-yorozu-media-viewport] {
     opacity: 0;
     pointer-events: none;
     transition-timing-function: var(--yorozu-media-chrome-hide-ease);
+    transition-duration: var(--yorozu-media-chrome-hide-ms);
 }
 
 [data-yorozu-media-viewer][data-chrome="hidden"] [data-yorozu-media-header] > *,
@@ -439,6 +440,15 @@ html.yorozu-media-ghost-handoff [data-yorozu-media-viewport] {
     [data-yorozu-media-viewer] {
         transition: none;
     }
+}
+
+[data-yorozu-media-viewer][data-reduced] [data-yorozu-media-header],
+[data-yorozu-media-viewer][data-reduced] [data-yorozu-media-footer],
+[data-yorozu-media-viewer][data-reduced] [data-yorozu-media-chrome],
+[data-yorozu-media-viewer][data-reduced] [data-yorozu-media-filmstrip-clip],
+[data-yorozu-media-viewer][data-reduced] [data-yorozu-media-backdrop],
+[data-yorozu-media-viewer][data-reduced] {
+    transition: none;
 }
 
 @media (forced-colors: active) {

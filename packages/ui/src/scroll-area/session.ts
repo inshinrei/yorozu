@@ -12,6 +12,10 @@ import {
     type ScrollMetrics,
 } from "./geometry"
 
+/** A press on one of these inside the scroller belongs to the element, not to the rail strip over it. */
+export const SCROLL_AREA_INTERACTIVE_SELECTOR: string =
+    "button:not(:disabled):not([aria-disabled='true']), a[href]:not([aria-disabled='true']), input:not(:disabled):not([aria-disabled='true']), select:not(:disabled):not([aria-disabled='true']), textarea:not(:disabled):not([aria-disabled='true']), label:not([aria-disabled='true']), summary:not([aria-disabled='true']), [role=button]:not([aria-disabled='true']), [role=link]:not([aria-disabled='true']), [role=option]:not([aria-disabled='true']), [role=menuitem]:not([aria-disabled='true']), [role=tab]:not([aria-disabled='true']), [tabindex]:not([tabindex='-1']):not([aria-disabled='true']), [contenteditable='true']:not([aria-disabled='true'])"
+
 export type ScrollAreaConfig = {
     scroller: HTMLElement
     mode?: ScrollAreaMode
@@ -281,7 +285,7 @@ export function createScrollArea(config: ScrollAreaConfig): ScrollArea {
             }
             return
         }
-        let pass = occludedAt(e.clientX, e.clientY)
+        let pass = occludedAt(e.clientX, e.clientY) || interactiveAt(e.clientX, e.clientY)
         setFlag(rail, "data-pass", pass)
         if (pass) {
             if (overRail) {
@@ -294,6 +298,20 @@ export function createScrollArea(config: ScrollAreaConfig): ScrollArea {
         overRail = true
         setFlag(rail, "data-hot", true)
         show()
+    }
+
+    function interactiveAt(x: number, y: number): boolean {
+        let t = thumb.getBoundingClientRect()
+        if (x >= t.left && x <= t.right && y >= t.top && y <= t.bottom) return false
+        let stack = typeof document.elementsFromPoint === "function" ? document.elementsFromPoint(x, y) : []
+        for (let el of stack) {
+            if (el === rail || rail.contains(el)) continue
+            if (!scroller.contains(el)) return false
+            let hit = el.closest(SCROLL_AREA_INTERACTIVE_SELECTOR)
+            if (hit === null || hit === scroller || !scroller.contains(hit)) return false
+            return hit.getBoundingClientRect().height < scroller.clientHeight
+        }
+        return false
     }
 
     function onPassDown(e: PointerEvent): void {

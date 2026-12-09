@@ -30,6 +30,7 @@ let tokenNames = [
     "--yorozu-menu-item-active-scale",
     "--yorozu-menu-icon-size",
     "--yorozu-menu-icon-color",
+    "--yorozu-menu-icon-focus-color",
     "--yorozu-menu-destructive",
     "--yorozu-menu-destructive-hover",
     "--yorozu-menu-destructive-focus",
@@ -48,13 +49,15 @@ describe("default compact menu styles", () => {
             expect(css).toContain(name)
         }
         expect(css).toContain("--yorozu-menu-divider-margin: 0.25rem 0.5rem")
-        expect(css).toContain("--yorozu-menu-item-focus: var(--yorozu-menu-item-hover)")
-        expect(css).toContain("--yorozu-menu-item-focus-color: var(--yorozu-menu-color)")
+        expect(css).toContain("--yorozu-menu-item-focus: #111111")
+        expect(css).toContain("--yorozu-menu-item-focus-color: #ffffff")
         expect(css).toContain("--yorozu-menu-destructive-hover: var(--yorozu-menu-item-hover);")
-        expect(css).toContain(
-            "--yorozu-menu-destructive-focus: var(--yorozu-menu-item-focus, var(--yorozu-menu-item-hover));",
-        )
-        expect(css).toContain("--yorozu-menu-destructive-focus-color: var(--yorozu-menu-destructive, #e53935);")
+        expect(css).toContain("--yorozu-menu-destructive-focus: var(--yorozu-menu-destructive);")
+        expect(css).toContain("--yorozu-menu-destructive-focus-color: #ffffff;")
+        expect(css).toContain("--yorozu-menu-icon-focus-color: #bbbbbb;")
+        expect(css).toContain("--yorozu-menu-icon-focus-color: #444444;")
+        let light = css.match(/\[data-theme="light"\][\s\S]*?\{([^}]*)\}/)
+        expect(light?.[1]).toContain("--yorozu-menu-icon-focus-color: #bbbbbb;")
         expect(css).toContain("--yorozu-menu-item-disabled-focus-color: var(--yorozu-menu-color)")
     })
 
@@ -79,6 +82,7 @@ describe("default compact menu styles", () => {
                 m[1].includes('[role="menuitemcheckbox"]:focus-visible') &&
                 m[2].includes("background: var(--yorozu-menu-item-focus);") &&
                 m[2].includes("color: var(--yorozu-menu-item-focus-color);") &&
+                m[2].includes("--yorozu-menu-icon-color: var(--yorozu-menu-icon-focus-color);") &&
                 m[2].includes("outline: var(--yorozu-menu-item-focus-outline, none);"),
         )
         expect(focusRule).toBeDefined()
@@ -134,7 +138,8 @@ describe("default compact menu styles", () => {
                 m[1].includes('[role="menuitem"].destructive:focus-visible') &&
                 m[1].includes('[role="menuitemcheckbox"].destructive:focus-visible') &&
                 m[2].includes("background: var(--yorozu-menu-destructive-focus);") &&
-                m[2].includes("color: var(--yorozu-menu-destructive-focus-color);"),
+                m[2].includes("color: var(--yorozu-menu-destructive-focus-color);") &&
+                m[2].includes("--yorozu-menu-icon-color: var(--yorozu-menu-destructive-focus-color);"),
         )
         let disabledIndex = rules.findIndex(
             (m) =>
@@ -148,6 +153,7 @@ describe("default compact menu styles", () => {
                 m[1].includes('[role="menuitem"][aria-disabled="true"]:focus-visible') &&
                 m[2].includes("background: var(--yorozu-menu-item-disabled-focus);") &&
                 m[2].includes("color: var(--yorozu-menu-item-disabled-focus-color);") &&
+                m[2].includes("--yorozu-menu-icon-color: inherit;") &&
                 m[2].includes("opacity: 1;"),
         )
         expect(hoverIndex).toBeGreaterThan(-1)

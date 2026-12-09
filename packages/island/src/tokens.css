@@ -5,11 +5,42 @@
     --yorozu-island-max-width: 560px;
     --yorozu-island-margin: 16px;
     --yorozu-island-gap: 8px;
-    --yorozu-island-radius: 20px;
-    --yorozu-island-panel-radius: 18px;
+    --yorozu-island-radius: 22px;
+    --yorozu-island-panel-radius: 22px;
     --yorozu-island-z: 1100;
     --yorozu-island-backdrop-z: 1099;
-    --yorozu-island-backdrop: #0000004d;
-    --yorozu-island-bg: #ffffffcc;
-    --yorozu-island-shadow: 0 0.5rem 2rem #0000002e;
+    --yorozu-island-backdrop: rgba(0, 0, 0, 0.4);
+    --yorozu-island-bg: rgba(252, 252, 252, 0.86);
+    --yorozu-island-color: #0d0d0d;
+    --yorozu-island-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 6px 20px rgba(0, 0, 0, 0.06);
+}
+
+@media (prefers-color-scheme: dark) {
+    [data-yorozu-island],
+    [data-yorozu-island-backdrop] {
+        --yorozu-island-backdrop: rgba(0, 0, 0, 0.6);
+        --yorozu-island-bg: rgba(22, 22, 22, 0.88);
+        --yorozu-island-color: #f2f2f2;
+        --yorozu-island-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+    }
+}
+
+:where([data-theme="dark"]) [data-yorozu-island],
+:where([data-theme="dark"]) [data-yorozu-island-backdrop],
+[data-yorozu-island][data-theme="dark"],
+[data-yorozu-island-backdrop][data-theme="dark"] {
+    --yorozu-island-backdrop: rgba(0, 0, 0, 0.6);
+    --yorozu-island-bg: rgba(22, 22, 22, 0.88);
+    --yorozu-island-color: #f2f2f2;
+    --yorozu-island-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+}
+
+:where([data-theme="light"]) [data-yorozu-island],
+:where([data-theme="light"]) [data-yorozu-island-backdrop],
+[data-yorozu-island][data-theme="light"],
+[data-yorozu-island-backdrop][data-theme="light"] {
+    --yorozu-island-backdrop: rgba(0, 0, 0, 0.4);
+    --yorozu-island-bg: rgba(252, 252, 252, 0.86);
+    --yorozu-island-color: #0d0d0d;
+    --yorozu-island-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 6px 20px rgba(0, 0, 0, 0.06);
 }

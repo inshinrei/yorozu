@@ -56,7 +56,7 @@ Map `stage` to `pri: "visible"` and peeks/thumbs to `"preload"`. Abort ids that 
 
 Ghost flight keeps one dest-sized clone (`cloneCount()` is 1 in flight, else 0). Attach passes the active pane's `[data-yorozu-media-stage]` image or canvas (or an img/canvas in that pane) as `bitmap` so the flight skips the origin URL. Neighbor peeks are not used. Do not `cloneNode` the live stage.
 
-Pass `prefersReducedMotion` on `createMediaViewer`. Attach reads `viewer.reducedMotion()`. Reduced motion skips ghost even when `snapshot().ghost` is true.
+Pass `prefersReducedMotion` on `createMediaViewer`. Attach reads `viewer.reducedMotion()`. Reduced motion skips ghost even when `snapshot().ghost` is true, and sets `data-reduced` so chrome transitions are `none`.
 
 ## Filmstrip
 
@@ -79,7 +79,7 @@ A keyboard-focused thumb shows focus as `--yorozu-media-thumb-focus` over the im
 }
 ```
 
-`--yorozu-media-thumb-focus` defaults to `rgba(255, 255, 255, 0.35)`. `--yorozu-media-thumb-focus-outline` defaults to `none`.
+`--yorozu-media-thumb-focus` defaults to `rgba(255, 255, 255, 0.42)`. `--yorozu-media-thumb-focus-outline` defaults to `none`.
 
 Each thumb `aria-label` uses `item.alt` when set. Otherwise it is `Photo 3 of 10`, `Video 3 of 10`, or `GIF 3 of 10`.
 

@@ -160,3 +160,41 @@ test("theme: 'dark' on the session paints the dark thumb under a light page", as
     })
     expect(bg).toBe("rgba(255, 255, 255, 0.24)")
 })
+
+test("a click on a button under the shown rail reaches the button and does not page", async ({ page }) => {
+    await page.locator("#scroller").evaluate((el) => {
+        let b = document.createElement("button")
+        b.id = "row-btn"
+        b.textContent = "row"
+        b.style.cssText = "display:block;width:100%;height:48px;position:relative;top:250px"
+        b.addEventListener("click", () => b.setAttribute("data-clicked", ""))
+        el.firstElementChild!.prepend(b)
+        el.scrollTop = 100
+    })
+    let rail = page.locator("[data-yorozu-scroll-rail]")
+    await expect(rail).toHaveCSS("opacity", "1")
+    let r = (await rail.boundingBox())!
+    let th = (await page.locator("[data-yorozu-scroll-thumb]").boundingBox())!
+    let btn = (await page.locator("#row-btn").boundingBox())!
+    let x = r.x + r.width / 2
+    let y = btn.y + btn.height / 2
+    expect(y > th.y + th.height || y < th.y).toBe(true)
+    await page.mouse.move(x, y, { steps: 4 })
+    await page.mouse.down()
+    await page.mouse.up()
+    await expect(page.locator("#row-btn")).toHaveAttribute("data-clicked", "")
+    expect(await page.locator("#scroller").evaluate((el) => el.scrollTop)).toBe(100)
+})
+
+test("the empty track under the rail still pages", async ({ page }) => {
+    await page.locator("#scroller").evaluate((el) => {
+        el.scrollTop = 1
+    })
+    let rail = page.locator("[data-yorozu-scroll-rail]")
+    await expect(rail).toHaveCSS("opacity", "1")
+    let r = (await rail.boundingBox())!
+    await page.mouse.move(r.x + r.width / 2, r.y + r.height - 10, { steps: 4 })
+    await page.mouse.down()
+    await page.mouse.up()
+    await expect.poll(() => page.locator("#scroller").evaluate((el) => el.scrollTop)).toBeGreaterThan(100)
+})

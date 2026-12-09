@@ -58,19 +58,17 @@ test("ArrowDown skips disabled items", async ({ page }) => {
     await expect(page.locator("#item-close")).toBeFocused()
 })
 
-test("keyboard focus paints the hover fill and keeps the menu text color by default", async ({ page }) => {
+test("keyboard focus paints the accent fill with on-accent text by default", async ({ page }) => {
     await openMenu(page)
     let close = page.locator("#item-close")
     let stay = page.locator("#item-stay")
     await close.hover()
     await expect(close).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
-    let hoverBg = await close.evaluate((el) => getComputedStyle(el).backgroundColor)
     await page.mouse.move(0, 0)
-    let restColor = await close.evaluate((el) => getComputedStyle(el).color)
     await page.keyboard.press("ArrowDown")
     await expect(stay).toBeFocused()
-    await expect(stay).toHaveCSS("background-color", hoverBg)
-    await expect(stay).toHaveCSS("color", restColor)
+    await expect(stay).toHaveCSS("background-color", "rgb(17, 17, 17)")
+    await expect(stay).toHaveCSS("color", "rgb(255, 255, 255)")
 })
 
 test("focus tokens paint keyboard focus apart from hover", async ({ page }) => {
@@ -121,25 +119,20 @@ test("reduced motion drops the item press scale", async ({ page }) => {
     expect(["none", "matrix(1, 0, 0, 1, 0, 0)"]).toContain(reduced.transform)
 })
 
-test("destructive text keeps its color on keyboard focus", async ({ page }) => {
+test("destructive items take the danger fill with on-danger text on keyboard focus", async ({ page }) => {
     await openMenu(page)
-    let menu = page.locator("[data-yorozu-menu]").first()
     let stay = page.locator("#item-stay")
     let close = page.locator("#item-close")
     await stay.evaluate((el) => {
         el.classList.add("destructive")
     })
-    await menu.evaluate((el) => {
-        el.style.setProperty("--yorozu-menu-item-focus", "rgb(10, 20, 30)")
-        el.style.setProperty("--yorozu-menu-item-focus-color", "rgb(255, 255, 255)")
-    })
     await page.keyboard.press("ArrowDown")
     await expect(stay).toBeFocused()
-    await expect(stay).toHaveCSS("color", "rgb(229, 57, 53)")
-    await expect(stay).toHaveCSS("background-color", "rgb(10, 20, 30)")
+    await expect(stay).toHaveCSS("color", "rgb(255, 255, 255)")
+    await expect(stay).toHaveCSS("background-color", "rgb(191, 36, 51)")
     await page.keyboard.press("ArrowDown")
     await expect(close).toBeFocused()
-    await expect(close).toHaveCSS("background-color", "rgb(10, 20, 30)")
+    await expect(close).toHaveCSS("background-color", "rgb(17, 17, 17)")
 })
 
 test("destructive focus tokens paint the same static fill with and without reduced motion", async ({ page }) => {

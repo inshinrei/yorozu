@@ -6,15 +6,14 @@
     --yorozu-confirm-padding: 0.75rem 0.75rem 0.625rem;
     --yorozu-confirm-radius: 1rem;
     --yorozu-confirm-z: 1100;
-    --yorozu-confirm-color: #000000;
+    --yorozu-confirm-color: #0d0d0d;
     --yorozu-confirm-font-family: system-ui, -apple-system, sans-serif;
     --yorozu-confirm-font-size: 0.9375rem;
     --yorozu-confirm-bg: rgba(255, 255, 255, 0.72);
     --yorozu-confirm-blur: 20px;
     --yorozu-confirm-saturate: 180%;
-    --yorozu-confirm-border: 1px solid rgba(0, 0, 0, 0.08);
-    --yorozu-confirm-shadow:
-        0 4px 16px rgba(0, 0, 0, 0.2), 0 8px 30px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    --yorozu-confirm-border: none;
+    --yorozu-confirm-shadow: 0 4px 16px rgba(0, 0, 0, 0.2), 0 8px 30px rgba(0, 0, 0, 0.2);
     --yorozu-confirm-title-weight: 600;
     --yorozu-confirm-title-size: 0.9375rem;
     --yorozu-confirm-title-line: 1.25rem;
@@ -23,7 +22,7 @@
     --yorozu-confirm-desc-line: 1.2rem;
     --yorozu-confirm-desc-margin: 0.35rem 0 0;
     --yorozu-confirm-actions-margin: 0.75rem 0 0;
-    --yorozu-confirm-danger-bg: #ff3b30;
+    --yorozu-confirm-danger-bg: #bf2433;
     --yorozu-confirm-danger-color: #ffffff;
     --yorozu-confirm-danger-focus-bg: color-mix(in srgb, var(--yorozu-confirm-danger-bg) 80%, black);
     --yorozu-confirm-danger-focus-color: var(--yorozu-confirm-danger-color);
@@ -38,12 +37,38 @@
 @media (prefers-color-scheme: dark) {
     [data-yorozu-confirm-root],
     [data-yorozu-confirm] {
-        --yorozu-confirm-color: #ffffff;
+        --yorozu-confirm-color: #f2f2f2;
         --yorozu-confirm-bg: rgba(30, 30, 30, 0.72);
-        --yorozu-confirm-border: 1px solid rgba(255, 255, 255, 0.12);
-        --yorozu-confirm-shadow:
-            0 4px 16px rgba(0, 0, 0, 0.4), 0 8px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        --yorozu-confirm-shadow: 0 4px 16px rgba(0, 0, 0, 0.4), 0 8px 30px rgba(0, 0, 0, 0.35);
         --yorozu-confirm-desc-color: rgba(235, 235, 245, 0.7);
-        --yorozu-confirm-danger-bg: #ff453a;
+        --yorozu-confirm-danger-bg: #ff6b6f;
+        --yorozu-confirm-danger-color: #0d0d0d;
+        --yorozu-confirm-danger-focus-bg: color-mix(in srgb, var(--yorozu-confirm-danger-bg) 78%, white);
     }
+}
+
+:where([data-theme="dark"]) [data-yorozu-confirm-root],
+:where([data-theme="dark"]) [data-yorozu-confirm],
+[data-yorozu-confirm-root][data-theme="dark"],
+[data-yorozu-confirm][data-theme="dark"] {
+    --yorozu-confirm-color: #f2f2f2;
+    --yorozu-confirm-bg: rgba(30, 30, 30, 0.72);
+    --yorozu-confirm-shadow: 0 4px 16px rgba(0, 0, 0, 0.4), 0 8px 30px rgba(0, 0, 0, 0.35);
+    --yorozu-confirm-desc-color: rgba(235, 235, 245, 0.7);
+    --yorozu-confirm-danger-bg: #ff6b6f;
+    --yorozu-confirm-danger-color: #0d0d0d;
+    --yorozu-confirm-danger-focus-bg: color-mix(in srgb, var(--yorozu-confirm-danger-bg) 78%, white);
+}
+
+:where([data-theme="light"]) [data-yorozu-confirm-root],
+:where([data-theme="light"]) [data-yorozu-confirm],
+[data-yorozu-confirm-root][data-theme="light"],
+[data-yorozu-confirm][data-theme="light"] {
+    --yorozu-confirm-color: #0d0d0d;
+    --yorozu-confirm-bg: rgba(255, 255, 255, 0.72);
+    --yorozu-confirm-shadow: 0 4px 16px rgba(0, 0, 0, 0.2), 0 8px 30px rgba(0, 0, 0, 0.2);
+    --yorozu-confirm-desc-color: rgba(60, 60, 67, 0.8);
+    --yorozu-confirm-danger-bg: #bf2433;
+    --yorozu-confirm-danger-color: #ffffff;
+    --yorozu-confirm-danger-focus-bg: color-mix(in srgb, var(--yorozu-confirm-danger-bg) 80%, black);
 }

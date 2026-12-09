@@ -122,9 +122,7 @@ describe("default iOS liquid-glass toast styles", () => {
         expect(focus).not.toContain("outline: auto")
         expect(focus).not.toContain("animation")
         expect(css).toContain("color: var(--yorozu-toast-action-focus-color, inherit)")
-        expect(css).toContain(
-            "color: var(--yorozu-toast-action-focus-color, var(--yorozu-toast-close-color))",
-        )
+        expect(css).toContain("color: var(--yorozu-toast-action-focus-color, var(--yorozu-toast-close-color))")
 
         let reduced =
             [...css.matchAll(/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\n\}/g)]

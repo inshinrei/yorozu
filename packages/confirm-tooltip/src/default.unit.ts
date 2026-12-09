@@ -49,7 +49,7 @@ describe("default iOS liquid-glass confirm styles", () => {
         expect(css).toContain("--yorozu-confirm-z: 1100")
         expect(css).toContain("--yorozu-confirm-blur: 20px")
         expect(css).toContain("--yorozu-confirm-saturate: 180%")
-        expect(css).toContain("--yorozu-confirm-danger-bg: #ff3b30")
+        expect(css).toContain("--yorozu-confirm-danger-bg: #bf2433")
         expect(css).toContain(
             "--yorozu-confirm-danger-focus-bg: color-mix(in srgb, var(--yorozu-confirm-danger-bg) 80%, black)",
         )

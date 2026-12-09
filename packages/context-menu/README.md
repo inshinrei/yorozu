@@ -4,7 +4,7 @@ Pointer-menu placement, keyboard, and session. Import `@yorozu/context-menu/defa
 
 ## Keyboard focus
 
-Hover paints `--yorozu-menu-item-hover`. `:focus-visible` paints `--yorozu-menu-item-focus` and sets the text to `--yorozu-menu-item-focus-color`. Leave them unset and the fill follows `--yorozu-menu-item-hover` and the text follows `--yorozu-menu-color`.
+Hover paints `--yorozu-menu-item-hover`. `:focus-visible` paints `--yorozu-menu-item-focus` and sets the text to `--yorozu-menu-item-focus-color`. It also sets `--yorozu-menu-icon-color` to `--yorozu-menu-icon-focus-color` (`#bbb` light, `#444` dark). A `.destructive` focus sets the icon to `--yorozu-menu-destructive-focus-color`. A `.disabled` or `aria-disabled="true"` focus sets `--yorozu-menu-icon-color` to `inherit`. Leave the item tokens unset and the fill follows `--yorozu-menu-item-hover` and the text follows `--yorozu-menu-color`.
 
 ```css
 [data-yorozu-menu] {
@@ -97,4 +97,4 @@ panel.style.transformOrigin = placed.origin
 
 ## Disabled items
 
-`handleMenuKey(e, root, { focusDisabled: true })` and `moveMenuFocus(root, dir, { focusDisabled: true })` let the arrows, Home, End and typeahead land on `aria-disabled` and `.disabled` items (`MENU_ITEM_SELECTOR`), as in the WAI-ARIA menu pattern. Enter and Space on a disabled item are prevented and do nothing. A focused disabled item paints `--yorozu-menu-item-disabled-focus` (default: 35% of `--yorozu-menu-item-focus`) and `--yorozu-menu-item-disabled-focus-color` (default: `--yorozu-menu-color`) at `opacity: 1`. Hover on a disabled item stays transparent. `isMenuItemDisabled(item)` reads both markers.
+`handleMenuKey(e, root, { focusDisabled: true })` and `moveMenuFocus(root, dir, { focusDisabled: true })` let the arrows, Home, End and typeahead land on `aria-disabled` and `.disabled` items (`MENU_ITEM_SELECTOR`), as in the WAI-ARIA menu pattern. Enter and Space on a disabled item are prevented and do nothing. A focused disabled item paints `--yorozu-menu-item-disabled-focus` (default: a 12% fill) and `--yorozu-menu-item-disabled-focus-color` (default: `--yorozu-menu-color`) at `opacity: 1`. Hover on a disabled item stays transparent. `isMenuItemDisabled(item)` reads both markers.

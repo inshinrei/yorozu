@@ -47,6 +47,7 @@
     box-shadow: none;
     background: var(--yorozu-menu-item-focus);
     color: var(--yorozu-menu-item-focus-color);
+    --yorozu-menu-icon-color: var(--yorozu-menu-icon-focus-color);
 }
 
 [data-yorozu-menu] [role="menuitem"]:active:not(.disabled):not([aria-disabled="true"]),
@@ -71,6 +72,7 @@
 [data-yorozu-menu] [role="menuitemcheckbox"].destructive:focus-visible {
     background: var(--yorozu-menu-destructive-focus);
     color: var(--yorozu-menu-destructive-focus-color);
+    --yorozu-menu-icon-color: var(--yorozu-menu-destructive-focus-color);
 }
 
 [data-yorozu-menu] [role="menuitem"].disabled:hover,
@@ -86,6 +88,7 @@
 [data-yorozu-menu] [role="menuitemcheckbox"][aria-disabled="true"]:focus-visible {
     background: var(--yorozu-menu-item-disabled-focus);
     color: var(--yorozu-menu-item-disabled-focus-color);
+    --yorozu-menu-icon-color: inherit;
     opacity: 1;
 }
 
