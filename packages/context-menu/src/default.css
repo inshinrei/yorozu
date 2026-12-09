@@ -85,7 +85,8 @@
 [data-yorozu-menu] [role="menuitemcheckbox"].disabled:focus-visible,
 [data-yorozu-menu] [role="menuitemcheckbox"][aria-disabled="true"]:focus-visible {
     background: var(--yorozu-menu-item-disabled-focus);
-    color: var(--yorozu-menu-color);
+    color: var(--yorozu-menu-item-disabled-focus-color);
+    opacity: 1;
 }
 
 [data-yorozu-menu] .destructive,

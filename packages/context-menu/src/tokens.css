@@ -30,5 +30,6 @@
     --yorozu-menu-divider: #0000001a;
     --yorozu-menu-disabled-opacity: 0.5;
     --yorozu-menu-item-disabled-focus: color-mix(in srgb, var(--yorozu-menu-item-focus) 35%, transparent);
+    --yorozu-menu-item-disabled-focus-color: var(--yorozu-menu-color);
     --yorozu-menu-divider-margin: 0.25rem 0.5rem;
 }

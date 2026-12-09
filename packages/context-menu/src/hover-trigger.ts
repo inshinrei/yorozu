@@ -136,6 +136,8 @@ export function bindMenuHoverTrigger(trigger: HTMLElement, opts: BindMenuHoverTr
     let exit: Pt | null = null
     let inside = false
     let tracking = false
+    let swallowClick = false
+    let lastPointerType = "mouse"
 
     function clearOpen(): void {
         if (openT != null) clearTimeout(openT)
@@ -153,11 +155,31 @@ export function bindMenuHoverTrigger(trigger: HTMLElement, opts: BindMenuHoverTr
         return null
     }
 
+    function armLeave(): void {
+        let grace = graceFor(source)
+        if (grace == null || closeT != null) return
+        closeT = setTimeout(() => {
+            closeT = undefined
+            if (opts.isOpen() && !inside) close("leave")
+        }, grace)
+    }
+
+    function onViewportLeave(e: PointerEvent): void {
+        if (e.pointerType === "touch") return
+        inside = false
+        armLeave()
+    }
+
     function track(on: boolean): void {
         if (on === tracking) return
         tracking = on
-        if (on) document.addEventListener("pointermove", onDocMove, true)
-        else document.removeEventListener("pointermove", onDocMove, true)
+        if (on) {
+            document.addEventListener("pointermove", onDocMove, true)
+            document.documentElement.addEventListener("pointerleave", onViewportLeave)
+        } else {
+            document.removeEventListener("pointermove", onDocMove, true)
+            document.documentElement.removeEventListener("pointerleave", onViewportLeave)
+        }
     }
 
     function open(s: MenuOpenSource, focus: MenuFocusTarget): void {
@@ -175,6 +197,7 @@ export function bindMenuHoverTrigger(trigger: HTMLElement, opts: BindMenuHoverTr
         track(false)
         source = null
         exit = null
+        swallowClick = false
         opts.onClose(reason)
     }
 
@@ -195,12 +218,7 @@ export function bindMenuHoverTrigger(trigger: HTMLElement, opts: BindMenuHoverTr
             clearClose()
             return
         }
-        let grace = graceFor(source)
-        if (grace == null || closeT != null) return
-        closeT = setTimeout(() => {
-            closeT = undefined
-            if (opts.isOpen() && !inside) close("leave")
-        }, grace)
+        armLeave()
     }
 
     function onEnter(e: PointerEvent): void {
@@ -223,14 +241,16 @@ export function bindMenuHoverTrigger(trigger: HTMLElement, opts: BindMenuHoverTr
         exit = { x: Math.min(Math.max(e.clientX, t.left), t.right), y: Math.min(Math.max(e.clientY, t.top), t.bottom) }
     }
 
-    let lastPointerType = "mouse"
     function onDown(e: PointerEvent): void {
         lastPointerType = e.pointerType
     }
 
     function onClick(e: MouseEvent): void {
         if (!enabled) return
-        if (e.detail === 0) return
+        if (swallowClick) {
+            swallowClick = false
+            if (e.detail === 0) return
+        }
         let wasOpen = opts.isOpen()
         if (lastPointerType === "touch") {
             if (wasOpen) close("toggle")
@@ -254,6 +274,7 @@ export function bindMenuHoverTrigger(trigger: HTMLElement, opts: BindMenuHoverTr
         let k = e.key
         if (k !== "Enter" && k !== " " && k !== "ArrowDown" && k !== "ArrowUp") return
         e.preventDefault()
+        swallowClick = true
         open("keyboard", k === "ArrowUp" ? "last" : "first")
     }
 
@@ -263,6 +284,7 @@ export function bindMenuHoverTrigger(trigger: HTMLElement, opts: BindMenuHoverTr
         track(false)
         source = null
         exit = null
+        swallowClick = false
     }
 
     trigger.addEventListener("pointerenter", onEnter)

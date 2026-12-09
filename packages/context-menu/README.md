@@ -50,6 +50,7 @@ let session = createMenuSession({
     focusOnOpen: () => hover.source === "keyboard",
     history: false,
     insideSelector: "[data-yorozu-menu], #attach",
+    invoker: plus,
 })
 let hover = bindMenuHoverTrigger(plus, {
     getMenu: () => menuEl,
@@ -69,7 +70,7 @@ let hover = bindMenuHoverTrigger(plus, {
 
 - Hover opens after `openDelayMs` (`MENU_HOVER_OPEN_DELAY_MS`, 150). A pass over the button shorter than that opens nothing. Hover never moves focus.
 - A mouse click opens at once. A click on a hover-opened menu pins it. A click on a pinned menu closes it.
-- Enter, Space and ArrowDown open it with `"first"` focus, ArrowUp with `"last"`. Keyboard clicks (`detail === 0`) are ignored by the click handler.
+- Enter, Space and ArrowDown open it with `"first"` focus, ArrowUp with `"last"`. The click those keys fire is swallowed so the menu stays open. A programmatic click on a closed trigger opens it.
 - Touch never opens on hover. A tap toggles.
 - Leaving closes after `closeGraceMs` (`MENU_HOVER_CLOSE_GRACE_MS`, 300) for a hover open and `pinnedGraceMs` (`MENU_HOVER_PINNED_GRACE_MS`, 600; `null` never) for a click open. The pointer counts as inside on the trigger, the menu (`slackPx`, 4), the gap between them, and the safe triangle from where it left the trigger to the menu's near edge (`inHoverCorridor`, pure). Keyboard and touch opens never close on pointer leave.
 - Call `notifyClosed()` when the menu closes by Esc, an outside click or a selection.
@@ -78,4 +79,4 @@ let hover = bindMenuHoverTrigger(plus, {
 
 ## Disabled items
 
-`handleMenuKey(e, root, { focusDisabled: true })` and `moveMenuFocus(root, dir, { focusDisabled: true })` let the arrows, Home, End and typeahead land on `aria-disabled` and `.disabled` items (`MENU_ITEM_SELECTOR`), as in the WAI-ARIA menu pattern. Enter and Space on a disabled item are prevented and do nothing. A focused disabled item paints `--yorozu-menu-item-disabled-focus` (default: 35% of `--yorozu-menu-item-focus`). Hover on a disabled item stays transparent. `isMenuItemDisabled(item)` reads both markers.
+`handleMenuKey(e, root, { focusDisabled: true })` and `moveMenuFocus(root, dir, { focusDisabled: true })` let the arrows, Home, End and typeahead land on `aria-disabled` and `.disabled` items (`MENU_ITEM_SELECTOR`), as in the WAI-ARIA menu pattern. Enter and Space on a disabled item are prevented and do nothing. A focused disabled item paints `--yorozu-menu-item-disabled-focus` (default: 35% of `--yorozu-menu-item-focus`) and `--yorozu-menu-item-disabled-focus-color` (default: `--yorozu-menu-color`) at `opacity: 1`. Hover on a disabled item stays transparent. `isMenuItemDisabled(item)` reads both markers.
