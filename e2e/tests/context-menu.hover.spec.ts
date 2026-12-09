@@ -86,6 +86,58 @@ test("H6 keyboard opens on Enter with focus on the first item; disabled items ar
 test("H7 a programmatic click opens the menu", async ({ page }) => {
     await page.locator("#plus").evaluate((el) => (el as HTMLElement).click())
     await waitOpacity(menu(page), "1")
+    await expect(page.locator("#item-media")).toBeFocused()
+})
+
+test("disabled focus fill is the same with and without reduced motion", async ({ page }) => {
+    await page.locator("#plus").focus()
+    await page.keyboard.press("Enter")
+    await page.keyboard.press("ArrowDown")
+    await page.keyboard.press("ArrowDown")
+    let poll = page.locator("#item-poll")
+    await expect(poll).toBeFocused()
+    let read = (): Promise<{ background: string; color: string }> =>
+        poll.evaluate((el) => {
+            let style = getComputedStyle(el)
+            return { background: style.backgroundColor, color: style.color }
+        })
+    await page.emulateMedia({ reducedMotion: "no-preference" })
+    let full = await read()
+    expect(full.background).not.toBe("rgba(0, 0, 0, 0)")
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    expect(await read()).toEqual(full)
+})
+
+test("forced colors outlines a focused disabled item", async ({ page }) => {
+    await page.emulateMedia({ forcedColors: "active" })
+    await page.locator("#plus").focus()
+    await page.keyboard.press("Enter")
+    await page.keyboard.press("ArrowDown")
+    await page.keyboard.press("ArrowDown")
+    let poll = page.locator("#item-poll")
+    await expect(poll).toBeFocused()
+    let outline = await poll.evaluate((el) => {
+        let style = getComputedStyle(el)
+        return { style: style.outlineStyle, width: style.outlineWidth }
+    })
+    expect(outline.style).not.toBe("none")
+    expect(outline.width).not.toBe("0px")
+})
+
+test("disabled focus tokens paint a focused disabled item", async ({ page }) => {
+    await page.locator("#plus").focus()
+    await page.keyboard.press("Enter")
+    await waitOpacity(menu(page), "1")
+    await page.locator("[data-yorozu-menu]").evaluate((el) => {
+        el.style.setProperty("--yorozu-menu-item-disabled-focus", "rgb(10, 20, 30)")
+        el.style.setProperty("--yorozu-menu-item-disabled-focus-color", "rgb(240, 241, 242)")
+    })
+    await page.keyboard.press("ArrowDown")
+    await page.keyboard.press("ArrowDown")
+    let poll = page.locator("#item-poll")
+    await expect(poll).toBeFocused()
+    await expect(poll).toHaveCSS("background-color", "rgb(10, 20, 30)")
+    await expect(poll).toHaveCSS("color", "rgb(240, 241, 242)")
 })
 
 test("H8 leaving the viewport closes after the grace", async ({ page }) => {

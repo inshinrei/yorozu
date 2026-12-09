@@ -170,7 +170,17 @@ describe("bindMenuHoverTrigger", () => {
 
     it("a synthetic click on a closed trigger opens", () => {
         trigger.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 0 }))
-        expect(onOpen).toHaveBeenCalledWith("click", "none")
+        expect(onOpen).toHaveBeenCalledWith("keyboard", "first")
+    })
+
+    it("a synthetic click still opens after ArrowDown without notifyClosed", () => {
+        trigger.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }))
+        expect(onOpen).toHaveBeenCalledWith("keyboard", "first")
+        open = false
+        menu = null
+        trigger.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 0 }))
+        expect(onOpen).toHaveBeenCalledTimes(2)
+        expect(onOpen).toHaveBeenLastCalledWith("keyboard", "first")
     })
 
     it("pinnedGraceMs null keeps a clicked menu open on leave", () => {
