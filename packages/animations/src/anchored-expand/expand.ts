@@ -21,6 +21,8 @@ export type AnchoredExpandTiming = {
     reducedMs: number
 }
 
+export type AnchoredAlign = "start" | "end"
+
 export type AnchoredExpandConfig = {
     shell: HTMLElement
     panel?: HTMLElement
@@ -29,6 +31,8 @@ export type AnchoredExpandConfig = {
     panelContent?: () => HTMLElement[]
     getTargetWidth: () => number
     restPx?: number
+    align?: AnchoredAlign
+    restWidth?: number | (() => number)
     restScale?: number
     origin?: string
     radiusPx?: number
@@ -71,7 +75,6 @@ const PANEL_OPEN_FADE_MS: number = 140
 const REST_PX: number = 40
 const REST_SCALE: number = 0.85
 const PANEL_RADIUS_PX: number = 18
-const CONTENT_SHIFT: string = "translateX(-10px)"
 const PANEL_SHIFT: string = "translateY(-10px)"
 const ROW_SHIFT: string = "translateY(6px)"
 
@@ -90,8 +93,35 @@ function scaleOf(n: number): string {
     return `scale(${n})`
 }
 
-function tileClip(width: number, height: number, restPx: number, radiusPx: number): string {
-    return `inset(0px ${Math.max(0, width - restPx)}px ${Math.max(0, height - restPx)}px 0px round ${radiusPx}px)`
+function readRestWidth(restWidth: number | (() => number) | undefined, restPx: number): number {
+    let value = typeof restWidth === "function" ? restWidth() : restWidth
+    if (typeof value !== "number" || !Number.isFinite(value)) return restPx
+    return Math.max(restPx, value)
+}
+
+function contentShift(end: boolean): string {
+    return end ? "translateX(10px)" : "translateX(-10px)"
+}
+
+function originAt(restPx: number, restWidth: number, end: boolean): string {
+    let y = `${restPx / 2}px`
+    if (!end) return `${restWidth / 2}px ${y}`
+    return `calc(100% - ${restWidth / 2}px) ${y}`
+}
+
+function tileClip(
+    width: number,
+    height: number,
+    restWidth: number,
+    restPx: number,
+    radiusPx: number,
+    end: boolean,
+): string {
+    let horizontal = Math.max(0, width - restWidth)
+    let bottom = Math.max(0, height - restPx)
+    let right = end ? 0 : horizontal
+    let left = end ? horizontal : 0
+    return `inset(0px ${right}px ${bottom}px ${left}px round ${radiusPx}px)`
 }
 
 function fullClip(panelRadiusPx: number): string {
@@ -137,7 +167,7 @@ export function createAnchoredExpand(config: AnchoredExpandConfig): AnchoredExpa
     let panelContentOf = config.panelContent ?? ((): HTMLElement[] => [])
     let restPx = config.restPx ?? REST_PX
     let restScale = config.restScale ?? REST_SCALE
-    let origin = config.origin ?? `${restPx / 2}px ${restPx / 2}px`
+    let pinnedOrigin = config.origin
     let radiusPx = config.radiusPx ?? restPx / 2
     let panelRadiusPx = config.panelRadiusPx ?? PANEL_RADIUS_PX
     let timing = mergeTiming(config.timing)
@@ -159,7 +189,13 @@ export function createAnchoredExpand(config: AnchoredExpandConfig): AnchoredExpa
     let run: Run | null = null
     let destroyed = false
 
-    shell.style.transformOrigin = origin
+    let paintOrigin = (restWidth: number, end: boolean): void => {
+        if (pinnedOrigin !== undefined) return
+        shell.style.transformOrigin = originAt(restPx, restWidth, end)
+    }
+
+    if (pinnedOrigin !== undefined) shell.style.transformOrigin = pinnedOrigin
+    else if (config.align !== "end") paintOrigin(restPx, false)
 
     let trackOf = (el: HTMLElement): PropertyTrack => {
         let track = tracks.get(el)
@@ -276,12 +312,12 @@ export function createAnchoredExpand(config: AnchoredExpandConfig): AnchoredExpa
         if (backdrop) backdrop.style.opacity = "1"
     }
 
-    let writeCloseGeometry = (): void => {
+    let writeCloseGeometry = (restWidth: number, end: boolean): void => {
         let { width, height } = panelSize()
-        shell.style.width = px(restPx)
+        shell.style.width = px(restWidth)
         shell.style.transform = scaleOf(restScale)
         if (panel) {
-            panel.style.clipPath = tileClip(width, height, restPx, radiusPx)
+            panel.style.clipPath = tileClip(width, height, restWidth, restPx, radiusPx, end)
             panel.style.transform = PANEL_SHIFT
         }
         for (let el of contentOf()) el.style.opacity = "0"
@@ -303,10 +339,10 @@ export function createAnchoredExpand(config: AnchoredExpandConfig): AnchoredExpa
         return pending
     }
 
-    let playHighOpen = (fresh: boolean): Playback[] => {
+    let playHighOpen = (fresh: boolean, restWidth: number, end: boolean): Playback[] => {
         let width = config.getTargetWidth()
         let { height } = panelSize()
-        let tile = tileClip(width, height, restPx, radiusPx)
+        let tile = tileClip(width, height, restWidth, restPx, radiusPx, end)
         let full = fullClip(panelRadiusPx)
         let delayOf = (ms: number): number => (fresh ? ms : 0)
         let restFrom = (value: string): string | undefined => (fresh ? value : undefined)
@@ -319,7 +355,7 @@ export function createAnchoredExpand(config: AnchoredExpandConfig): AnchoredExpa
         play(shell, "width", px(width), {
             durationMs: timing.open.shapeMs,
             easing: openSpring.easing,
-            from: restFrom(px(restPx)),
+            from: restFrom(px(restWidth)),
         })
         play(shell, "transform", scaleOf(1), {
             durationMs: timing.open.shapeMs,
@@ -332,7 +368,7 @@ export function createAnchoredExpand(config: AnchoredExpandConfig): AnchoredExpa
             play(panel, "width", px(width), {
                 durationMs: timing.open.shapeMs,
                 easing: openSpring.easing,
-                from: restFrom(px(restPx)),
+                from: restFrom(px(restWidth)),
             })
             play(panel, "opacity", "1", {
                 durationMs: PANEL_OPEN_FADE_MS,
@@ -374,7 +410,7 @@ export function createAnchoredExpand(config: AnchoredExpandConfig): AnchoredExpa
                 durationMs: timing.open.contentMs + 60,
                 delayMs: contentDelay,
                 easing: FADE_IN,
-                from: restFrom(CONTENT_SHIFT),
+                from: restFrom(contentShift(end)),
             })
         }
 
@@ -403,10 +439,10 @@ export function createAnchoredExpand(config: AnchoredExpandConfig): AnchoredExpa
         return pending
     }
 
-    let playHighClose = (reverse: boolean): Playback[] => {
-        let widthPx = px(restPx)
+    let playHighClose = (reverse: boolean, restWidth: number, end: boolean): Playback[] => {
+        let widthPx = px(restWidth)
         let { width, height } = panelSize()
-        let tile = tileClip(width, height, restPx, radiusPx)
+        let tile = tileClip(width, height, restWidth, restPx, radiusPx, end)
         let full = fullClip(panelRadiusPx)
         let delayOf = (ms: number): number => (reverse ? 0 : ms)
         let wait: Playback[] = []
@@ -462,6 +498,9 @@ export function createAnchoredExpand(config: AnchoredExpandConfig): AnchoredExpa
         if (phase === "open") return settledPlayback(true)
         if (phase === "opening" && run) return run.playback
 
+        let restWidth = readRestWidth(config.restWidth, restPx)
+        let end = config.align === "end"
+        paintOrigin(restWidth, end)
         let fresh = phase === "closed" && !isShellBusy()
         let level = getLevel()
         let full = canAnimateFull(level)
@@ -480,7 +519,7 @@ export function createAnchoredExpand(config: AnchoredExpandConfig): AnchoredExpa
             return started.playback
         }
 
-        waitFor(playHighOpen(fresh), started.gen, "open", started.resolve)
+        waitFor(playHighOpen(fresh, restWidth, end), started.gen, "open", started.resolve)
         return started.playback
     }
 
@@ -489,25 +528,28 @@ export function createAnchoredExpand(config: AnchoredExpandConfig): AnchoredExpa
         if (phase === "closed") return settledPlayback(true)
         if (phase === "closing" && run) return run.playback
 
+        let restWidth = readRestWidth(config.restWidth, restPx)
+        let end = config.align === "end"
+        paintOrigin(restWidth, end)
         let reverse = phase === "opening"
         let level = getLevel()
         let full = canAnimateFull(level)
         let started = startRun("closing", full ? timing.close.shapeMs : 0)
 
         if (!canAnimate(level)) {
-            writeCloseGeometry()
+            writeCloseGeometry(restWidth, end)
             writeCloseOpacity()
             settle(started.gen, "closed", started.resolve)
             return started.playback
         }
 
         if (!full) {
-            writeCloseGeometry()
+            writeCloseGeometry(restWidth, end)
             waitFor(playMedOpacity("0", false), started.gen, "closed", started.resolve)
             return started.playback
         }
 
-        waitFor(playHighClose(reverse), started.gen, "closed", started.resolve)
+        waitFor(playHighClose(reverse, restWidth, end), started.gen, "closed", started.resolve)
         return started.playback
     }
 

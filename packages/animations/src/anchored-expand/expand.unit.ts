@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { createFakeAnimate } from "../_test/fake-animate"
 import { createHeavyAnimationLock } from "../core/heavy-lock"
 import { SPRING_SMOOTH } from "../spring/spring"
-import { createAnchoredExpand, type AnchoredExpand } from "./expand"
+import { createAnchoredExpand, type AnchoredAlign, type AnchoredExpand } from "./expand"
 
 let computed: Record<string, string>
 let animate = createFakeAnimate()
@@ -60,6 +60,25 @@ function transformCalls(): number {
     return n
 }
 
+function keepTransformOrigin(el: HTMLElement): void {
+    // jsdom drops a calc() length beside a bare length on transform-origin.
+    let style = el.style
+    let desc = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(style), "transformOrigin")
+    let read = desc?.get
+    let write = desc?.set
+    if (!read || !write) throw new Error("transformOrigin is not writable")
+    let value = String(read.call(style))
+    Object.defineProperty(style, "transformOrigin", {
+        configurable: true,
+        enumerable: true,
+        get: (): string => value,
+        set: (next: string): void => {
+            value = next
+            write.call(style, next)
+        },
+    })
+}
+
 function widthTweens(): { frames: Keyframe[]; opts: KeyframeAnimationOptions }[] {
     let out: { frames: Keyframe[]; opts: KeyframeAnimationOptions }[] = []
     for (let call of animate.mock.calls) {
@@ -71,7 +90,14 @@ function widthTweens(): { frames: Keyframe[]; opts: KeyframeAnimationOptions }[]
     return out
 }
 
-function mount(opts?: { level?: () => "low" | "med" | "high"; lock?: ReturnType<typeof createHeavyAnimationLock> }): {
+function mount(opts?: {
+    level?: () => "low" | "med" | "high"
+    lock?: ReturnType<typeof createHeavyAnimationLock>
+    align?: AnchoredAlign
+    restWidth?: number | (() => number)
+    origin?: string
+    content?: () => HTMLElement[]
+}): {
     shell: HTMLElement
     panel: HTMLElement
     backdrop: HTMLElement
@@ -88,6 +114,10 @@ function mount(opts?: { level?: () => "low" | "med" | "high"; lock?: ReturnType<
         getTargetWidth: () => targetWidth,
         level: opts?.level,
         lock: opts?.lock,
+        align: opts?.align,
+        restWidth: opts?.restWidth,
+        origin: opts?.origin,
+        content: opts?.content,
     })
     return { shell, panel, backdrop, expand }
 }
@@ -274,5 +304,89 @@ describe("createAnchoredExpand", () => {
         let { panel, expand } = mount()
         expect(await expand.open().done).toBe(true)
         expect(panel.style.clipPath).toBe("none")
+    })
+
+    it("restWidth 50 opens width from 50px and closes back to 50px", () => {
+        let { expand } = mount({ restWidth: 50 })
+        expand.open()
+        let widths = widthTweens()
+        expect(widths).toHaveLength(2)
+        for (let width of widths) {
+            expect(width.frames).toEqual([{ width: "50px" }, { width: "280px" }])
+        }
+        computed.width = "280px"
+        animate.mockClear()
+        expand.close()
+        expect(lastFrames("width")!.frames).toEqual([{ width: "280px" }, { width: "50px" }])
+    })
+
+    it("reads a restWidth function again on the next fresh open", async () => {
+        let width = 50
+        let { expand } = mount({ restWidth: () => width })
+        let first = expand.open()
+        expect(widthTweens()[0]!.frames).toEqual([{ width: "50px" }, { width: "280px" }])
+        expect(await first.done).toBe(true)
+        expect(await expand.close().done).toBe(true)
+        width = 64
+        animate.mockClear()
+        expand.open()
+        expect(widthTweens()[0]!.frames).toEqual([{ width: "64px" }, { width: "280px" }])
+        expect(widthTweens()[1]!.frames).toEqual([{ width: "64px" }, { width: "280px" }])
+    })
+
+    it("align end clips the fresh tile from the left and shifts content by translateX(10px)", () => {
+        let label = makeEl()
+        let { expand } = mount({ align: "end", content: () => [label] })
+        expand.open()
+        expect(framesStarting("clipPath", "inset(0px 0px 160px 240px round 20px)")).toEqual([
+            { clipPath: "inset(0px 0px 160px 240px round 20px)" },
+            { clipPath: "inset(0px 0px 0px 0px round 18px)" },
+        ])
+        expect(framesStarting("transform", "translateX(10px)")).toEqual([
+            { transform: "translateX(10px)" },
+            { transform: "translateX(0px)" },
+        ])
+        expect(framesStarting("transform", "translateY(-10px)")).toEqual([
+            { transform: "translateY(-10px)" },
+            { transform: "translateY(0px)" },
+        ])
+    })
+
+    it("omitted origin with align end uses the rest width in transformOrigin", () => {
+        let width = 50
+        let { shell, expand } = mount({ align: "end", restWidth: () => width })
+        keepTransformOrigin(shell)
+        expand.open()
+        expect(shell.style.transformOrigin).toBe("calc(100% - 25px) 20px")
+        width = 64
+        expand.close()
+        expect(shell.style.transformOrigin).toBe("calc(100% - 32px) 20px")
+    })
+
+    it("omitted origin with align start centres on the rest width", () => {
+        let { shell, expand } = mount({ restWidth: 50 })
+        keepTransformOrigin(shell)
+        expand.open()
+        expect(shell.style.transformOrigin).toBe("25px 20px")
+    })
+
+    it("an explicit origin string stays after open", () => {
+        let { shell, expand } = mount({ align: "end", restWidth: 50, origin: "10px 12px" })
+        expand.open()
+        expect(shell.style.transformOrigin).toBe("10px 12px")
+    })
+
+    it("a non-finite restWidth function result uses restPx", () => {
+        let { expand } = mount({ restWidth: () => Number.NaN })
+        expand.open()
+        expect(framesStarting("width", "40px")).toEqual([{ width: "40px" }, { width: "280px" }])
+    })
+
+    it("low close writes the rest width on an end-aligned tile", () => {
+        let { shell, panel, expand } = mount({ level: () => "low", align: "end", restWidth: 50 })
+        expand.open()
+        expand.close()
+        expect(shell.style.width).toBe("50px")
+        expect(panel.style.clipPath).toBe("inset(0px 0px 160px 230px round 20px)")
     })
 })

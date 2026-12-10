@@ -10,6 +10,7 @@ export type { MotionPreference } from "./core/motion-preference"
 export { createMotionPreference, watchReducedMotion } from "./core/motion-preference"
 export { staggerDelays, playStagger } from "./stagger/stagger"
 export type {
+    AnchoredAlign,
     AnchoredExpand,
     AnchoredExpandConfig,
     AnchoredExpandPhase,
