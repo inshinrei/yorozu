@@ -4,7 +4,14 @@ export { createCancelGroup } from "./core/cancel-group"
 export type { PropertyTrack, PropertyTweenOptions } from "./property-track/track"
 export { animateFrom, createPropertyTrack } from "./property-track/track"
 export type { SpringEasing, SpringParams } from "./spring/spring"
-export { springEasing, SPRING_SMOOTH, SPRING_SNAPPY, SPRING_BOUNCY } from "./spring/spring"
+export {
+    springEasing,
+    clampLinearOvershoot,
+    normalizeLinearEnd,
+    SPRING_SMOOTH,
+    SPRING_SNAPPY,
+    SPRING_BOUNCY,
+} from "./spring/spring"
 export { prefersReducedMotion } from "./core/reduced-motion"
 export type { MotionPreference } from "./core/motion-preference"
 export { createMotionPreference, watchReducedMotion } from "./core/motion-preference"
@@ -13,6 +20,7 @@ export type {
     AnchoredAlign,
     AnchoredExpand,
     AnchoredExpandConfig,
+    AnchoredExpandEasing,
     AnchoredExpandPhase,
     AnchoredExpandTiming,
 } from "./anchored-expand/expand"

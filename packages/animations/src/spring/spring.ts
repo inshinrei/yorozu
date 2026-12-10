@@ -56,6 +56,62 @@ function linearEasing(omega0: number, zeta: number, windowS: number, samples: nu
     return `linear(${pts.join(", ")})`
 }
 
+type LinearPoint = {
+    value: number
+    stop: string
+    text: string
+}
+
+function readLinearPoints(easing: string): LinearPoint[] | null {
+    if (!easing.startsWith("linear(") || !easing.endsWith(")")) return null
+    let body = easing.slice("linear(".length, -1)
+    if (body.trim().length === 0) return null
+    let points: LinearPoint[] = []
+    for (let part of body.split(",")) {
+        let text = part.trim()
+        if (text.length === 0) return null
+        let bits = text.split(/\s+/)
+        let value = Number(bits[0])
+        if (!Number.isFinite(value)) return null
+        points.push({ value, stop: bits.slice(1).join(" "), text })
+    }
+    return points
+}
+
+function formatLinearPoint(value: string, stop: string): string {
+    if (stop.length === 0) return value
+    return `${value} ${stop}`
+}
+
+export function clampLinearOvershoot(easing: string): string {
+    let points = readLinearPoints(easing)
+    if (!points) return easing
+    let hit = false
+    let out: string[] = []
+    for (let point of points) {
+        if (!hit && point.value < 1) {
+            out.push(point.text)
+            continue
+        }
+        hit = true
+        out.push(formatLinearPoint("1", point.stop))
+    }
+    return `linear(${out.join(", ")})`
+}
+
+export function normalizeLinearEnd(easing: string): string {
+    let points = readLinearPoints(easing)
+    if (!points || points.length < 2) return easing
+    let end = points[points.length - 2].value
+    if (!Number.isFinite(end) || end <= 0) return easing
+    let out: string[] = []
+    for (let [i, point] of points.entries()) {
+        let value = i === points.length - 1 ? "1" : String(+Math.min(1, point.value / end).toFixed(4))
+        out.push(formatLinearPoint(value, point.stop))
+    }
+    return `linear(${out.join(", ")})`
+}
+
 function supportsLinear(): boolean {
     if (typeof CSS === "undefined" || typeof CSS.supports !== "function") return true
     return CSS.supports("animation-timing-function", "linear(0, 1)")

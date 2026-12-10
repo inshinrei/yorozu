@@ -3,7 +3,13 @@ import { canAnimate, canAnimateFull, defaultLevel, type AnimationLevel } from ".
 import { createPlayback } from "../core/playback"
 import type { Playback } from "../core/types"
 import { createPropertyTrack, type PropertyTrack, type PropertyTweenOptions } from "../property-track/track"
-import { SPRING_SMOOTH, springEasing, type SpringEasing } from "../spring/spring"
+import {
+    SPRING_SMOOTH,
+    clampLinearOvershoot,
+    normalizeLinearEnd,
+    springEasing,
+    type SpringEasing,
+} from "../spring/spring"
 import { staggerDelays } from "../stagger/stagger"
 
 export type AnchoredExpandTiming = {
@@ -39,17 +45,30 @@ export type AnchoredExpandConfig = {
     panelRadiusPx?: number
     timing?: Partial<AnchoredExpandTiming>
     springs?: { open?: SpringEasing; panel?: SpringEasing; close?: SpringEasing }
+    overshoot?: boolean
     level?: () => AnimationLevel
     lock?: HeavyAnimationLock
 }
 
 export type AnchoredExpandPhase = "closed" | "opening" | "open" | "closing"
 
+export type AnchoredExpandEasing = {
+    open: string
+    openPanel: string
+    close: string
+    openNoOvershoot: string
+    openPanelNoOvershoot: string
+    closeNoSnap: string
+    fadeIn: string
+    fadeOut: string
+}
+
 export type AnchoredExpand = {
     open(): Playback
     close(): Playback
     retarget(): void
     readonly phase: AnchoredExpandPhase
+    readonly easing: AnchoredExpandEasing
     destroy(): void
 }
 
@@ -182,6 +201,19 @@ export function createAnchoredExpand(config: AnchoredExpandConfig): AnchoredExpa
     let closeSpring =
         config.springs?.close ??
         springEasing({ response: 0.2327, dampingFraction: 1 }, { durationMs: timing.close.shapeMs })
+    let easing: AnchoredExpandEasing = {
+        open: openSpring.easing,
+        openPanel: panelSpring.easing,
+        close: closeSpring.easing,
+        openNoOvershoot: clampLinearOvershoot(openSpring.easing),
+        openPanelNoOvershoot: clampLinearOvershoot(panelSpring.easing),
+        closeNoSnap: normalizeLinearEnd(closeSpring.easing),
+        fadeIn: FADE_IN,
+        fadeOut: FADE_OUT,
+    }
+    let widthScaleOpen = config.overshoot === false ? easing.openNoOvershoot : easing.open
+    let clipOpen = config.overshoot === false ? easing.openPanelNoOvershoot : easing.openPanel
+    let widthScaleClipClose = config.overshoot === false ? easing.closeNoSnap : easing.close
 
     let tracks = new Map<HTMLElement, PropertyTrack>()
     let phase: AnchoredExpandPhase = "closed"
@@ -354,12 +386,12 @@ export function createAnchoredExpand(config: AnchoredExpandConfig): AnchoredExpa
         play(shell, "opacity", "1", { durationMs: SHELL_FADE_MS, easing: FADE_IN })
         play(shell, "width", px(width), {
             durationMs: timing.open.shapeMs,
-            easing: openSpring.easing,
+            easing: widthScaleOpen,
             from: restFrom(px(restWidth)),
         })
         play(shell, "transform", scaleOf(1), {
             durationMs: timing.open.shapeMs,
-            easing: openSpring.easing,
+            easing: widthScaleOpen,
             from: restFrom(scaleOf(restScale)),
         })
 
@@ -367,7 +399,7 @@ export function createAnchoredExpand(config: AnchoredExpandConfig): AnchoredExpa
             let panelDelay = delayOf(timing.open.panelDelayMs)
             play(panel, "width", px(width), {
                 durationMs: timing.open.shapeMs,
-                easing: openSpring.easing,
+                easing: widthScaleOpen,
                 from: restFrom(px(restWidth)),
             })
             play(panel, "opacity", "1", {
@@ -379,7 +411,7 @@ export function createAnchoredExpand(config: AnchoredExpandConfig): AnchoredExpa
             play(panel, "clipPath", full, {
                 durationMs: timing.open.panelMs,
                 delayMs: panelDelay,
-                easing: panelSpring.easing,
+                easing: clipOpen,
                 from: fresh ? tile : clipFromIfNeeded(panel, full),
             })
             play(panel, "transform", "translateY(0px)", {
@@ -454,7 +486,7 @@ export function createAnchoredExpand(config: AnchoredExpandConfig): AnchoredExpa
         if (panel) {
             go(panel, "clipPath", tile, {
                 durationMs: timing.close.panelMs,
-                easing: closeSpring.easing,
+                easing: widthScaleClipClose,
                 from: clipFromIfNeeded(panel, full),
             })
             go(panel, "transform", PANEL_SHIFT, {
@@ -472,13 +504,13 @@ export function createAnchoredExpand(config: AnchoredExpandConfig): AnchoredExpa
             go(shell, "width", widthPx, {
                 durationMs: timing.close.shapeMs,
                 delayMs: delayOf(timing.close.shapeDelayMs),
-                easing: closeSpring.easing,
+                easing: widthScaleClipClose,
             }),
         )
         go(shell, "transform", scaleOf(restScale), {
             durationMs: timing.close.shapeMs,
             delayMs: delayOf(timing.close.shapeDelayMs),
-            easing: closeSpring.easing,
+            easing: widthScaleClipClose,
         })
 
         if (backdrop) {
@@ -580,6 +612,7 @@ export function createAnchoredExpand(config: AnchoredExpandConfig): AnchoredExpa
         get phase(): AnchoredExpandPhase {
             return phase
         },
+        easing,
         destroy,
     }
 }

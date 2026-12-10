@@ -2,7 +2,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { createFakeAnimate } from "../_test/fake-animate"
 import { createHeavyAnimationLock } from "../core/heavy-lock"
-import { SPRING_SMOOTH } from "../spring/spring"
+import {
+    SPRING_SMOOTH,
+    clampLinearOvershoot,
+    normalizeLinearEnd,
+    springEasing,
+    type SpringEasing,
+} from "../spring/spring"
 import { createAnchoredExpand, type AnchoredAlign, type AnchoredExpand } from "./expand"
 
 let computed: Record<string, string>
@@ -79,6 +85,22 @@ function keepTransformOrigin(el: HTMLElement): void {
     })
 }
 
+function linearValues(easing: string): number[] {
+    let body = easing.slice(easing.indexOf("(") + 1, easing.lastIndexOf(")"))
+    return body.split(",").map((part) => Number(part.trim().split(/\s+/)[0]))
+}
+
+function played(el: HTMLElement, prop: string): KeyframeAnimationOptions | undefined {
+    for (let i = 0; i < animate.mock.calls.length; i++) {
+        if (animate.mock.contexts[i] !== el) continue
+        let frames = animate.mock.calls[i]![0] as Keyframe[]
+        let start = frames[0] as Record<string, string>
+        if (!(prop in start)) continue
+        return animate.mock.calls[i]![1]
+    }
+    return undefined
+}
+
 function widthTweens(): { frames: Keyframe[]; opts: KeyframeAnimationOptions }[] {
     let out: { frames: Keyframe[]; opts: KeyframeAnimationOptions }[] = []
     for (let call of animate.mock.calls) {
@@ -97,6 +119,8 @@ function mount(opts?: {
     restWidth?: number | (() => number)
     origin?: string
     content?: () => HTMLElement[]
+    overshoot?: boolean
+    springs?: { open?: SpringEasing; panel?: SpringEasing; close?: SpringEasing }
 }): {
     shell: HTMLElement
     panel: HTMLElement
@@ -118,6 +142,8 @@ function mount(opts?: {
         restWidth: opts?.restWidth,
         origin: opts?.origin,
         content: opts?.content,
+        overshoot: opts?.overshoot,
+        springs: opts?.springs,
     })
     return { shell, panel, backdrop, expand }
 }
@@ -388,5 +414,80 @@ describe("createAnchoredExpand", () => {
         expand.close()
         expect(shell.style.width).toBe("50px")
         expect(panel.style.clipPath).toBe("inset(0px 0px 160px 230px round 20px)")
+    })
+
+    it("default overshoot plays the unclamped open and close springs", () => {
+        let openSpring = springEasing({ response: 0.4189, dampingFraction: 0.8 }, { durationMs: 360 })
+        let panelSpring = springEasing({ response: 0.4488, dampingFraction: 0.84 }, { durationMs: 380 })
+        let closeSpring = springEasing({ response: 0.2327, dampingFraction: 1 }, { durationMs: 240 })
+        expect(linearValues(openSpring.easing).some((value) => value > 1)).toBe(true)
+
+        let playRaw = (target: ReturnType<typeof mount>): void => {
+            target.expand.open()
+            expect(played(target.shell, "width")!.easing).toBe(openSpring.easing)
+            expect(played(target.shell, "transform")!.easing).toBe(openSpring.easing)
+            expect(played(target.panel, "width")!.easing).toBe(openSpring.easing)
+            animate.mockClear()
+            target.expand.close()
+            expect(played(target.shell, "width")!.easing).toBe(closeSpring.easing)
+        }
+
+        let omitted = mount()
+        playRaw(omitted)
+        expect(omitted.expand.easing.open).toBe(openSpring.easing)
+        expect(omitted.expand.easing.openPanel).toBe(panelSpring.easing)
+        expect(omitted.expand.easing.close).toBe(closeSpring.easing)
+        expect(omitted.expand.easing.openNoOvershoot).toBe(clampLinearOvershoot(openSpring.easing))
+        expect(omitted.expand.easing.openPanelNoOvershoot).toBe(clampLinearOvershoot(panelSpring.easing))
+        expect(omitted.expand.easing.closeNoSnap).toBe(normalizeLinearEnd(closeSpring.easing))
+        expect(omitted.expand.easing.fadeIn).toBe("cubic-bezier(0.2, 0, 0, 1)")
+        expect(omitted.expand.easing.fadeOut).toBe("cubic-bezier(0.4, 0, 1, 1)")
+        expect(linearValues(omitted.expand.easing.openNoOvershoot).every((value) => value <= 1)).toBe(true)
+
+        omitted.expand.destroy()
+        animate.mockClear()
+        playRaw(mount({ overshoot: true }))
+    })
+
+    it("overshoot false clamps open shell width and panel clip", () => {
+        let { shell, panel, expand } = mount({ overshoot: false })
+        expand.open()
+        let width = played(shell, "width")
+        expect(width!.easing).toBe(expand.easing.openNoOvershoot)
+        expect(linearValues(expand.easing.openNoOvershoot).some((value) => value > 1)).toBe(false)
+        expect(width!.duration).toBe(360)
+        expect(played(shell, "transform")!.easing).toBe(expand.easing.openNoOvershoot)
+        expect(played(panel, "width")!.easing).toBe(expand.easing.openNoOvershoot)
+        expect(played(panel, "clipPath")!.easing).toBe(expand.easing.openPanelNoOvershoot)
+        expect(played(panel, "clipPath")!.duration).toBe(380)
+        expect(played(panel, "transform")!.easing).toBe(expand.easing.openPanel)
+    })
+
+    it("overshoot false close normalizes shell width and leaves panel translateY raw", () => {
+        let { shell, panel, expand } = mount({ overshoot: false })
+        expand.open()
+        animate.mockClear()
+        expand.close()
+        let width = played(shell, "width")
+        expect(width!.easing).toBe(expand.easing.closeNoSnap)
+        expect(linearValues(expand.easing.closeNoSnap).at(-2)).toBe(1)
+        expect(width!.duration).toBe(240)
+        expect(played(shell, "transform")!.easing).toBe(expand.easing.closeNoSnap)
+        expect(played(panel, "clipPath")!.easing).toBe(expand.easing.closeNoSnap)
+        expect(played(panel, "transform")!.easing).toBe(expand.easing.close)
+    })
+
+    it("overshoot false clamps a custom open spring", () => {
+        let custom = springEasing({ response: 0.4189, dampingFraction: 0.8 }, { durationMs: 360, samples: 12 })
+        let fallback = springEasing({ response: 0.4189, dampingFraction: 0.8 }, { durationMs: 360 })
+        expect(linearValues(custom.easing).some((value) => value > 1)).toBe(true)
+        let { shell, expand } = mount({ overshoot: false, springs: { open: custom } })
+        expand.open()
+        let width = played(shell, "width")
+        expect(width!.easing).toBe(clampLinearOvershoot(custom.easing))
+        expect(width!.easing).toBe(expand.easing.openNoOvershoot)
+        expect(width!.easing).not.toBe(custom.easing)
+        expect(width!.easing).not.toBe(fallback.easing)
+        expect(width!.easing).not.toBe(clampLinearOvershoot(fallback.easing))
     })
 })
