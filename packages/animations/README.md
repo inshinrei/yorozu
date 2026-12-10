@@ -262,6 +262,8 @@ A fresh open, when phase is `closed` and the shell is idle, uses rest `from` val
 
 Default rest is 40px at scale 0.85. Open shape is 360ms. Close shape is 240ms after a 30ms delay.
 
+The host places the shell and the panel. For `align: "end"`, put both on their right edge, for example with `right`. The panel width tween grows the box from the edge it is positioned by. A panel placed with `left` and a fixed width grows away from the anchor. The rest tile is `restWidth` wide at `restScale` (0.85), so it shows as `restWidth * 0.85` wide, centered on the origin. Pass the control's width divided by `restScale` when the tile has to match a control exactly.
+
 `align` defaults to `"start"`. The shell still grows from a 40px tile at the top-left. `"end"` keeps that tile on the right-hand end. `restWidth` is a number or a function. A fresh open starts the width tween at that width, and close returns the shell width to the same value. When `restWidth` is omitted or not a finite number, the tween uses `restPx`.
 
 ## Layout size writer

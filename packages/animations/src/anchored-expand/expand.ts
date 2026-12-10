@@ -105,7 +105,7 @@ function contentShift(end: boolean): string {
 
 function originAt(restPx: number, restWidth: number, end: boolean): string {
     let y = `${restPx / 2}px`
-    if (!end) return `${restPx / 2}px ${y}`
+    if (!end) return `${restWidth / 2}px ${y}`
     return `calc(100% - ${restWidth / 2}px) ${y}`
 }
 

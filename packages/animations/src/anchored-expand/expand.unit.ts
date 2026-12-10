@@ -363,6 +363,13 @@ describe("createAnchoredExpand", () => {
         expect(shell.style.transformOrigin).toBe("calc(100% - 32px) 20px")
     })
 
+    it("omitted origin with align start centres on the rest width", () => {
+        let { shell, expand } = mount({ restWidth: 50 })
+        keepTransformOrigin(shell)
+        expand.open()
+        expect(shell.style.transformOrigin).toBe("25px 20px")
+    })
+
     it("an explicit origin string stays after open", () => {
         let { shell, expand } = mount({ align: "end", restWidth: 50, origin: "10px 12px" })
         expand.open()
