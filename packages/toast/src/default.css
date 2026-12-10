@@ -121,7 +121,7 @@
     outline: none;
 }
 
-[data-yorozu-toast][data-no-close] {
+[data-yorozu-toast]:where([data-no-close]) {
     padding: var(--yorozu-toast-padding);
 }
 

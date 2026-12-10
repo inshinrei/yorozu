@@ -111,7 +111,8 @@ describe("toast action skin tokens (r217)", () => {
     it("the close gutter stays on the base rule; data-no-close restores the symmetric padding", () => {
         let base = css.match(/(?:^|\n)\[data-yorozu-toast\]\s*\{[^}]*\}/)?.[0] ?? ""
         expect(base).toContain("padding-inline-end: var(--yorozu-toast-close-gutter)")
-        expect(css).toContain("[data-yorozu-toast][data-no-close]")
+        expect(css).toContain("[data-yorozu-toast]:where([data-no-close])")
+        expect(css).not.toContain("[data-yorozu-toast][data-no-close]")
         expect(css).not.toContain(":not([data-no-close])")
     })
 })
