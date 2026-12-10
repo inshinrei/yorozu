@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process"
 import { promisify } from "node:util"
-import { parse } from "semver"
+import { inc, parse } from "semver"
 import type { WorkspacePackage } from "../../../package-json/collect-package-jsons"
 import { collectPackageJsons } from "../../../package-json/collect-package-jsons"
 import { normalizeFilePath } from "../../../misc/path"
@@ -10,6 +10,8 @@ let execFileAsync = promisify(execFile)
 
 export let BUMP_TYPES: ReadonlySet<string> = new Set(["feat", "fix", "perf", "revert"])
 export let NO_BUMP_TYPES: ReadonlySet<string> = new Set(["docs", "test", "chore", "ci", "style", "refactor"])
+
+let LOCKSTEP_ASSIGN_RE = /^chore: bump lockstep to (\d+\.\d+\.\d+)$/
 
 export interface CommitVersionSnapshot {
     subject: string
@@ -86,6 +88,7 @@ export function findVersionPolicyErrors(commits: Array<CommitVersionSnapshot>): 
             continue
         }
         if (NO_BUMP_TYPES.has(parsed.type)) {
+            if (isExplicitLockstepAssignment(commit)) continue
             if (commit.rootBefore !== commit.rootAfter) {
                 errors.push({
                     type: "version_policy",
@@ -176,6 +179,17 @@ export async function collectCommitVersions(params: {
         })
     }
     return snapshots
+}
+
+function isExplicitLockstepAssignment(commit: CommitVersionSnapshot): boolean {
+    let match = LOCKSTEP_ASSIGN_RE.exec(commit.subject)
+    if (match == null) return false
+    if (match[1] !== commit.rootAfter) return false
+    if (commit.standaloneChanged) return false
+    for (let version of commit.managedAfter) {
+        if (version !== commit.rootAfter) return false
+    }
+    return commit.rootAfter === inc(commit.rootBefore, "minor") || commit.rootAfter === inc(commit.rootBefore, "major")
 }
 
 function isPatchBump(before: string, after: string): boolean {

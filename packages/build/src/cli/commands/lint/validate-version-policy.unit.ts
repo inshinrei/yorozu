@@ -62,6 +62,77 @@ describe("findVersionPolicyErrors", () => {
             expect(errors).toHaveLength(1)
         }
     })
+
+    it("allows a chore that assigns the next minor or major lockstep version", () => {
+        expect(
+            findVersionPolicyErrors([
+                {
+                    subject: "chore: bump lockstep to 1.2.0",
+                    rootBefore: "1.1.70",
+                    rootAfter: "1.2.0",
+                    managedAfter: ["1.2.0", "1.2.0"],
+                    standaloneChanged: false,
+                },
+            ]),
+        ).toEqual([])
+
+        expect(
+            findVersionPolicyErrors([
+                {
+                    subject: "chore: bump lockstep to 2.0.0",
+                    rootBefore: "1.2.0",
+                    rootAfter: "2.0.0",
+                    managedAfter: ["2.0.0"],
+                    standaloneChanged: false,
+                },
+            ]),
+        ).toEqual([])
+    })
+
+    it("rejects a lockstep assignment that is not the next minor or major", () => {
+        let cases = [
+            {
+                subject: "chore: bump lockstep to 1.3.0",
+                rootBefore: "1.1.70",
+                rootAfter: "1.3.0",
+                managedAfter: ["1.3.0"],
+                standaloneChanged: false,
+            },
+            {
+                subject: "chore: bump lockstep to 1.2.0",
+                rootBefore: "1.1.70",
+                rootAfter: "1.2.0",
+                managedAfter: ["1.2.0"],
+                standaloneChanged: true,
+            },
+            {
+                subject: "chore: bump lockstep to 1.2.0",
+                rootBefore: "1.1.70",
+                rootAfter: "1.3.0",
+                managedAfter: ["1.3.0"],
+                standaloneChanged: false,
+            },
+            {
+                subject: "chore: bump lockstep to 1.1.71",
+                rootBefore: "1.1.70",
+                rootAfter: "1.1.71",
+                managedAfter: ["1.1.71"],
+                standaloneChanged: false,
+            },
+            {
+                subject: "chore: bump lockstep to 1.2.0",
+                rootBefore: "1.1.70",
+                rootAfter: "1.2.0",
+                managedAfter: ["1.1.70"],
+                standaloneChanged: false,
+            },
+        ]
+        for (let commit of cases) {
+            let errors = findVersionPolicyErrors([commit])
+            expect(errors.length).toBeGreaterThan(0)
+            expect(errors.every((item) => item.type === "version_policy")).toBe(true)
+        }
+    })
 })
 
 describe("findLockstepErrors", () => {
