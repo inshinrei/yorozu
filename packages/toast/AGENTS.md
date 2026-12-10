@@ -20,6 +20,7 @@ function attachToastRoot<T extends ToastContent>(
 type AttachToastRootOpts = {
     level?: () => AnimationLevel
     prefersReducedMotion?: () => boolean
+    closeButton?: boolean | ((record: ToastRecord<ToastContent>) => boolean)
 }
 
 function bindToastItem<T>(

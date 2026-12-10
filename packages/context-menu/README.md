@@ -95,6 +95,22 @@ panel.style.left = `${placed.left}px`
 panel.style.transformOrigin = placed.origin
 ```
 
+## Resting opacity
+
+The menu rests at `opacity: 0` (`--yorozu-menu-rest-opacity`, default `0`) until `createMenuSession` plays `playOpen`, which animates to 1 and commits it. A host that opens the menu itself (its own animation, or none) sets `--yorozu-menu-rest-opacity: 1` so the menu is visible without the session:
+
+```css
+[data-yorozu-menu] {
+    --yorozu-menu-rest-opacity: 1;
+}
+```
+
+The token is not inherited by the open animation: the session still animates from 0 to 1 and the committed value wins while it runs.
+
 ## Disabled items
 
 `handleMenuKey(e, root, { focusDisabled: true })` and `moveMenuFocus(root, dir, { focusDisabled: true })` let the arrows, Home, End and typeahead land on `aria-disabled` and `.disabled` items (`MENU_ITEM_SELECTOR`), as in the WAI-ARIA menu pattern. Enter and Space on a disabled item are prevented and do nothing. A focused disabled item paints `--yorozu-menu-item-disabled-focus` (default: a 12% fill) and `--yorozu-menu-item-disabled-focus-color` (default: `--yorozu-menu-color`) at `opacity: 1`. Hover on a disabled item stays transparent. `isMenuItemDisabled(item)` reads both markers.
+
+## Reduced motion in CSS
+
+The reduced rules in `default.css` apply under `@media (prefers-reduced-motion: reduce)` and under `[data-reduced]`. Put `data-reduced` on the component or on any ancestor (`<html data-reduced>`) to follow an in-app Reduce motion toggle without reloading. Remove it to go back to the OS setting. Pair it with `setLevelSource(() => "med")` from `@yorozu/animations` for the scripted animations.

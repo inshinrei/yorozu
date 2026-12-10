@@ -19,6 +19,29 @@ Undo, Retry, and close show focus as a fill. Default styles draw no focus outlin
 
 `--yorozu-toast-action-decoration` defaults to `underline`. `--yorozu-toast-action-focus-bg` defaults to `rgba(0, 0, 0, 0.08)`, and to `rgba(255, 255, 255, 0.12)` under `prefers-color-scheme: dark`. `--yorozu-toast-action-focus-color` defaults to `initial`, so the action keeps `inherit` and the close button keeps `--yorozu-toast-close-color`. `--yorozu-toast-action-focus-outline` defaults to `none`.
 
+## Optional close button
+
+`attachToastRoot(session, root, { closeButton: false })` paints no "×". The toast gets `data-no-close` and drops the close gutter. Padding then comes from `--yorozu-toast-padding` alone. The default token is `1rem 1.25rem`, so both inline sides match. A host that kept the trailing inset in `--yorozu-toast-close-gutter` sets `padding-inline-end` on `[data-yorozu-toast]` after the package CSS. `--yorozu-toast-padding` is the physical `padding` shorthand. In that shorthand the inline end is the right side in ltr and the left side in rtl. A function `(record) => boolean` decides per toast. The default is `true`. Dismissal by timer, `session.dismiss(id)` and the action button still work.
+
+## Filled action
+
+The action is a plain button that inherits the text colour. Set these to make it a pill. The defaults reproduce the old look (no fill, no padding, no hover fill). Focus is a fill. Set `--yorozu-toast-action-hover-bg` when hover should fill. An unset hover token leaves a host background in place. There is no border and no outline outside forced-colors.
+
+```css
+[data-yorozu-toast] {
+    --yorozu-toast-action-decoration: none;
+    --yorozu-toast-action-bg: rgba(0, 0, 0, 0.06);
+    --yorozu-toast-action-hover-bg: rgba(0, 0, 0, 0.12);
+    --yorozu-toast-action-radius: 999px;
+    --yorozu-toast-action-padding: 0 0.75rem;
+    --yorozu-toast-action-min-block: 1.75rem;
+    --yorozu-toast-action-size: 0.8125rem;
+    --yorozu-toast-action-weight: 600;
+}
+```
+
+`--yorozu-toast-action-size` and `--yorozu-toast-action-weight` are read with an `inherit` fallback, so tokens.css does not declare them (a custom property set to `inherit` would inherit the custom property, not the font).
+
 ## Motion
 
 `attachToastRoot` takes `level` and `prefersReducedMotion`.
@@ -70,3 +93,7 @@ track(session, {
     },
 })
 ```
+
+## Reduced motion in CSS
+
+The reduced rules in `default.css` apply under `@media (prefers-reduced-motion: reduce)` and under `[data-reduced]`. Put `data-reduced` on the component or on any ancestor (`<html data-reduced>`) to follow an in-app Reduce motion toggle without reloading. Remove it to go back to the OS setting. Pair it with `setLevelSource(() => "med")` from `@yorozu/animations` for the scripted animations.

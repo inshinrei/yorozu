@@ -121,6 +121,10 @@
     outline: none;
 }
 
+[data-yorozu-toast]:where([data-no-close]) {
+    padding: var(--yorozu-toast-padding);
+}
+
 [data-yorozu-toast].exiting {
     pointer-events: none;
 }
@@ -145,13 +149,21 @@
 [data-yorozu-toast-action] {
     appearance: none;
     margin: 0;
-    padding: 0;
+    padding: var(--yorozu-toast-action-padding);
     border: none;
-    background: transparent;
-    color: inherit;
+    border-radius: var(--yorozu-toast-action-radius);
+    background: var(--yorozu-toast-action-live-bg, var(--yorozu-toast-action-bg));
+    color: var(--yorozu-toast-action-color);
     font: inherit;
+    font-size: var(--yorozu-toast-action-size, inherit);
+    font-weight: var(--yorozu-toast-action-weight, inherit);
+    min-block-size: var(--yorozu-toast-action-min-block);
     cursor: pointer;
     text-decoration: var(--yorozu-toast-action-decoration, underline);
+}
+
+[data-yorozu-toast-action]:hover {
+    --yorozu-toast-action-live-bg: var(--yorozu-toast-action-hover-bg);
 }
 
 [data-yorozu-toast-action]:focus-visible,
@@ -221,6 +233,25 @@
     [data-yorozu-toast-close]:focus-visible {
         color: var(--yorozu-toast-action-focus-color, var(--yorozu-toast-close-color));
     }
+}
+
+:where([data-reduced]) [data-yorozu-toast-action]:focus-visible,
+[data-yorozu-toast-action]:focus-visible:where([data-reduced]),
+:where([data-reduced]) [data-yorozu-toast-close]:focus-visible,
+[data-yorozu-toast-close]:focus-visible:where([data-reduced]) {
+    background: var(--yorozu-toast-action-focus-bg, rgba(0, 0, 0, 0.08));
+    outline: var(--yorozu-toast-action-focus-outline, none);
+    transition: none;
+}
+
+:where([data-reduced]) [data-yorozu-toast-action]:focus-visible,
+[data-yorozu-toast-action]:focus-visible:where([data-reduced]) {
+    color: var(--yorozu-toast-action-focus-color, inherit);
+}
+
+:where([data-reduced]) [data-yorozu-toast-close]:focus-visible,
+[data-yorozu-toast-close]:focus-visible:where([data-reduced]) {
+    color: var(--yorozu-toast-action-focus-color, var(--yorozu-toast-close-color));
 }
 
 @media (forced-colors: active) {

@@ -26,6 +26,11 @@
     --yorozu-toast-close-ms: 200ms;
     --yorozu-toast-close-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
     --yorozu-toast-action-decoration: underline;
+    --yorozu-toast-action-bg: transparent;
+    --yorozu-toast-action-color: currentColor;
+    --yorozu-toast-action-radius: 0;
+    --yorozu-toast-action-padding: 0;
+    --yorozu-toast-action-min-block: 0;
     --yorozu-toast-action-focus-bg: rgba(0, 0, 0, 0.08);
     --yorozu-toast-action-focus-color: initial;
     --yorozu-toast-action-focus-outline: none;

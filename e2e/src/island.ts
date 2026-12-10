@@ -38,6 +38,7 @@ createIsland({
     input,
     panel,
     backdrop,
+    backdropPassive: new URLSearchParams(location.search).has("passive"),
     level: () => "low",
 })
 

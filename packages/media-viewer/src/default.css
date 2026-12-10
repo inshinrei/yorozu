@@ -80,6 +80,11 @@
     }
 }
 
+:where([data-reduced]) [data-yorozu-media-strip][data-switch],
+[data-yorozu-media-strip][data-switch]:where([data-reduced]) {
+    animation: none;
+}
+
 [data-yorozu-media-pane] {
     position: absolute;
     inset: 0;

@@ -7,6 +7,13 @@ export const AVATAR_CROP_RUBBER_MAX_PX: number = 40
 export const AVATAR_CROP_SPRING_BACK_MS: number = 300
 export const AVATAR_CROP_SLIDER_REVEAL_MS: number = 160
 export const AVATAR_CROP_ZOOM_STEP_MS: number = 160
+/** Double click or double tap zooms to this factor over the cover scale at the pointer; the next one resets to fit. */
+export const AVATAR_CROP_DOUBLE_CLICK_ZOOM: number = 2
+/** Two taps closer than this (ms) and `AVATAR_CROP_DOUBLE_TAP_SLOP_PX` apart are a double tap. */
+export const AVATAR_CROP_DOUBLE_TAP_MS: number = 350
+export const AVATAR_CROP_DOUBLE_TAP_SLOP_PX: number = 24
+/** A press that moves less than this (px) and ends within `AVATAR_CROP_DOUBLE_TAP_MS` is a tap. */
+export const AVATAR_CROP_TAP_SLOP_PX: number = 4
 
 /** Natural image size and the crop window diameter, all in CSS px of the stage. */
 export type CropFrame = {

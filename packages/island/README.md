@@ -18,6 +18,10 @@ Assign `top` and `left` on the island root so the rest-tile origin sits on the t
 
 If you nest the backdrop under the island root, the root `z-index` creates a stacking context. The dimmer then paints over the shell. Raise the shell above `--yorozu-island-backdrop-z` in that case. Set backdrop token overrides on `[data-yorozu-island-backdrop]` or on a parent both nodes inherit from.
 
+## Dim-only backdrop
+
+By default the backdrop takes pointer events while the island is open, so a click on it closes with reason `"backdrop"`. Pass `backdropPassive: true` to `createIsland` when the backdrop only dims. It then keeps `pointer-events: none`, clicks reach the page, and a press outside the island still closes it with `"outside"` unless `closeOnOutside` is `false`. Use `closeOnOutside: false` too when the page underneath must stay usable with the island open. An `inertTarget` stays inert while the island is open, so clicks do not reach that node.
+
 ## Width on the shell
 
 `default.css` sets `width` on the shell. Animating that layout property is a deliberate exception. The node is small (40px rest, 560px max) and isolated with `contain: layout paint`. Do not add a CSS transition on shell `width`, `transform`, or `opacity`.
@@ -64,6 +68,13 @@ Placement chooses `"below"` or `"docked"` from the height after the `minHeight` 
 Once `"docked"`, it stays docked until you close it. Pass `prevMode: "docked"` on resize so a taller viewport does not jump it back to `"below"`. Height is locked at that call. Call it again on window resize with the same design height. Pass a lower `minHeight` when a short island should not be padded to 280px.
 
 `growFromRect` and `shrinkToRect` animate a node that you already laid out. Open translates and clips from a source rect. Close shrinks to a rect you pass. Both measure the island with `translate` set to `none`, then restore it. An in-flight offset is not part of the tile. If you omit `level`, they use `defaultLevel` from `@yorozu/animations`, the same way `createIsland` does. You own the DOM.
+
+Both take `durationMs` (shape duration; default 360 on open, 240 on close), `easing` (replaces the spring curve) and `reducedMs` (the fade at the reduced level; default 150). A custom `durationMs` re-solves the spring so the overshoot lands inside it. On close the fade delay and fade duration scale with it, so the fade still ends with the shape. `"low"` ignores all three and snaps.
+
+```ts
+growFromRect(el, { from, radiusTo: 22, durationMs: 560, reducedMs: 240 })
+shrinkToRect(el, { to: from, durationMs: 560, reducedMs: 240 })
+```
 
 `createActionIsland` opens a host-owned `position: fixed` node. You render the content. The session places the node, grows and shrinks it, traps Tab, and binds Esc, a catcher, and history. Focus returns to `invoker` unless the close reason is `submit`. If you omit `invoker`, the session uses the focused element when that element is outside the island. If the host already set a role, the session does not overwrite it.
 

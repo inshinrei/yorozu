@@ -40,6 +40,12 @@ export function playStagger(
         max?: number
         startMs?: number
         level?: () => AnimationLevel
+        /**
+         * Remove every animation once the stagger finishes, so no finished effect stays on a row.
+         * Fill is `"backwards"` (rows hold the first frame during their delay) and the rows return to
+         * their stylesheet state. The default keeps `fill: "both"` and the finished animations in place.
+         */
+        cleanup?: boolean
     },
 ): Playback {
     let { playback, resolve, isCancelled } = createPlayback()
@@ -65,7 +71,7 @@ export function playStagger(
             duration: options.durationMs,
             delay: delays[i] ?? 0,
             easing,
-            fill: "both",
+            fill: options.cleanup ? "backwards" : "both",
         })
         if (anim) anims.push(anim)
     }
@@ -82,7 +88,10 @@ export function playStagger(
     }
 
     void Promise.all(anims.map((anim) => anim.finished)).then(
-        () => resolve(true),
+        () => {
+            if (options.cleanup && !isCancelled()) for (let anim of anims) anim.cancel()
+            resolve(true)
+        },
         () => {
             if (!isCancelled()) resolve(false)
         },

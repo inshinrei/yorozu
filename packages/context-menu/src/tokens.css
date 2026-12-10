@@ -3,6 +3,7 @@
     --yorozu-menu-radius: 0.75rem;
     --yorozu-menu-pad-block: 0.25rem;
     --yorozu-menu-z: 1000;
+    --yorozu-menu-rest-opacity: 0;
     --yorozu-menu-bg: rgba(252, 252, 252, 0.86);
     --yorozu-menu-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 6px 20px rgba(0, 0, 0, 0.06);
     --yorozu-menu-color: #0d0d0d;

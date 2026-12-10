@@ -9,6 +9,7 @@ export const E2E_PROJECTS: readonly string[] = [
     "context-menu",
     "date-picker",
     "element-flight",
+    "host-hooks",
     "island",
     "media-viewer",
     "sortable",
@@ -19,13 +20,23 @@ export const E2E_PROJECTS: readonly string[] = [
 const SKIP_CHANGED_E2E = picomatch(["**/*.unit.ts", "**/*.md", "**/dist/**", "**/playground/**"])
 
 const PACKAGE_TO_E2E_PROJECTS: Readonly<Record<string, readonly string[]>> = {
-    animations: ["confirm-tooltip", "context-menu", "element-flight", "island", "media-viewer", "ui", "virtual-list"],
-    "confirm-tooltip": ["confirm-tooltip"],
-    "context-menu": ["confirm-tooltip", "context-menu", "island"],
-    island: ["island"],
-    "media-viewer": ["media-viewer"],
+    animations: [
+        "confirm-tooltip",
+        "context-menu",
+        "element-flight",
+        "host-hooks",
+        "island",
+        "media-viewer",
+        "ui",
+        "virtual-list",
+    ],
+    "confirm-tooltip": ["confirm-tooltip", "host-hooks"],
+    "context-menu": ["confirm-tooltip", "context-menu", "host-hooks", "island"],
+    island: ["host-hooks", "island"],
+    "media-viewer": ["host-hooks", "media-viewer"],
     sortable: ["sortable"],
-    ui: ["date-picker", "ui"],
+    toast: ["host-hooks"],
+    ui: ["date-picker", "host-hooks", "ui"],
     "virtual-list": ["media-viewer", "virtual-list"],
 }
 

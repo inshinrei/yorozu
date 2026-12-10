@@ -135,4 +135,65 @@ describe("playStagger", () => {
         expect(await playback.done).toBe(true)
         expect(settled).toBe(true)
     })
+
+    it("default fill is both and finished animations are not cancelled", async () => {
+        let cancels: Array<ReturnType<typeof vi.fn>> = []
+        animate = createFakeAnimate(() => {
+            let cancel = vi.fn()
+            cancels.push(cancel)
+            return { finished: Promise.resolve(), cancel }
+        })
+        stubAnimate()
+        let playback = playStagger([makeEl(false), makeEl(false)], ENTER, { durationMs: 200 })
+        expect(await playback.done).toBe(true)
+        for (let call of animate.mock.calls) expect(call[1]!.fill).toBe("both")
+        for (let cancel of cancels) expect(cancel).not.toHaveBeenCalled()
+    })
+
+    it("cleanup: fill is backwards and every animation is cancelled after the last one finishes", async () => {
+        let cancels: Array<ReturnType<typeof vi.fn>> = []
+        let finish: Array<() => void> = []
+        animate = createFakeAnimate(() => {
+            let cancel = vi.fn()
+            cancels.push(cancel)
+            let done!: () => void
+            let finished = new Promise<void>((resolve) => {
+                done = resolve
+            })
+            finish.push(done)
+            return { finished, cancel }
+        })
+        stubAnimate()
+        let playback = playStagger([makeEl(false), makeEl(false)], ENTER, { durationMs: 200, cleanup: true })
+        for (let call of animate.mock.calls) expect(call[1]!.fill).toBe("backwards")
+        finish[0]!()
+        await Promise.resolve()
+        await Promise.resolve()
+        expect(cancels[0]).not.toHaveBeenCalled()
+        finish[1]!()
+        expect(await playback.done).toBe(true)
+        for (let cancel of cancels) expect(cancel).toHaveBeenCalledTimes(1)
+    })
+
+    it("cleanup at med also uses backwards fill and cancels after finishing", async () => {
+        let cancels: Array<ReturnType<typeof vi.fn>> = []
+        animate = createFakeAnimate(() => {
+            let cancel = vi.fn()
+            cancels.push(cancel)
+            return { finished: Promise.resolve(), cancel }
+        })
+        stubAnimate()
+        let playback = playStagger([makeEl(false)], ENTER, { durationMs: 200, cleanup: true, level: () => "med" })
+        expect(animate.mock.calls[0]![1]!.fill).toBe("backwards")
+        expect(await playback.done).toBe(true)
+        expect(cancels[0]).toHaveBeenCalledTimes(1)
+    })
+
+    it("cleanup at low writes the last frame and has nothing to cancel", async () => {
+        let el = makeEl(false)
+        let playback = playStagger([el], ENTER, { durationMs: 200, cleanup: true, level: () => "low" })
+        expect(animate).not.toHaveBeenCalled()
+        expect(el.style.opacity).toBe("1")
+        expect(await playback.done).toBe(true)
+    })
 })

@@ -230,6 +230,42 @@ describe("createIsland", () => {
         expect(onClose).toHaveBeenCalledWith("backdrop")
     })
 
+    it("backdropPassive: the backdrop never takes pointer events, open or closed", async () => {
+        island = mount({ backdropPassive: true })
+        expect(backdrop.style.pointerEvents).toBe("none")
+        await island.open().done
+        expect(backdrop.style.pointerEvents).toBe("none")
+        island.close("api")
+        await Promise.resolve()
+        expect(backdrop.style.pointerEvents).toBe("none")
+    })
+
+    it("backdropPassive: a press outside still closes through closeOnOutside", async () => {
+        island = mount({ backdropPassive: true })
+        await island.open().done
+        outside.dispatchEvent(pointerdown())
+        await Promise.resolve()
+        expect(onClose).toHaveBeenCalledWith("outside")
+    })
+
+    it("backdropPassive with closeOnOutside: false leaves the island open on outside presses", async () => {
+        island = mount({ backdropPassive: true, closeOnOutside: false })
+        await island.open().done
+        outside.dispatchEvent(pointerdown())
+        expect(island.phase).toBe("open")
+        expect(onClose).not.toHaveBeenCalled()
+    })
+
+    it("default: the backdrop takes pointer events while open and releases them on close", async () => {
+        island = mount()
+        expect(backdrop.style.pointerEvents).toBe("none")
+        await island.open().done
+        expect(backdrop.style.pointerEvents).toBe("auto")
+        island.close("api")
+        await Promise.resolve()
+        expect(backdrop.style.pointerEvents).toBe("none")
+    })
+
     it("pointerdown on the shell during closing reopens", async () => {
         island = mount()
         await island.open().done

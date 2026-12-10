@@ -11,10 +11,14 @@ import {
 
 describe("mapChangedFilesToE2eProjects", () => {
     it("maps package src to its project and dependents", () => {
-        expect(mapChangedFilesToE2eProjects(["packages/confirm-tooltip/src/session.ts"])).toEqual(["confirm-tooltip"])
+        expect(mapChangedFilesToE2eProjects(["packages/confirm-tooltip/src/session.ts"])).toEqual([
+            "confirm-tooltip",
+            "host-hooks",
+        ])
         expect(mapChangedFilesToE2eProjects(["packages/context-menu/src/session.ts"])).toEqual([
             "confirm-tooltip",
             "context-menu",
+            "host-hooks",
             "island",
         ])
         expect(mapChangedFilesToE2eProjects(["packages/virtual-list/src/list.ts"])).toEqual([
@@ -22,12 +26,17 @@ describe("mapChangedFilesToE2eProjects", () => {
             "virtual-list",
         ])
         expect(mapChangedFilesToE2eProjects(["packages/sortable/src/session.ts"])).toEqual(["sortable"])
-        expect(mapChangedFilesToE2eProjects(["packages/media-viewer/src/attach.ts"])).toEqual(["media-viewer"])
-        expect(mapChangedFilesToE2eProjects(["packages/island/src/session.ts"])).toEqual(["island"])
+        expect(mapChangedFilesToE2eProjects(["packages/media-viewer/src/attach.ts"])).toEqual([
+            "host-hooks",
+            "media-viewer",
+        ])
+        expect(mapChangedFilesToE2eProjects(["packages/island/src/session.ts"])).toEqual(["host-hooks", "island"])
+        expect(mapChangedFilesToE2eProjects(["packages/toast/src/attach.ts"])).toEqual(["host-hooks"])
         expect(mapChangedFilesToE2eProjects(["packages/animations/src/overscroll-bounce/session.ts"])).toEqual([
             "confirm-tooltip",
             "context-menu",
             "element-flight",
+            "host-hooks",
             "island",
             "media-viewer",
             "ui",
@@ -35,9 +44,14 @@ describe("mapChangedFilesToE2eProjects", () => {
         ])
         expect(mapChangedFilesToE2eProjects(["packages/ui/src/avatar-cropper/session.ts"])).toEqual([
             "date-picker",
+            "host-hooks",
             "ui",
         ])
-        expect(mapChangedFilesToE2eProjects(["packages/ui/src/calendar/date-picker.ts"])).toEqual(["date-picker", "ui"])
+        expect(mapChangedFilesToE2eProjects(["packages/ui/src/calendar/date-picker.ts"])).toEqual([
+            "date-picker",
+            "host-hooks",
+            "ui",
+        ])
     })
 
     it("maps e2e page files to that project", () => {
@@ -48,6 +62,7 @@ describe("mapChangedFilesToE2eProjects", () => {
         expect(mapChangedFilesToE2eProjects(["e2e/tests/date-picker.spec.ts"])).toEqual(["date-picker"])
         expect(mapChangedFilesToE2eProjects(["e2e/src/date-picker.ts"])).toEqual(["date-picker"])
         expect(mapChangedFilesToE2eProjects(["e2e/date-picker.html"])).toEqual(["date-picker"])
+        expect(mapChangedFilesToE2eProjects(["e2e/tests/host-hooks.spec.ts"])).toEqual(["host-hooks"])
     })
 
     it("maps shared e2e infra to all projects", () => {
@@ -59,7 +74,7 @@ describe("mapChangedFilesToE2eProjects", () => {
 
     it("ignores unit tests, markdown, dist, playground, and unrelated packages", () => {
         expect(mapChangedFilesToE2eProjects(["packages/confirm-tooltip/src/session.unit.ts"])).toEqual([])
-        expect(mapChangedFilesToE2eProjects(["packages/toast/src/session.ts"])).toEqual([])
+        expect(mapChangedFilesToE2eProjects(["packages/utils/src/index.ts"])).toEqual([])
         expect(mapChangedFilesToE2eProjects(["packages/animations/src/overscroll-bounce/session.unit.ts"])).toEqual([])
         expect(mapChangedFilesToE2eProjects(["README.md"])).toEqual([])
         expect(mapChangedFilesToE2eProjects(["packages/media-viewer/playground/src/main.ts"])).toEqual([])

@@ -85,9 +85,17 @@ The session writes `--yorozu-avatar-crop-diameter` on the stage and `--yorozu-av
 
 `load()` returns `false` when the image has no `naturalWidth` (broken decode, or an SVG with no intrinsic size).
 
+### Double click, Safari pinch, zoom anchor
+
+- A double click or double tap zooms to 2x the cover scale at the pointer, and resets to fit when already zoomed (`doubleClick: false` turns it off, `doubleClickZoom` sets the factor; `onChange` reason `"double"`). A tap is a press that moves under 4 px; two taps within 350 ms and 24 px make a double.
+- Safari's `gesture*` events (trackpad and iOS pinch) zoom around the gesture point. Chrome and Firefox pinch through the pointer path and the ctrl-wheel, so nothing is applied twice.
+- `zoomBy(factor, anchor?)` keeps `anchor` fixed on screen. Pass `{ x, y }` in px from the crop centre or `{ clientX, clientY }`. Without it the crop centre stays fixed.
+
+Reduced motion: at `"med"` the zoom runs 150 ms linear, at `"low"` it is instant. The double-click and gesture paths follow the same `level`.
+
 ### Export
 
-`rect()` returns the square crop in natural image pixels. `toBlob()` draws it to a canvas (default 512 px JPEG, quality 0.9). JPEG gets a white fill so transparent corners stay light. Pass `background` to override. The canvas is not larger than the crop unless `upscale: true`. A cross-origin image without CORS taints the canvas and `toBlob()` resolves `null`; use `rect()` and crop on the server, or load the file through `URL.createObjectURL`.
+`drawTo(canvas, opts)` paints the crop into a canvas you own, synchronously, and returns `false` when it cannot. Use it for live previews or several sizes. `rect()` returns the square crop in natural image pixels. `toBlob()` draws it to a canvas (default 512 px JPEG, quality 0.9). JPEG gets a white fill so transparent corners stay light. Pass `background` to override. The canvas is not larger than the crop unless `upscale: true`. A cross-origin image without CORS taints the canvas and `toBlob()` resolves `null`; use `rect()` and crop on the server, or load the file through `URL.createObjectURL`.
 
 ## Date picker
 
@@ -177,3 +185,7 @@ Svelte and React wrap the same factory. Call it in `onMount` or `useEffect`, and
 Overlay mode hides the native scrollbar on `[data-yorozu-scroll-area][data-yorozu-scroll-mode="overlay"]` only. The rail takes no layout space. It shows on scroll and on pointer enter, then fades after `--yorozu-scroll-idle` (900 ms) unless the pointer is over the scroller, over the rail, or dragging. The whole shown rail is the hover and click target: hovering the empty track grows the thumb from 4 px to 8 px and shows the track fill; a track click pages toward the click. The rail paint is `pointer-events: none` except the thumb, so a tap on an overlay in that strip reaches the overlay with no prior move. Pointer geometry over the rail still heats the track and pages. While a menu, confirm, date picker, open popover, `role="menu"`, `role="dialog"`, or any overlay outside the scroller occupies that point, the rail sets `data-pass` and also yields the thumb. A control inside the scroller that matches `SCROLL_AREA_INTERACTIVE_SELECTOR` does the same, except over the thumb, on the scroller itself, or on a match as tall as the viewport. A disabled button, input, select, or textarea, or any match with `aria-disabled="true"`, is not in that selector, so the press pages. Thumb drag steps `scrollTop` from pointer movement; growing content mid-drag leaves `scrollTop` still. `reducedMotion` defaults to `matchMedia("(prefers-reduced-motion: reduce)").matches`; with it true the click jumps instead of gliding, and the CSS drops the fades and the thumb grow. Wheel over the rail scrolls the scroller once (the default scroll is cancelled). The rail sits on `document.body`, so a `data-theme` on a wrapper does not reach it: pass `theme: "light" | "dark"` or set `data-theme` on `<html>`. Appending or removing children of the scroller re-measures the thumb.
 
 `insetTop` and `insetBottom` are numbers or getters, for a sticky header or composer that covers the scroller. Geometry is `scrollGeom`. Tokens live on `[data-yorozu-scroll-rail]` because the rail is not inside the scroller.
+
+## Reduced motion in CSS
+
+The reduced rules in `default.css` apply under `@media (prefers-reduced-motion: reduce)` and under `[data-reduced]`. Put `data-reduced` on the component or on any ancestor (`<html data-reduced>`) to follow an in-app Reduce motion toggle without reloading. Remove it to go back to the OS setting. Pair it with `setLevelSource(() => "med")` from `@yorozu/animations` for the scripted animations.

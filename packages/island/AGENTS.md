@@ -90,6 +90,9 @@ type GrowFromRectOpts = {
     radiusTo: number
     stagger?: HTMLElement[]
     level?: () => AnimationLevel
+    durationMs?: number
+    easing?: string
+    reducedMs?: number
 }
 
 type Island = {
@@ -120,6 +123,7 @@ type IslandConfig = {
     input: HTMLInputElement
     panel?: HTMLElement
     backdrop?: HTMLElement
+    backdropPassive?: boolean
     content?: () => HTMLElement[]
     panelContent?: () => HTMLElement[]
     getTargetWidth?: () => number
@@ -183,6 +187,9 @@ type ShrinkToRectOpts = {
     radiusTo?: number
     stagger?: HTMLElement[]
     level?: () => AnimationLevel
+    durationMs?: number
+    easing?: string
+    reducedMs?: number
 }
 
 function trapTab(root: HTMLElement, event: KeyboardEvent): void
@@ -194,7 +201,7 @@ function trapTab(root: HTMLElement, event: KeyboardEvent): void
 - `createIsland`: `escape` `"clear-then-close"`, `closeOnOutside` true, `restoreFocus` true, `history` true, `shortcut` `{ key: "k", meta: true, ctrl: true }`. Pass `shortcut: false` to disable. `level` defaults to `defaultLevel` from `@yorozu/animations`. `getTargetWidth` defaults to `computeIslandWidth` with `maxWidth` 560 and the trigger rect. Sets `role="dialog"` and `aria-modal="true"` when `root` has no role. Back drops the history layer before close. `open()` after that, including while the island is still closing, pushes a new entry. `destroy()` releases that entry.
 - `label` sets `aria-label` when `root` has no `aria-labelledby`. `labelledBy` sets `aria-labelledby` and removes `aria-label`. Omit both to leave a host name, or to leave the dialog unnamed.
 - `createActionIsland`: `level` defaults to `defaultLevel` from `@yorozu/animations`. `history` defaults on. Dock shift uses `ISLAND_OPEN_MS` only when `canAnimateFull` is true.
-- `growFromRect` / `shrinkToRect`: `level` defaults to `defaultLevel`.
+- `growFromRect` / `shrinkToRect`: `level` defaults to `defaultLevel`. `durationMs` defaults to 360 (grow) and 240 (shrink); the spring is re-solved for a custom value. `easing` replaces the spring. `reducedMs` (default 150) is the fade at `"med"`. On shrink the 30 ms shape delay, the 190 ms fade delay and the 90 ms fades scale with `durationMs / 240`.
 - `ISLAND_OPEN_MS` 360, `ISLAND_CLOSE_MS` 270, `ISLAND_REDUCED_MS` 150, `ISLAND_REST_PX` 40. `ISLAND_HISTORY_STATE` is `{ yorozuIsland: 1 }`.
 - `placeActionIsland` uses the exported `ACTION_ISLAND_*` pixel constants when the matching input field is omitted.
 - `fitRow`: `gap` 0, `minVisible` 0. When every item fits, `hidden` is 0 and there is no overflow tile.

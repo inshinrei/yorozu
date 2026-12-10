@@ -91,6 +91,14 @@
     }
 }
 
+:where([data-reduced]) [data-yorozu-confirm-danger]:focus-visible,
+[data-yorozu-confirm-danger]:focus-visible:where([data-reduced]) {
+    background: var(--yorozu-confirm-danger-focus-bg, color-mix(in srgb, var(--yorozu-confirm-danger-bg) 80%, black));
+    color: var(--yorozu-confirm-danger-focus-color, var(--yorozu-confirm-danger-color));
+    outline: var(--yorozu-confirm-danger-focus-outline, none);
+    transition: none;
+}
+
 @media (forced-colors: active) {
     [data-yorozu-confirm-danger]:focus-visible {
         outline: 2px solid CanvasText;

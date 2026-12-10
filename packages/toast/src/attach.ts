@@ -27,6 +27,11 @@ import {
 export type AttachToastRootOpts = {
     level?: () => AnimationLevel
     prefersReducedMotion?: () => boolean
+    /**
+     * Render the close "×" button. Default `true`. `false` paints no button and
+     * the toast drops the close gutter (`data-no-close`). A function decides per toast.
+     */
+    closeButton?: boolean | ((record: ToastRecord<ToastContent>) => boolean)
 }
 
 const TOAST_ANCHOR_OFFSET: number = 8
@@ -432,7 +437,17 @@ function swapContent<T extends ToastContent>(
     })
 }
 
-function createToastShell<T>(record: ToastRecord<T>): { el: HTMLElement; contentEl: HTMLElement } {
+function wantsCloseButton<T>(opts: AttachToastRootOpts | undefined, record: ToastRecord<T>): boolean {
+    let flag = opts?.closeButton
+    if (flag === undefined) return true
+    if (typeof flag === "function") return flag(record as ToastRecord<ToastContent>)
+    return flag
+}
+
+function createToastShell<T>(
+    record: ToastRecord<T>,
+    opts?: AttachToastRootOpts,
+): { el: HTMLElement; contentEl: HTMLElement } {
     let el = document.createElement("div")
     el.setAttribute("data-yorozu-toast", "")
     syncSize(el, record)
@@ -443,12 +458,16 @@ function createToastShell<T>(record: ToastRecord<T>): { el: HTMLElement; content
     contentEl.setAttribute("data-yorozu-toast-content", "")
     el.append(contentEl)
 
-    let close = document.createElement("button")
-    close.type = "button"
-    close.setAttribute("data-yorozu-toast-close", "")
-    close.setAttribute("aria-label", "Close")
-    close.textContent = "×"
-    el.append(close)
+    if (wantsCloseButton(opts, record)) {
+        let close = document.createElement("button")
+        close.type = "button"
+        close.setAttribute("data-yorozu-toast-close", "")
+        close.setAttribute("aria-label", "Close")
+        close.textContent = "×"
+        el.append(close)
+    } else {
+        el.setAttribute("data-no-close", "")
+    }
     syncPermanent(el, record.permanent)
     return { el, contentEl }
 }
@@ -614,7 +633,7 @@ export function attachToastRoot<T extends ToastContent>(
                 }
                 continue
             }
-            let shell = createToastShell(record)
+            let shell = createToastShell(record, opts)
             let painted = mountToast(
                 shell,
                 record,
@@ -640,7 +659,7 @@ export function attachToastRoot<T extends ToastContent>(
             let existing = items.get(record.id)
             if (record.exiting && depth > 0) {
                 if (!existing) {
-                    let shell = createToastShell(record)
+                    let shell = createToastShell(record, opts)
                     syncStackItem(shell.el, depth)
                     existing = mountToast(shell, record, session, stackLane, index, "stack", depth, true, getLevel)
                     items.set(record.id, existing)
@@ -674,7 +693,7 @@ export function attachToastRoot<T extends ToastContent>(
                 }
                 continue
             }
-            let shell = createToastShell(record)
+            let shell = createToastShell(record, opts)
             syncStackItem(shell.el, depth)
             let painted = mountToast(shell, record, session, stackLane, index, "stack", depth, record.exiting, getLevel)
             items.set(record.id, painted)
