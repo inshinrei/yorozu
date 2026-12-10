@@ -21,7 +21,7 @@ Undo, Retry, and close show focus as a fill. Default styles draw no focus outlin
 
 ## Optional close button
 
-`attachToastRoot(session, root, { closeButton: false })` paints no "×". The toast gets `data-no-close` and drops the close gutter. Padding then comes from `--yorozu-toast-padding` alone. The default token is symmetric on the inline axis. A host that kept the trailing inset in `--yorozu-toast-close-gutter` puts that length in `--yorozu-toast-padding`. A `padding-inline-end` rule on `[data-yorozu-toast]` sets that inset when the rule loads after the package CSS. A function `(record) => boolean` decides per toast. The default is `true`. Dismissal by timer, `session.dismiss(id)` and the action button still work.
+`attachToastRoot(session, root, { closeButton: false })` paints no "×". The toast gets `data-no-close` and drops the close gutter. Padding then comes from `--yorozu-toast-padding` alone. The default token is symmetric on the inline axis. A host that kept the trailing inset in `--yorozu-toast-close-gutter` puts that length on the inline-end side of `--yorozu-toast-padding`. A `padding-inline-end` rule on `[data-yorozu-toast]` sets that inset when the rule loads after the package CSS. A function `(record) => boolean` decides per toast. The default is `true`. Dismissal by timer, `session.dismiss(id)` and the action button still work.
 
 ## Filled action
 
