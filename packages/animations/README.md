@@ -197,6 +197,8 @@ animateFrom(shell, "width", "400px", { durationMs: open.durationMs, easing: open
 
 `SPRING_SMOOTH`, `SPRING_SNAPPY`, and `SPRING_BOUNCY` match iOS 17 (duration 0.5s, bounce 0 / 0.15 / 0.3). Pass `durationMs` to truncate the sample window and pin the last point to 1. When `CSS.supports("animation-timing-function", "linear(0, 1)")` is false, `easing` is `MOTION_EASE` and `durationMs` is still the settle or truncated time.
 
+`clampLinearOvershoot(easing)` sets every point from the first one at or above 1 to 1, so the spring stops at its target and never passes it. `normalizeLinearEnd(easing)` divides every point by the second-to-last one and pins the last to 1, which removes the final jump of a spring cut off before it settles. Both return any other easing string (such as the `MOTION_EASE` fallback) unchanged. `normalizeLinearEnd` is meant for critically damped or overdamped springs. On an underdamped spring it rescales by a ringing sample.
+
 ## Stagger
 
 Cap delays for entering rows. Items past `max` share the last delay. Hidden nodes (`offsetParent === null`) skip and do not consume a step.
@@ -266,7 +268,7 @@ The host places the shell and the panel. For `align: "end"`, put both on their r
 
 `align` defaults to `"start"`. The shell still grows from a 40px tile at the top-left. `"end"` keeps that tile on the right-hand end. `restWidth` is a number or a function. A fresh open starts the width tween at that width, and close returns the shell width to the same value. When `restWidth` is omitted or not a finite number, the tween uses `restPx`.
 
-`overshoot` defaults to `true`. When `overshoot` is omitted or `true`, shell width, shell scale, and panel clip keep their spring easing strings. When it is `false`, those properties use the clamped open curves and the normalized close curve. `expand.easing` exposes the raw springs and those curves.
+`overshoot` defaults to `true`. When `overshoot` is omitted or `true`, shell width, shell scale, and panel clip keep their spring easing strings. When it is `false`, those properties use the clamped open curves and the normalized close curve. `expand.easing` exposes the raw springs and those curves. The panel width tween follows the shell width curve, so a panel placed by its far edge never passes its final width either. Panel `translateY` keeps the raw spring (a peak under 0.1px).
 
 ## Layout size writer
 

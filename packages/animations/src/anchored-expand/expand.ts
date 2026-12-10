@@ -399,7 +399,7 @@ export function createAnchoredExpand(config: AnchoredExpandConfig): AnchoredExpa
             let panelDelay = delayOf(timing.open.panelDelayMs)
             play(panel, "width", px(width), {
                 durationMs: timing.open.shapeMs,
-                easing: openSpring.easing,
+                easing: widthScaleOpen,
                 from: restFrom(px(restWidth)),
             })
             play(panel, "opacity", "1", {
