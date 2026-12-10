@@ -51,6 +51,10 @@ export interface LintConfig {
         enabled?: boolean
         exclude?: Array<string>
     }
+    preferLet?: {
+        enabled?: boolean
+        exclude?: Array<string>
+    }
 }
 
 export interface RootConfigObject {

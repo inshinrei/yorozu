@@ -18,6 +18,8 @@ jobs:
                   node-version: 22
                   cache: pnpm
             - run: pnpm install
+            - run: pnpm typecheck
+            - run: pnpm exec tsx packages/build/src/cli/main.ts lint --since=${{ github.event.pull_request.base.sha || github.event.before }}
             - run: pnpm exec playwright install --with-deps chromium
             - name: E2E changed
               run: pnpm exec tsx packages/build/src/cli/main.ts e2e --changed --since=${{ github.event.pull_request.base.sha || github.event.before }}

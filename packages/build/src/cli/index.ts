@@ -5,10 +5,12 @@ export { generateDepsGraph } from "./commands/gen-deps-graph"
 export { runContinuousRelease } from "./commands/cr"
 export { validatePreferProtected } from "./commands/lint/validate-prefer-protected"
 export type { PreferProtectedError } from "./commands/lint/validate-prefer-protected"
+export { validatePreferLet, findPreferLetIssues } from "./commands/lint/validate-prefer-let"
+export type { PreferLetError } from "./commands/lint/validate-prefer-let"
+export { findVersionPolicyErrors, findLockstepErrors } from "./commands/lint/validate-version-policy"
+export type { VersionPolicyError, LockstepError } from "./commands/lint/validate-version-policy"
+export { findAgentsDocIssues } from "./commands/lint/validate-agents-doc"
+export type { AgentsDocError } from "./commands/lint/validate-agents-doc"
 export { validateWorkspaceDeps } from "./commands/lint/validate-workspace-deps"
-export type {
-    ExternalDepsError,
-    InternalDepsError,
-    WorkspaceDepsError,
-} from "./commands/lint/validate-workspace-deps"
+export type { ExternalDepsError, InternalDepsError, WorkspaceDepsError } from "./commands/lint/validate-workspace-deps"
 export * from "./log"
