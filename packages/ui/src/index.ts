@@ -1,9 +1,13 @@
 export type { CropFrame, CropPoint, CropRect, CropState } from "./avatar-cropper/geometry"
 export {
+    AVATAR_CROP_DOUBLE_CLICK_ZOOM,
+    AVATAR_CROP_DOUBLE_TAP_MS,
+    AVATAR_CROP_DOUBLE_TAP_SLOP_PX,
     AVATAR_CROP_MAX_ZOOM,
     AVATAR_CROP_RUBBER_MAX_PX,
     AVATAR_CROP_SLIDER_REVEAL_MS,
     AVATAR_CROP_SPRING_BACK_MS,
+    AVATAR_CROP_TAP_SLOP_PX,
     AVATAR_CROP_ZOOM_STEP,
     AVATAR_CROP_ZOOM_STEP_MS,
     cropBounds,
@@ -17,7 +21,9 @@ export {
     zoomCropAt,
 } from "./avatar-cropper/geometry"
 export type {
+    AvatarCropAnchor,
     AvatarCropChangeReason,
+    AvatarCropDrawOpts,
     AvatarCropper,
     AvatarCropperConfig,
     AvatarCropToBlobOpts,

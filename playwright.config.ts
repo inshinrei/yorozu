@@ -26,6 +26,7 @@ export default defineConfig({
         { name: "context-menu", testMatch: /context-menu.*\.spec\.ts/ },
         { name: "date-picker", testMatch: /date-picker\.spec\.ts/ },
         { name: "element-flight", testMatch: /element-flight\.spec\.ts/ },
+        { name: "host-hooks", testMatch: /host-hooks\.spec\.ts/ },
         { name: "island", testMatch: /island\.spec\.ts/ },
         { name: "media-viewer", testMatch: /media-viewer.*\.spec\.ts/ },
         { name: "sortable", testMatch: /sortable\.spec\.ts/ },

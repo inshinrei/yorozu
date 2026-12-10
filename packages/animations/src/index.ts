@@ -250,6 +250,16 @@ export {
 export type { ScrollTweenOptions } from "./scroll-tween/scroll"
 export { SCROLL_TWEEN_MS, playScrollTween } from "./scroll-tween/scroll"
 
+export type { ShakeAxis, ShakeOptions } from "./shake/shake"
+export {
+    SHAKE_EASING,
+    SHAKE_MS,
+    SHAKE_OFFSETS,
+    SHAKE_REDUCED_MS,
+    SHAKE_REDUCED_OPACITY,
+    playShake,
+} from "./shake/shake"
+
 export type { RippleOptions } from "./ripple/ripple"
 export { RIPPLE_COLOR, RIPPLE_EASING, RIPPLE_MS, RIPPLE_SIZE_PX, playRipple } from "./ripple/ripple"
 

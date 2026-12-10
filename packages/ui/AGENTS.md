@@ -21,29 +21,41 @@ const AVATAR_CROP_SPRING_BACK_MS: number = 300
 
 const AVATAR_CROP_ZOOM_STEP: number = 1.25
 
+const AVATAR_CROP_DOUBLE_CLICK_ZOOM: number = 2
+
+const AVATAR_CROP_DOUBLE_TAP_MS: number = 350
+
+const AVATAR_CROP_DOUBLE_TAP_SLOP_PX: number = 24
+
+const AVATAR_CROP_TAP_SLOP_PX: number = 4
+
 const AVATAR_CROP_ZOOM_STEP_MS: number = 160
 
-type AvatarCropChangeReason = "load" | "drag" | "pinch" | "wheel" | "slider" | "key" | "settle" | "api"
+type AvatarCropChangeReason = "load" | "drag" | "pinch" | "wheel" | "slider" | "key" | "settle" | "api" | "double"
+
+type AvatarCropAnchor = CropPoint | { clientX: number; clientY: number }
 
 type AvatarCropper = {
     readonly state: CropState
     load(): boolean
     relayout(): void
-    zoomBy(factor: number): Playback
+    zoomBy(factor: number, anchor?: AvatarCropAnchor): Playback
     reset(): Playback
     setState(next: CropState): CropState
     rect(): CropRect
+    drawTo(canvas: HTMLCanvasElement, opts?: AvatarCropDrawOpts): boolean
     toBlob(opts?: AvatarCropToBlobOpts): Promise<Blob | null>
     destroy(): void
 }
 
-type AvatarCropToBlobOpts = {
+type AvatarCropDrawOpts = {
     size?: number
     type?: string
-    quality?: number
     background?: string
     upscale?: boolean
 }
+
+type AvatarCropToBlobOpts = AvatarCropDrawOpts & { quality?: number }
 
 type AvatarCropperConfig = {
     stage: HTMLElement
@@ -55,6 +67,8 @@ type AvatarCropperConfig = {
     onChange?: (state: CropState, reason: AvatarCropChangeReason) => void
     announce?: (percent: number) => void
     valueText?: (percent: number) => string
+    doubleClick?: boolean
+    doubleClickZoom?: number
 }
 
 type CropFrame = { imageWidth: number; imageHeight: number; diameter: number; maxZoom?: number }
@@ -315,6 +329,10 @@ function scrollGeom(m: ScrollMetrics): ScrollGeom
 - `inset`: 8
 - `maxZoom`: `AVATAR_CROP_MAX_ZOOM`
 - `level`: `defaultLevel` from `@yorozu/animations`
+- `doubleClick` true, `doubleClickZoom` `AVATAR_CROP_DOUBLE_CLICK_ZOOM` (2). Two taps within 350 ms and 24 px (each moving under 4 px) zoom to 2x the cover scale at the pointer; when already zoomed they reset to fit. Reason `"double"`, animated over `AVATAR_CROP_ZOOM_STEP_MS` (160) at `"high"`, 150 ms linear at `"med"`, instant at `"low"`.
+- Safari `gesturestart` / `gesturechange` / `gestureend` pinch the crop around the gesture point (reason `"pinch"`, then `"settle"`). They are ignored while two pointers are down, so touch pinch is not applied twice.
+- `zoomBy(factor, anchor?)`: no anchor keeps the crop centre fixed. `anchor` is `{ x, y }` in px from the crop centre or `{ clientX, clientY }`.
+- `drawTo(canvas, opts)` is the synchronous half of `toBlob`: same `size`, `type`, `background`, `upscale` defaults; returns `false` without a 2d context or when `drawImage` throws.
 - `toBlob`: `size` 512, `type` `"image/jpeg"`, `quality` 0.9, `upscale` false. JPEG fills `#ffffff` unless `background` is set.
 - `createCalendar`: `weekStartsOn` 1. `now` is `() => new Date()`.
 - `createDatePicker`: `theme` `"auto"`, `size` `"compact"`. `time` omitted is off. `time: true` or a `DatePickerTimeOpts` object uses `step` 5, `quick` `["09:00", "13:00", "18:00"]`, `initial` `"09:00"`. `reducedMotion` defaults to `matchMedia("(prefers-reduced-motion: reduce)").matches`. `views` omitted is `["days", "months", "years"]`; `initialView` omitted is `"days"`. `"years"` without `"months"` still enables months. `DATE_PICKER_MONTH_MS` 220, `DATE_PICKER_VIEW_MS` 220, `DATE_PICKER_VIEW_REDUCED_MS` 150, `DATE_PICKER_VIEW_SCALE` 0.92.

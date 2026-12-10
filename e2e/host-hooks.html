@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="color-scheme" content="light dark" />
+        <title>host hooks e2e</title>
+        <style>
+            body {
+                margin: 0;
+                padding: 24px;
+                font:
+                    15px system-ui,
+                    sans-serif;
+            }
+            #toasts {
+                position: relative;
+                min-height: 200px;
+            }
+            #scope {
+                width: 280px;
+                padding: 12px;
+                background: var(--yorozu-confirm-bg);
+                color: var(--yorozu-confirm-color);
+                border-radius: var(--yorozu-confirm-radius);
+            }
+        </style>
+    </head>
+    <body>
+        <div id="toasts"></div>
+        <div data-yorozu-menu id="menu" role="menu"><div role="menuitem">One</div></div>
+        <div id="scope" data-yorozu-confirm-scope>
+            <div data-yorozu-confirm-title>Delete chat?</div>
+            <div data-yorozu-confirm-desc>This cannot be undone.</div>
+            <div data-yorozu-confirm-actions><button type="button" data-yorozu-confirm-danger>Delete</button></div>
+        </div>
+        <div data-yorozu-avatar-crop-slider id="slider"><input type="range" aria-label="Zoom" /></div>
+        <script type="module" src="./src/host-hooks.ts"></script>
+    </body>
+</html>

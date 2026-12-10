@@ -647,6 +647,8 @@ function playPresencePop(el: HTMLElement, options?: PresencePopOptions): Playbac
 
 function playRipple(host: HTMLElement, options: RippleOptions): Playback
 
+function playShake(el: HTMLElement, options?: ShakeOptions): Playback
+
 function playScrollTween(el: HTMLElement, options: ScrollTweenOptions): Playback
 
 function playSendFlight(options: SendFlightOptions): Playback | null
@@ -663,6 +665,7 @@ function playStagger(
         max?: number
         startMs?: number
         level?: () => AnimationLevel
+        cleanup?: boolean
     },
 ): Playback
 
@@ -763,6 +766,28 @@ function resolveViewSlideMode(level: AnimationLevel, kind: ViewSlideKind): ViewS
 const RIPPLE_COLOR: string = "currentColor"
 
 const RIPPLE_EASING: string = MOTION_EASE_OUT
+
+const SHAKE_MS: number = 360
+
+const SHAKE_REDUCED_MS: number = 150
+
+const SHAKE_EASING: string = "linear"
+
+const SHAKE_OFFSETS: readonly number[] = [0, -8, 8, -6, 6, -2.8, 0]
+
+const SHAKE_REDUCED_OPACITY: number = 0.55
+
+type ShakeAxis = "x" | "y"
+
+type ShakeOptions = {
+    offsets?: readonly number[]
+    durationMs?: number
+    axis?: ShakeAxis
+    easing?: string
+    reducedMs?: number
+    reducedOpacity?: number
+    level?: () => AnimationLevel
+}
 
 const RIPPLE_MS: number = MOTION_UI_MS
 
@@ -1134,7 +1159,7 @@ function zoomTransform(state: ZoomState): string
 - `createCrossfade`: `cell`, `items`, and `active` are required. `active` is `keyof items & string`. Construction paints `active` with no transition. The cell gets inline `display: inline-grid`, `position: relative`, and `overflow: hidden`. Each item gets `grid-area: 1 / 1`, `justify-self: start`, and `min-inline-size: 0`. The active item stays in flow at opacity `1`, with no `aria-hidden`, and `inert` false. Every other item is `position: absolute`, `inset-inline-start: 0`, `inset-block-start: 0`, opacity `0`, `aria-hidden="true"`, and `inert`. `width` defaults to `true`. `durationMs` defaults to `CROSSFADE_IN_MS` (180) and is the incoming fade at `"high"` only. `widthMs` defaults to `CROSSFADE_WIDTH_MS` (220). `widthDelayMs` defaults to 0. It is a number or `(from, to) => number`. `from` is the active key and `to` is the key passed to `show`. A number applies to every `"high"` width tween. The function runs on a `show` that changes the key while `width` is true, including at `"med"` and `"low"`. Only that `"high"` tween uses the returned delay. `show` takes no per-call options. `"med"` and `"low"` ignore the delay. `staggerMs` defaults to `CROSSFADE_STAGGER_MS` (40). `reducedMs` defaults to `CROSSFADE_REDUCED_MS` (120). `level` defaults to `defaultLevel` and is read on each `show`, so an omitted `level` follows `setLevelSource`. The outgoing fade at `"high"` is `CROSSFADE_OUT_MS` (100) with `CROSSFADE_EASING` and delay 0. It is not an option. The incoming fade at `"high"` uses `durationMs`, `CROSSFADE_EASING`, and delay `staggerMs` only when that item's opacity is `<= 0.01`. Any higher opacity uses delay 0. `"high"` tweens width only when `width` is true and the cell's max-content used width with the incoming item in flow differs from the cell's current used width by more than 1px. The from width is `parseFloat(getComputedStyle(cell).width)`. A running width animation is committed and cancelled before that read, so an interrupt continues from the current used width. The target puts the incoming item in flow, sets the cell to `width: max-content` and `flex-shrink: 0` only for that read, reads that same property, then restores the previous inline width and `flex-shrink` before the tween. That used width is the cell's own `width` under its `box-sizing`: padding and border are included when `box-sizing` is `border-box`. A scaled ancestor does not change that computed width. When the value is `auto` or not a number, the measure uses `getBoundingClientRect().width`. The tween uses `widthMs`, the resolved `widthDelayMs`, and `CROSSFADE_WIDTH_EASING`, then clears the inline width when the run finishes. `"med"` crossfades every changing opacity over `reducedMs` with `"linear"` and delay 0, and clears the inline width without a width tween. `"low"` writes opacity `1` on the incoming item and `0` on the others with no WAAPI, and clears the inline width. `width: false` skips the width tween at every level and clears an inline width. `show` moves the incoming item into flow and the others out of flow before the opacity fade. `show` of the active key returns the in-flight playback, or a resolved playback (`done` true) when nothing is running. `show` of a key that is not in `items` returns a resolved playback (`done` true) and leaves the active item. A `show` that replaces a run resolves the previous playback `false` and starts from the computed opacity and the used width. An item already within `0.001` of its target opacity is written and not animated. A `show` that changes the key and `destroy` cancel only the crossfade's own tracks: `width` on the cell and `opacity` on the items. A host animation on another property of the cell keeps running. A host animation on the cell's `width` or an item's `opacity` is cancelled. Cancelling the active playback cancels those same tracks. `destroy` resolves an in-flight playback `false` and removes the inline properties it set: cell `display`, `position`, `overflow`, `width`, `will-change`; every item `grid-area`, `justify-self`, `min-inline-size`, `position`, `inset-inline-start`, `inset-block-start`, `opacity`, `will-change`. It removes `aria-hidden` and sets `inert` false on every item. It does not put back a previous inline value of those properties. A second `destroy` does nothing. `show` after `destroy` resolves `false`.
 - `createPopover`: `scale` `POPOVER_SCALE` (0.92), `origin` `POPOVER_ORIGIN` (`"center top"`), `durationMs` `POPOVER_MS` (200), `easing` `POPOVER_EASING` (`MOTION_EASE_OUT`). `level` defaults to `defaultLevel`. `"low"`: opacity and transform durations are 0. `"med"`: transform duration is 0, opacity uses the run duration. `"high"`: both use the run duration.
 - `staggerDelays`: `stepMs` 28, `max` 6, `startMs` 0.
-- `playStagger`: `level` defaults to `defaultLevel`. `easing` defaults to `MOTION_EASE`. `"low"` writes the last keyframe and resolves. `"med"` uses opacity 0→1 frames and zero delays. `"high"` uses the given keyframes and `staggerDelays`. Elements with `offsetParent === null` are skipped.
+- `playStagger`: `level` defaults to `defaultLevel`. `easing` defaults to `MOTION_EASE`. `"low"` writes the last keyframe and resolves. `"med"` uses opacity 0→1 frames and zero delays. `"high"` uses the given keyframes and `staggerDelays`. Elements with `offsetParent === null` are skipped. `cleanup: true` uses `fill: "backwards"` and cancels every animation after the last one finishes (default `false`: `fill: "both"`, animations stay).
 - `createAnchoredExpand`: `level` defaults to `defaultLevel`. `"low"` writes open/close geometry and opacity and settles. `"med"` writes geometry immediately and fades opacity over `timing.reducedMs` (default 150) with easing `"linear"`. `"high"` runs the shape/panel/content timing. `retarget` uses `SPRING_SMOOTH`.
 - `resolveViewSlideMode(level, kind)`: `"low"` → `"none"`, `"med"` → `"crossfade"`, `"high"` → `"cover"` when `kind` is `"layer"`, otherwise `"push"`. It does not read the media query; pass `defaultLevel()` if you want that.
 - `createListReorder`: `durationMs` `LIST_REORDER_MS` (250), `easing` `LIST_REORDER_EASING`. `isEnabled` defaults to true. `isReduced` defaults to `() => defaultLevel() !== "high"`. A passed `isReduced` replaces that. `isSuppressed` defaults to false. While `isReduced()` or not enabled, sync drops the baseline and does not animate. `"med"` and `"low"` both count as reduced.
@@ -1161,6 +1186,7 @@ With no source, `prefers-reduced-motion: reduce` changes `defaultLevel()` from `
 | `createCrossfade` | opacity crossfade `reducedMs` (120) linear, width snaps, `widthDelayMs` ignored | instant swap, `widthDelayMs` ignored |
 | `createPopover` | opacity animates, transform duration 0 | both durations 0 |
 | `playStagger` | opacity frames, no stagger delay | snaps to the last keyframe |
+| `playShake` | opacity dip to 0.55 and back, 150ms, no movement | nothing, `done` true |
 | `createAnchoredExpand` | geometry snaps, opacity fades 150ms linear | geometry and opacity snap |
 | `resolveViewSlideMode` | `"crossfade"` | `"none"` |
 | `createListReorder` | no FLIP; baseline dropped | same; both are not `"high"` |
@@ -1379,6 +1405,7 @@ import {
     playRipple,
     playScrollTween,
     playSendFlight,
+    playShake,
     setLevelSource,
 } from "@yorozu/animations"
 

@@ -112,3 +112,7 @@ In a chrome slot, `api.pinChrome(reason)` keeps chrome shown. `unpinChrome` rest
 ## Attach
 
 `attachMediaViewer(viewer, root, opts)` paints the overlay. `nativeVideoControls: false` hides native `<video>` controls so you can render your own bar. Default is true. `onPaneState` reports `{ id, state }` for the active pane. `state` is `"loading"`, `"ready"`, or `"error"`. On error the pane keeps `[data-yorozu-media-error]` until `setItems` or a later `open` rebuilds it. `setCanNav`, `setFilmstrip`, and a swipe settle leave that pane in place.
+
+## Reduced motion in CSS
+
+The reduced rules in `default.css` apply under `@media (prefers-reduced-motion: reduce)` and under `[data-reduced]`. Put `data-reduced` on the component or on any ancestor (`<html data-reduced>`) to follow an in-app Reduce motion toggle without reloading. Remove it to go back to the OS setting. Pair it with `setLevelSource(() => "med")` from `@yorozu/animations` for the scripted animations.

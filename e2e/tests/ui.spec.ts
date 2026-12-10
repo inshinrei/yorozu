@@ -115,3 +115,77 @@ test("reduced motion: hard clamp, slider always visible", async ({ page }) => {
     await page.evaluate(() => window.__cropReady)
     await expect(page.locator("[data-yorozu-avatar-crop-slider]")).toHaveCSS("opacity", "1")
 })
+
+test("double click zooms to 2x at the pointer, a second double click resets", async ({ page }) => {
+    let box = (await page.locator("[data-yorozu-avatar-crop]").boundingBox())!
+    let px = box.x + box.width * 0.7
+    let py = box.y + box.height * 0.4
+    let s0 = await page.evaluate(() => window.__cropper.state.scale)
+    await page.mouse.dblclick(px, py)
+    await page.waitForTimeout(300)
+    let zoomed = await page.evaluate(() => window.__cropper.state)
+    expect(zoomed.scale).toBeCloseTo(s0 * 2, 3)
+    expect(zoomed.x).toBeLessThan(0)
+    await page.mouse.dblclick(px, py)
+    await page.waitForTimeout(300)
+    expect(await page.evaluate(() => window.__cropper.state.scale)).toBeCloseTo(s0, 3)
+})
+
+test("drawTo paints the crop synchronously", async ({ page }) => {
+    let r = await page.evaluate(() => {
+        let c = document.createElement("canvas")
+        let ok = window.__cropper.drawTo(c, { size: 96 })
+        return { ok, w: c.width, h: c.height }
+    })
+    expect(r).toEqual({ ok: true, w: 96, h: 96 })
+})
+
+test("zoomBy with a client anchor keeps that point fixed", async ({ page }) => {
+    let box = (await page.locator("[data-yorozu-avatar-crop]").boundingBox())!
+    let a = { clientX: box.x + box.width * 0.6, clientY: box.y + box.height * 0.5 }
+    let before = await page.evaluate((anchor) => {
+        let s = window.__cropper.state
+        let rect = document.querySelector("[data-yorozu-avatar-crop]")!.getBoundingClientRect()
+        let ax = anchor.clientX - (rect.x + rect.width / 2)
+        let ay = anchor.clientY - (rect.y + rect.height / 2)
+        return { u: (ax - s.x) / s.scale, v: (ay - s.y) / s.scale }
+    }, a)
+    await page.evaluate((anchor) => window.__cropper.zoomBy(1.6, anchor).done, a)
+    let after = await page.evaluate((anchor) => {
+        let s = window.__cropper.state
+        let rect = document.querySelector("[data-yorozu-avatar-crop]")!.getBoundingClientRect()
+        let ax = anchor.clientX - (rect.x + rect.width / 2)
+        let ay = anchor.clientY - (rect.y + rect.height / 2)
+        return { u: (ax - s.x) / s.scale, v: (ay - s.y) / s.scale }
+    }, a)
+    expect(after.u).toBeCloseTo(before.u, 1)
+    expect(after.v).toBeCloseTo(before.v, 1)
+})
+
+test("Safari gesturechange zooms around the gesture point, then settles", async ({ page }) => {
+    let s0 = await page.evaluate(() => window.__cropper.state.scale)
+    let box = (await page.locator("[data-yorozu-avatar-crop]").boundingBox())!
+    let s1 = await page.evaluate(
+        ({ x, y }) => {
+            let stage = document.querySelector("[data-yorozu-avatar-crop]")!
+            let fire = (type: string, scale: number) => {
+                let e = new Event(type, { bubbles: true, cancelable: true }) as Event & {
+                    scale: number
+                    clientX: number
+                    clientY: number
+                }
+                e.scale = scale
+                e.clientX = x
+                e.clientY = y
+                stage.dispatchEvent(e)
+            }
+            fire("gesturestart", 1)
+            fire("gesturechange", 1.5)
+            let mid = window.__cropper.state.scale
+            fire("gestureend", 1.5)
+            return mid
+        },
+        { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+    )
+    expect(s1).toBeCloseTo(s0 * 1.5, 3)
+})

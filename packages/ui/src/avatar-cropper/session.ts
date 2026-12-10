@@ -1,6 +1,10 @@
 import { canAnimate, canAnimateFull, defaultLevel, tween, type AnimationLevel, type Playback } from "@yorozu/animations"
 import {
+    AVATAR_CROP_DOUBLE_CLICK_ZOOM,
+    AVATAR_CROP_DOUBLE_TAP_MS,
+    AVATAR_CROP_DOUBLE_TAP_SLOP_PX,
     AVATAR_CROP_SPRING_BACK_MS,
+    AVATAR_CROP_TAP_SLOP_PX,
     AVATAR_CROP_ZOOM_STEP,
     AVATAR_CROP_ZOOM_STEP_MS,
     cropRect,
@@ -12,11 +16,21 @@ import {
     springBackProgress,
     zoomCropAt,
     type CropFrame,
+    type CropPoint,
     type CropRect,
     type CropState,
 } from "./geometry"
 
-export type AvatarCropChangeReason = "load" | "drag" | "pinch" | "wheel" | "slider" | "key" | "settle" | "api"
+export type AvatarCropChangeReason =
+    | "load"
+    | "drag"
+    | "pinch"
+    | "wheel"
+    | "slider"
+    | "key"
+    | "settle"
+    | "api"
+    | "double"
 
 export type AvatarCropperConfig = {
     /** Focusable stage; the image is positioned at its centre. */
@@ -33,7 +47,17 @@ export type AvatarCropperConfig = {
     announce?: (percent: number) => void
     /** Host-owned `aria-valuetext` for the slider, from the same percent. */
     valueText?: (percent: number) => string
+    /**
+     * Double click or double tap: zoom to `doubleClickZoom` times the cover scale at the pointer, and reset to
+     * fit when already zoomed. `false` turns it off. Default `true`.
+     */
+    doubleClick?: boolean
+    /** Factor over the cover scale for the double click. Default `AVATAR_CROP_DOUBLE_CLICK_ZOOM` (2). */
+    doubleClickZoom?: number
 }
+
+/** Where a zoom keeps its fixed point: px from the crop centre, or a pointer position in client coordinates. */
+export type AvatarCropAnchor = CropPoint | { clientX: number; clientY: number }
 
 export type AvatarCropper = {
     readonly state: CropState
@@ -41,21 +65,31 @@ export type AvatarCropper = {
     load(): boolean
     /** Re-measure the stage, keep the relative zoom. */
     relayout(): void
-    zoomBy(factor: number): Playback
+    /** Zoom by `factor` (animated). With `anchor` that point stays fixed on screen; without it the crop centre does. */
+    zoomBy(factor: number, anchor?: AvatarCropAnchor): Playback
     reset(): Playback
     /** Restore a saved crop (e.g. undo, or reopening the editor). Clamped to the current frame, no animation. Returns the applied state. */
     setState(next: CropState): CropState
     rect(): CropRect
+    /**
+     * Draw the current crop into `canvas` synchronously. Sets `canvas.width` and `height` to `size`
+     * (default `min(512, crop size)`), fills `background` when given (default white for JPEG), and
+     * returns false when there is no 2d context or the image cannot be drawn.
+     */
+    drawTo(canvas: HTMLCanvasElement, opts?: AvatarCropDrawOpts): boolean
     toBlob(opts?: AvatarCropToBlobOpts): Promise<Blob | null>
     destroy(): void
 }
 
-export type AvatarCropToBlobOpts = {
+export type AvatarCropDrawOpts = {
     size?: number
     type?: string
-    quality?: number
     background?: string
     upscale?: boolean
+}
+
+export type AvatarCropToBlobOpts = AvatarCropDrawOpts & {
+    quality?: number
 }
 
 const SLIDER_MAX: number = 1000
@@ -75,6 +109,11 @@ export function createAvatarCropper(config: AvatarCropperConfig): AvatarCropper 
     let pinch: { d0: number; c0: { x: number; y: number }; s0: CropState } | null = null
     let wheelTimer = 0
     let sliderActive = false
+    let press: { x: number; y: number; at: number; moved: boolean } | null = null
+    let lastTap: { x: number; y: number; at: number } | null = null
+    let gesture: CropState | null = null
+    let doubleClick = config.doubleClick !== false
+    let doubleClickZoom = config.doubleClickZoom ?? AVATAR_CROP_DOUBLE_CLICK_ZOOM
     let prevTouchAction = stage.style.touchAction
     stage.style.touchAction = "none"
 
@@ -124,7 +163,12 @@ export function createAvatarCropper(config: AvatarCropperConfig): AvatarCropper 
         target = null
     }
 
-    function animateTo(to: CropState, fullMs: number, easing?: (t: number) => number): Playback {
+    function animateTo(
+        to: CropState,
+        fullMs: number,
+        easing?: (t: number) => number,
+        reason: AvatarCropChangeReason = "settle",
+    ): Playback {
         stop()
         let lv = level()
         let ms = canAnimateFull(lv) ? fullMs : canAnimate(lv) ? REDUCED_MS : 0
@@ -150,7 +194,7 @@ export function createAvatarCropper(config: AvatarCropperConfig): AvatarCropper 
                 running = null
                 target = null
             }
-            if (finished) commit(to, "settle")
+            if (finished) commit(to, reason)
         })
         return playback
     }
@@ -196,6 +240,7 @@ export function createAvatarCropper(config: AvatarCropperConfig): AvatarCropper 
         stage.setPointerCapture?.(e.pointerId)
         pointers.set(e.pointerId, relative(e))
         stage.dataset.yorozuAvatarCropDragging = ""
+        press = pointers.size === 1 ? { ...relative(e), at: e.timeStamp, moved: false } : null
         if (pointers.size === 2) {
             let [a, b] = [...pointers.values()] as [{ x: number; y: number }, { x: number; y: number }]
             pinch = {
@@ -212,6 +257,11 @@ export function createAvatarCropper(config: AvatarCropperConfig): AvatarCropper 
     function onPointerMove(e: PointerEvent): void {
         if (!pointers.has(e.pointerId)) return
         pointers.set(e.pointerId, relative(e))
+        if (press && !press.moved) {
+            let p = relative(e)
+            if (pointers.size > 1 || Math.hypot(p.x - press.x, p.y - press.y) > AVATAR_CROP_TAP_SLOP_PX)
+                press.moved = true
+        }
         if (pinch && pointers.size >= 2) {
             let [a, b] = [...pointers.values()] as [{ x: number; y: number }, { x: number; y: number }]
             let d = Math.hypot(a.x - b.x, a.y - b.y)
@@ -238,7 +288,59 @@ export function createAvatarCropper(config: AvatarCropperConfig): AvatarCropper 
         drag = null
         pinch = null
         delete stage.dataset.yorozuAvatarCropDragging
+        let tap = press && !press.moved && e.timeStamp - press.at <= AVATAR_CROP_DOUBLE_TAP_MS ? press : null
+        press = null
+        if (tap && doubleClick) {
+            let prev = lastTap
+            if (
+                prev &&
+                e.timeStamp - prev.at <= AVATAR_CROP_DOUBLE_TAP_MS &&
+                Math.hypot(tap.x - prev.x, tap.y - prev.y) <= AVATAR_CROP_DOUBLE_TAP_SLOP_PX
+            ) {
+                lastTap = null
+                doubleZoom(tap)
+                return
+            }
+            lastTap = { x: tap.x, y: tap.y, at: e.timeStamp }
+        } else {
+            lastTap = null
+        }
         settle()
+    }
+
+    function doubleZoom(at: CropPoint): void {
+        let b = base()
+        let min = minCropScale(frame)
+        let zoomed = b.scale > min * 1.05
+        let to = zoomed
+            ? legalizeCrop(frame, { scale: min, x: 0, y: 0 })
+            : legalizeCrop(frame, zoomCropAt(b, min * doubleClickZoom, at))
+        announceZoom(to.scale)
+        animateTo(to, AVATAR_CROP_ZOOM_STEP_MS, undefined, "double")
+    }
+
+    function onGestureStart(e: Event): void {
+        if (pointers.size >= 2) return
+        e.preventDefault()
+        stop()
+        gesture = { ...state }
+    }
+
+    function onGestureChange(e: Event): void {
+        if (!gesture || pointers.size >= 2) return
+        e.preventDefault()
+        let g = e as Event & { scale?: number; clientX?: number; clientY?: number }
+        let at = relative({ clientX: g.clientX ?? 0, clientY: g.clientY ?? 0 })
+        let k = Number.isFinite(g.scale) && (g.scale as number) > 0 ? (g.scale as number) : 1
+        live(zoomCropAt(gesture, gesture.scale * k, at), "pinch")
+    }
+
+    function onGestureEnd(e: Event): void {
+        if (!gesture) return
+        e.preventDefault()
+        gesture = null
+        settle()
+        announceZoom(legalizeCrop(frame, state).scale)
     }
 
     function onWheel(e: WheelEvent): void {
@@ -255,9 +357,15 @@ export function createAvatarCropper(config: AvatarCropperConfig): AvatarCropper 
         }, WHEEL_SETTLE_MS)
     }
 
-    function step(factor: number): Playback {
+    function anchorPoint(anchor?: AvatarCropAnchor): CropPoint | undefined {
+        if (!anchor) return undefined
+        if ("clientX" in anchor) return relative(anchor)
+        return { x: anchor.x, y: anchor.y }
+    }
+
+    function step(factor: number, anchor?: AvatarCropAnchor): Playback {
         let b = base()
-        let to = legalizeCrop(frame, zoomCropAt(b, b.scale * factor))
+        let to = legalizeCrop(frame, zoomCropAt(b, b.scale * factor, anchorPoint(anchor)))
         announceZoom(to.scale)
         return animateTo(to, AVATAR_CROP_ZOOM_STEP_MS)
     }
@@ -310,6 +418,9 @@ export function createAvatarCropper(config: AvatarCropperConfig): AvatarCropper 
     stage.addEventListener("pointercancel", onPointerUp)
     stage.addEventListener("wheel", onWheel, { passive: false })
     stage.addEventListener("keydown", onKeyDown)
+    stage.addEventListener("gesturestart", onGestureStart)
+    stage.addEventListener("gesturechange", onGestureChange)
+    stage.addEventListener("gestureend", onGestureEnd)
     slider?.addEventListener("input", onSliderInput)
     slider?.addEventListener("change", onSliderChange)
 
@@ -331,8 +442,8 @@ export function createAvatarCropper(config: AvatarCropperConfig): AvatarCropper 
             let k = frame.diameter / d0
             commit(legalizeCrop(frame, { scale: minCropScale(frame) * ratio, x: state.x * k, y: state.y * k }), "api")
         },
-        zoomBy(factor: number): Playback {
-            return step(factor)
+        zoomBy(factor: number, anchor?: AvatarCropAnchor): Playback {
+            return step(factor, anchor)
         },
         reset(): Playback {
             announceZoom(minCropScale(frame))
@@ -354,17 +465,16 @@ export function createAvatarCropper(config: AvatarCropperConfig): AvatarCropper 
         rect(): CropRect {
             return cropRect(frame, state)
         },
-        toBlob(opts?: AvatarCropToBlobOpts): Promise<Blob | null> {
+        drawTo(canvas: HTMLCanvasElement, opts?: AvatarCropDrawOpts): boolean {
             try {
                 let type = opts?.type ?? "image/jpeg"
                 let requested = opts?.size ?? 512
                 let r = cropRect(frame, state)
                 let size = Math.max(1, opts?.upscale ? requested : Math.min(requested, r.size))
-                let canvas = document.createElement("canvas")
                 canvas.width = size
                 canvas.height = size
                 let ctx = canvas.getContext("2d")
-                if (!ctx) return Promise.resolve(null)
+                if (!ctx) return false
                 ctx.imageSmoothingEnabled = true
                 ctx.imageSmoothingQuality = "high"
                 let fill = opts?.background ?? (type === "image/jpeg" ? "#ffffff" : undefined)
@@ -373,16 +483,21 @@ export function createAvatarCropper(config: AvatarCropperConfig): AvatarCropper 
                     ctx.fillRect(0, 0, size, size)
                 }
                 ctx.drawImage(image, r.x, r.y, r.size, r.size, 0, 0, size, size)
-                return new Promise((resolve) => {
-                    try {
-                        canvas.toBlob(resolve, type, opts?.quality ?? 0.9)
-                    } catch {
-                        resolve(null)
-                    }
-                })
+                return true
             } catch {
-                return Promise.resolve(null)
+                return false
             }
+        },
+        toBlob(opts?: AvatarCropToBlobOpts): Promise<Blob | null> {
+            let canvas = document.createElement("canvas")
+            if (!api.drawTo(canvas, opts)) return Promise.resolve(null)
+            return new Promise((resolve) => {
+                try {
+                    canvas.toBlob(resolve, opts?.type ?? "image/jpeg", opts?.quality ?? 0.9)
+                } catch {
+                    resolve(null)
+                }
+            })
         },
         destroy(): void {
             stop()
@@ -395,6 +510,9 @@ export function createAvatarCropper(config: AvatarCropperConfig): AvatarCropper 
             stage.removeEventListener("pointercancel", onPointerUp)
             stage.removeEventListener("wheel", onWheel)
             stage.removeEventListener("keydown", onKeyDown)
+            stage.removeEventListener("gesturestart", onGestureStart)
+            stage.removeEventListener("gesturechange", onGestureChange)
+            stage.removeEventListener("gestureend", onGestureEnd)
             slider?.removeEventListener("input", onSliderInput)
             slider?.removeEventListener("change", onSliderChange)
         },

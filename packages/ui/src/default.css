@@ -134,6 +134,14 @@
     }
 }
 
+:where([data-reduced]) [data-yorozu-avatar-crop-slider],
+[data-yorozu-avatar-crop-slider]:where([data-reduced]) {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+    transition: none;
+}
+
 @media (forced-colors: active) {
     [data-yorozu-avatar-crop-window] {
         box-shadow: none;
@@ -565,6 +573,22 @@ button[data-yorozu-date-picker-title]:focus-visible [data-yorozu-date-picker-tit
     }
 }
 
+:where([data-reduced]) [data-yorozu-date-picker-day],
+[data-yorozu-date-picker-day]:where([data-reduced]),
+:where([data-reduced]) [data-yorozu-date-picker-vcell],
+[data-yorozu-date-picker-vcell]:where([data-reduced]),
+:where([data-reduced]) [data-yorozu-date-picker-title-chevron],
+[data-yorozu-date-picker-title-chevron]:where([data-reduced]) {
+    transition: none;
+}
+
+:where([data-reduced]) [data-yorozu-date-picker-day]:not([data-disabled], [data-outside]):active,
+[data-yorozu-date-picker-day]:not([data-disabled], [data-outside]):active:where([data-reduced]),
+:where([data-reduced]) [data-yorozu-date-picker-vcell]:not([data-disabled]):active,
+[data-yorozu-date-picker-vcell]:not([data-disabled]):active:where([data-reduced]) {
+    transform: none;
+}
+
 @media (forced-colors: active) {
     [data-yorozu-date-picker-day]:focus-visible,
     [data-yorozu-date-picker-vcell]:focus-visible,
@@ -664,6 +688,13 @@ button[data-yorozu-date-picker-title]:focus-visible [data-yorozu-date-picker-tit
     [data-yorozu-scroll-thumb] {
         transition: none;
     }
+}
+
+:where([data-reduced]) [data-yorozu-scroll-rail],
+[data-yorozu-scroll-rail]:where([data-reduced]),
+:where([data-reduced]) [data-yorozu-scroll-thumb],
+[data-yorozu-scroll-thumb]:where([data-reduced]) {
+    transition: none;
 }
 
 @media (forced-colors: active) {

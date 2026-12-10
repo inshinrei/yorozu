@@ -26,10 +26,10 @@ Example: root and managed packages at `1.0.30` + `fix(utils): …` → all of th
 
 ## E2E
 
-Packages with Playwright coverage: `@yorozu/confirm-tooltip`, `@yorozu/context-menu`, `@yorozu/island`, `@yorozu/media-viewer`, `@yorozu/sortable`, `@yorozu/ui`, `@yorozu/virtual-list`.
+Packages with Playwright coverage: `@yorozu/toast` (host-hooks project), `@yorozu/confirm-tooltip`, `@yorozu/context-menu`, `@yorozu/island`, `@yorozu/media-viewer`, `@yorozu/sortable`, `@yorozu/ui`, `@yorozu/virtual-list`.
 
 When changing those packages' `src/` (or `e2e/` / `playwright.config.ts`), run the matching project before you finish:
 
 `pnpm exec playwright test --project=<name>`
 
-For `@yorozu/ui` also run `--project=date-picker`. `pnpm e2e:changed` is the other option. Full `pnpm e2e` is required before a release build.
+For `@yorozu/ui` also run `--project=date-picker`. Changes to toast, `[data-reduced]` CSS, the confirm scope, the menu rest opacity, `playShake` or `playStagger` `cleanup` also run `--project=host-hooks` (computed-style and WAAPI checks in a real browser). `pnpm e2e:changed` is the other option. Full `pnpm e2e` is required before a release build.

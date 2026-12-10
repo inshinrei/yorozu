@@ -24,6 +24,11 @@ export type IslandConfig = {
     input: HTMLInputElement
     panel?: HTMLElement
     backdrop?: HTMLElement
+    /**
+     * The backdrop only dims: it never takes pointer events. Clicks reach the page; closing
+     * on a press outside the island still goes through `closeOnOutside`. Default `false`.
+     */
+    backdropPassive?: boolean
     content?: () => HTMLElement[]
     panelContent?: () => HTMLElement[]
     getTargetWidth?: () => number
@@ -78,6 +83,7 @@ export function createIsland(config: IslandConfig): Island {
     let input = config.input
     let panel = config.panel
     let backdrop = config.backdrop
+    let backdropPassive = config.backdropPassive === true
     let inertTarget = config.inertTarget
     let escapeMode = config.escape ?? "clear-then-close"
     let closeOnOutside = config.closeOnOutside !== false
@@ -168,7 +174,7 @@ export function createIsland(config: IslandConfig): Island {
 
         if (next === "opening" || next === "open") {
             trigger.setAttribute("aria-expanded", "true")
-            if (backdrop) backdrop.style.pointerEvents = "auto"
+            if (backdrop) backdrop.style.pointerEvents = backdropPassive ? "none" : "auto"
             if (inertTarget) inertTarget.inert = true
         } else {
             trigger.setAttribute("aria-expanded", "false")

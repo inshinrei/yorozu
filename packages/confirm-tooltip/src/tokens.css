@@ -1,6 +1,7 @@
 /* Optional iOS liquid-glass tokens for confirm tooltip. Override via CSS custom properties. */
 [data-yorozu-confirm-root],
-[data-yorozu-confirm] {
+[data-yorozu-confirm],
+[data-yorozu-confirm-scope] {
     --yorozu-confirm-min-width: 16rem;
     --yorozu-confirm-max-width: min(20rem, calc(100vw - 32px));
     --yorozu-confirm-padding: 0.75rem 0.75rem 0.625rem;
@@ -21,7 +22,7 @@
     --yorozu-confirm-desc-size: 0.85rem;
     --yorozu-confirm-desc-line: 1.2rem;
     --yorozu-confirm-desc-margin: 0.35rem 0 0;
-    --yorozu-confirm-actions-margin: 0.75rem 0 0;
+    --yorozu-confirm-actions-margin: 0.75rem;
     --yorozu-confirm-danger-bg: #bf2433;
     --yorozu-confirm-danger-color: #ffffff;
     --yorozu-confirm-danger-focus-bg: color-mix(in srgb, var(--yorozu-confirm-danger-bg) 80%, black);
@@ -36,7 +37,8 @@
 
 @media (prefers-color-scheme: dark) {
     [data-yorozu-confirm-root],
-    [data-yorozu-confirm] {
+    [data-yorozu-confirm],
+    [data-yorozu-confirm-scope] {
         --yorozu-confirm-color: #f2f2f2;
         --yorozu-confirm-bg: rgba(30, 30, 30, 0.72);
         --yorozu-confirm-shadow: 0 4px 16px rgba(0, 0, 0, 0.4), 0 8px 30px rgba(0, 0, 0, 0.35);
@@ -49,8 +51,10 @@
 
 :where([data-theme="dark"]) [data-yorozu-confirm-root],
 :where([data-theme="dark"]) [data-yorozu-confirm],
+:where([data-theme="dark"]) [data-yorozu-confirm-scope],
 [data-yorozu-confirm-root][data-theme="dark"],
-[data-yorozu-confirm][data-theme="dark"] {
+[data-yorozu-confirm][data-theme="dark"],
+[data-yorozu-confirm-scope][data-theme="dark"] {
     --yorozu-confirm-color: #f2f2f2;
     --yorozu-confirm-bg: rgba(30, 30, 30, 0.72);
     --yorozu-confirm-shadow: 0 4px 16px rgba(0, 0, 0, 0.4), 0 8px 30px rgba(0, 0, 0, 0.35);
@@ -62,8 +66,10 @@
 
 :where([data-theme="light"]) [data-yorozu-confirm-root],
 :where([data-theme="light"]) [data-yorozu-confirm],
+:where([data-theme="light"]) [data-yorozu-confirm-scope],
 [data-yorozu-confirm-root][data-theme="light"],
-[data-yorozu-confirm][data-theme="light"] {
+[data-yorozu-confirm][data-theme="light"],
+[data-yorozu-confirm-scope][data-theme="light"] {
     --yorozu-confirm-color: #0d0d0d;
     --yorozu-confirm-bg: rgba(255, 255, 255, 0.72);
     --yorozu-confirm-shadow: 0 4px 16px rgba(0, 0, 0, 0.2), 0 8px 30px rgba(0, 0, 0, 0.2);

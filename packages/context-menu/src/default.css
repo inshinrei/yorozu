@@ -14,7 +14,7 @@
     background: var(--yorozu-menu-bg);
     box-shadow: var(--yorozu-menu-shadow);
     backdrop-filter: blur(var(--yorozu-menu-blur));
-    opacity: 0;
+    opacity: var(--yorozu-menu-rest-opacity);
     outline: none;
 }
 
@@ -110,6 +110,13 @@
     [data-yorozu-menu] [role="menuitemcheckbox"]:active:not(.disabled):not([aria-disabled="true"]) {
         transform: scale(1);
     }
+}
+
+:where([data-reduced]) [data-yorozu-menu] [role="menuitem"]:active:not(.disabled):not([aria-disabled="true"]),
+[data-yorozu-menu] [role="menuitem"]:active:not(.disabled):not([aria-disabled="true"]):where([data-reduced]),
+:where([data-reduced]) [data-yorozu-menu] [role="menuitemcheckbox"]:active:not(.disabled):not([aria-disabled="true"]),
+[data-yorozu-menu] [role="menuitemcheckbox"]:active:not(.disabled):not([aria-disabled="true"]):where([data-reduced]) {
+    transform: scale(1);
 }
 
 @media (forced-colors: active) {

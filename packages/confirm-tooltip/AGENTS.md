@@ -117,3 +117,5 @@ let session = createConfirmTooltipSession({ onClose: () => {} })
 session.attach(el)
 session.place(resolveConfirmAnchor())
 ```
+
+`--yorozu-confirm-actions-margin`: a single length, default `0.75rem` (12 px), applied as `margin-block-start` on `[data-yorozu-confirm-actions]`. Do not set a shorthand. `e2e/tests/host-hooks.spec.ts` checks the computed 12 px gap.

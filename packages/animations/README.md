@@ -219,6 +219,21 @@ playStagger(
 
 Defaults are `stepMs` 28, `max` 6, `startMs` 0. `med` plays one shared opacity fade with delay 0. `low` writes the last keyframe and skips WAAPI. `done` settles when the last item finishes. `cancel` cancels every item. `fill: "both"` holds the first keyframe during the delay.
 
+By default a finished stagger leaves one finished animation on every row (`fill: "both"` keeps the last frame). Pass `cleanup: true` for lists that live on: the fill becomes `"backwards"` (the first frame still holds during the delay) and every animation is cancelled when the last one finishes, so the row returns to its stylesheet state and nothing is left on the element. Use it when the final keyframe equals the resting CSS. Cancel before the end, and the usual `cancel()` path applies.
+
+## Shake
+
+`playShake(el, options?)` is the error cue for an input or a code row. At `"high"` it moves the element sideways along 0, -8, 8, -6, 6, -2.8, 0 px over 360 ms (linear, the decay is in the offsets) with the individual `translate` property, so a `transform` on the element stays as it is. At `"med"` it does not move: the element dips to 0.55 opacity and back over 150 ms. At `"low"` it does nothing and `done` resolves `true`. The element returns to its resting state (`fill: "none"`). `cancel()` stops it and `done` resolves `false`.
+
+```ts
+import { playShake } from "@yorozu/animations"
+
+playShake(codeRow)
+playShake(field, { axis: "y", offsets: [0, 4, 0], durationMs: 200, reducedMs: 150 })
+```
+
+Options: `offsets`, `durationMs` (360), `axis` (`"x"`), `easing` (`"linear"`), `reducedMs` (150), `reducedOpacity` (0.55), `level`. Pair it with an error message in text. Motion is never the only signal.
+
 ## Anchored expand
 
 Grow a host-owned shell from a rest tile, unfold an optional panel, dim a backdrop, then stagger content. Reverse reads the live computed style, so an in-flight open can close without jumping to rest.
@@ -470,6 +485,7 @@ Classifier helpers `buildOrderDiff` and `classifyReorderAnim` are public if the 
 
 | Name              | API                                         | Notes                                                                                                          |
 | ----------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Shake             | `playShake`                                 | high: damped translate; med: opacity dip; low: none                                                            |
 | Intensity         | `createMotionPreference` / `AnimationLevel` | host store; null stored uses `defaultLevel`                                                                    |
 | Stack slide       | `createViewSlide` `push`                    | Full-width 100% translate                                                                                      |
 | Soft slide        | `createViewSlide` `crossfade`               | ±1.5rem + opacity                                                                                              |

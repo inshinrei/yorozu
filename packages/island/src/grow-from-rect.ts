@@ -18,6 +18,12 @@ export type GrowFromRectOpts = {
     radiusTo: number
     stagger?: HTMLElement[]
     level?: () => AnimationLevel
+    /** Shape (clip and translate) duration in ms. Default 360 (`ISLAND_OPEN_MS`). The spring is re-solved for it. */
+    durationMs?: number
+    /** Easing for the shape. Replaces the spring curve. */
+    easing?: string
+    /** Fade duration at the reduced level, in ms. Default 150 (`ISLAND_REDUCED_MS`). */
+    reducedMs?: number
 }
 
 export type ShrinkToRectOpts = {
@@ -26,6 +32,15 @@ export type ShrinkToRectOpts = {
     radiusTo?: number
     stagger?: HTMLElement[]
     level?: () => AnimationLevel
+    /**
+     * Shape duration in ms. Default 240 (the constants below). The fade delay and duration scale with it,
+     * so the fade still ends with the shape. The spring is re-solved for it.
+     */
+    durationMs?: number
+    /** Easing for the shape. Replaces the spring curve. */
+    easing?: string
+    /** Fade duration at the reduced level, in ms. Default 150 (`ISLAND_REDUCED_MS`). */
+    reducedMs?: number
 }
 
 const TILE_RADIUS_PX: number = 8
@@ -52,6 +67,21 @@ const CLOSE_SPRING: SpringEasing = springEasing(
     { response: 0.2327, dampingFraction: 1 },
     { durationMs: CLOSE_SHAPE_MS },
 )
+
+function openCurve(opts: GrowFromRectOpts): { ms: number; easing: string } {
+    let ms = opts.durationMs ?? ISLAND_OPEN_MS
+    if (opts.easing) return { ms, easing: opts.easing }
+    if (ms === ISLAND_OPEN_MS) return { ms, easing: OPEN_SPRING.easing }
+    return { ms, easing: springEasing({ response: 0.4189, dampingFraction: 0.8 }, { durationMs: ms }).easing }
+}
+
+function closeCurve(opts: ShrinkToRectOpts): { ms: number; easing: string; k: number } {
+    let ms = opts.durationMs ?? CLOSE_SHAPE_MS
+    let k = ms / CLOSE_SHAPE_MS
+    if (opts.easing) return { ms, easing: opts.easing, k }
+    if (ms === CLOSE_SHAPE_MS) return { ms, easing: CLOSE_SPRING.easing, k }
+    return { ms, easing: springEasing({ response: 0.2327, dampingFraction: 1 }, { durationMs: ms }).easing, k }
+}
 
 let runSeq = 0
 let runOf: WeakMap<HTMLElement, number> = new WeakMap()
@@ -144,6 +174,7 @@ export function growFromRect(el: HTMLElement, opts: GrowFromRectOpts): Playback 
     let stagger = opts.stagger ?? []
     let level = levelOf(opts.level)
     let radiusFrom = opts.radiusFrom ?? TILE_RADIUS_PX
+    let curve = openCurve(opts)
 
     if (!canAnimate(level)) {
         writeOpenRest(el, stagger)
@@ -157,7 +188,9 @@ export function growFromRect(el: HTMLElement, opts: GrowFromRectOpts): Playback 
             write(child, "opacity", "1")
             write(child, "translate", REST_TRANSLATE)
         }
-        return join([go(el, "opacity", "1", { durationMs: ISLAND_REDUCED_MS, easing: "linear", from: "0" })])
+        return join([
+            go(el, "opacity", "1", { durationMs: opts.reducedMs ?? ISLAND_REDUCED_MS, easing: "linear", from: "0" }),
+        ])
     }
 
     let tile = tileOf(el, opts.from, radiusFrom)
@@ -168,14 +201,14 @@ export function growFromRect(el: HTMLElement, opts: GrowFromRectOpts): Playback 
         max: STAGGER_MAX,
     })
     let clipPlay = go(el, "clipPath", clipTo, {
-        durationMs: ISLAND_OPEN_MS,
-        easing: OPEN_SPRING.easing,
+        durationMs: curve.ms,
+        easing: curve.easing,
         from: tile.clip,
     })
     let parts: Playback[] = [
         go(el, "translate", REST_TRANSLATE, {
-            durationMs: ISLAND_OPEN_MS,
-            easing: OPEN_SPRING.easing,
+            durationMs: curve.ms,
+            easing: curve.easing,
             from: tile.translate,
         }),
         clipPlay,
@@ -206,6 +239,7 @@ export function shrinkToRect(el: HTMLElement, opts: ShrinkToRectOpts): Playback 
     let radiusTo = opts.radiusTo ?? TILE_RADIUS_PX
     let radiusFrom = opts.radiusFrom ?? radiusTo
     let tile = tileOf(el, opts.to, radiusTo)
+    let curve = closeCurve(opts)
 
     if (!canAnimate(level)) {
         writeCloseRest(el, tile, stagger)
@@ -213,30 +247,30 @@ export function shrinkToRect(el: HTMLElement, opts: ShrinkToRectOpts): Playback 
     }
 
     if (!canAnimateFull(level)) {
-        return join([go(el, "opacity", "0", { durationMs: ISLAND_REDUCED_MS, easing: "linear" })])
+        return join([go(el, "opacity", "0", { durationMs: opts.reducedMs ?? ISLAND_REDUCED_MS, easing: "linear" })])
     }
 
     let clipNow = el.style.clipPath
     let clipFrom = !clipNow || clipNow === "none" ? fullClip(radiusFrom) : undefined
     let parts: Playback[] = []
     for (let child of stagger) {
-        parts.push(go(child, "opacity", "0", { durationMs: CLOSE_FADE_MS, easing: FADE_OUT }))
+        parts.push(go(child, "opacity", "0", { durationMs: CLOSE_FADE_MS * curve.k, easing: FADE_OUT }))
     }
     parts.push(
         go(el, "clipPath", tile.clip, {
-            durationMs: CLOSE_SHAPE_MS,
-            delayMs: CLOSE_SHAPE_DELAY_MS,
-            easing: CLOSE_SPRING.easing,
+            durationMs: curve.ms,
+            delayMs: CLOSE_SHAPE_DELAY_MS * curve.k,
+            easing: curve.easing,
             from: clipFrom,
         }),
         go(el, "translate", tile.translate, {
-            durationMs: CLOSE_SHAPE_MS,
-            delayMs: CLOSE_SHAPE_DELAY_MS,
-            easing: CLOSE_SPRING.easing,
+            durationMs: curve.ms,
+            delayMs: CLOSE_SHAPE_DELAY_MS * curve.k,
+            easing: curve.easing,
         }),
         go(el, "opacity", "0", {
-            durationMs: CLOSE_FADE_MS,
-            delayMs: CLOSE_FADE_DELAY_MS,
+            durationMs: CLOSE_FADE_MS * curve.k,
+            delayMs: CLOSE_FADE_DELAY_MS * curve.k,
             easing: "linear",
         }),
     )

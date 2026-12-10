@@ -158,3 +158,26 @@ test("open panel sits under the shell", async ({ page }) => {
     expect(Math.abs(panelBox!.width - shellBox!.width)).toBeLessThanOrEqual(1)
     expect(Math.abs(panelBox!.y - (shellBox!.y + shellBox!.height + 8))).toBeLessThanOrEqual(1)
 })
+
+test("backdropPassive: the dim backdrop lets pointer events through, outside press still closes", async ({ page }) => {
+    await page.goto("/island.html?passive=1")
+    await page.locator("[data-yorozu-island-trigger]").click()
+    await expect(page.locator("[data-yorozu-island]")).toHaveAttribute("data-phase", "open")
+    await expect(page.locator("[data-yorozu-island-backdrop]")).toHaveCSS("pointer-events", "none")
+    let under = page.locator("[data-action-island-under]")
+    let hit = await under.evaluate((el) => {
+        let r = el.getBoundingClientRect()
+        return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === el
+    })
+    expect(hit).toBe(true)
+    await under.click()
+    await expect(page.locator("[data-yorozu-island]")).toHaveAttribute("data-phase", "closed")
+    await expect(under).toHaveAttribute("data-clicks", "1")
+})
+
+test("default backdrop still takes pointer events while open", async ({ page }) => {
+    await page.goto("/island.html")
+    await page.locator("[data-yorozu-island-trigger]").click()
+    await expect(page.locator("[data-yorozu-island]")).toHaveAttribute("data-phase", "open")
+    await expect(page.locator("[data-yorozu-island-backdrop]")).toHaveCSS("pointer-events", "auto")
+})
