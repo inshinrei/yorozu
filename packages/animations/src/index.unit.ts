@@ -26,6 +26,8 @@ describe("package barrel", () => {
         expect(typeof animations.animateFrom).toBe("function")
         expect(typeof animations.createPropertyTrack).toBe("function")
         expect(typeof animations.springEasing).toBe("function")
+        expect(typeof animations.clampLinearOvershoot).toBe("function")
+        expect(typeof animations.normalizeLinearEnd).toBe("function")
         expect(animations.SPRING_SMOOTH).toBeDefined()
         expect(animations.SPRING_SNAPPY).toBeDefined()
         expect(animations.SPRING_BOUNCY).toBeDefined()

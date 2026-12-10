@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { MOTION_EASE } from "../core/motion-timing"
-import { SPRING_BOUNCY, SPRING_SMOOTH, springEasing } from "./spring"
+import { SPRING_BOUNCY, SPRING_SMOOTH, clampLinearOvershoot, normalizeLinearEnd, springEasing } from "./spring"
 
 function linearSamples(easing: string): number[] {
     let inner = easing.slice(easing.indexOf("(") + 1, easing.lastIndexOf(")"))
@@ -33,5 +33,42 @@ describe("springEasing", () => {
         let s = springEasing({ response: 0.5, dampingFraction: 1 })
         expect(s.easing).toBe(MOTION_EASE)
         expect(s.durationMs).toBe(SPRING_SMOOTH.durationMs)
+    })
+})
+
+describe("clampLinearOvershoot", () => {
+    it("returns a non-linear string unchanged", () => {
+        expect(clampLinearOvershoot("cubic-bezier(0.2, 0, 0, 1)")).toBe("cubic-bezier(0.2, 0, 0, 1)")
+    })
+
+    it("holds 1 from the first sample that reaches it", () => {
+        expect(clampLinearOvershoot("linear(0, 0.5, 1.0152, 0.99, 1)")).toBe("linear(0, 0.5, 1, 1, 1)")
+    })
+
+    it("keeps a percentage stop on a rewritten sample", () => {
+        expect(clampLinearOvershoot("linear(0, 0.4 25%, 1.2 50%, 0.9 75%)")).toBe("linear(0, 0.4 25%, 1 50%, 1 75%)")
+    })
+})
+
+describe("normalizeLinearEnd", () => {
+    it("returns a non-linear string unchanged", () => {
+        expect(normalizeLinearEnd("ease-out")).toBe("ease-out")
+    })
+
+    it("returns the original string when the second-to-last sample is 0", () => {
+        expect(normalizeLinearEnd("linear(0, 0, 1)")).toBe("linear(0, 0, 1)")
+    })
+
+    it("returns the original string when the second-to-last sample is missing", () => {
+        expect(normalizeLinearEnd("linear(1)")).toBe("linear(1)")
+    })
+
+    it("scales earlier samples by the second-to-last value and leaves the last sample at 1", () => {
+        expect(normalizeLinearEnd("linear(0, 0.4934, 0.9868, 1)")).toBe("linear(0, 0.5, 1, 1)")
+        expect(normalizeLinearEnd("linear(0.1, 0.3, 1)")).toBe("linear(0.3333, 1, 1)")
+    })
+
+    it("keeps a percentage stop while scaling", () => {
+        expect(normalizeLinearEnd("linear(0, 0.4934 50%, 1)")).toBe("linear(0, 1 50%, 1)")
     })
 })

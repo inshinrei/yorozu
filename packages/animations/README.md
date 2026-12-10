@@ -266,6 +266,8 @@ The host places the shell and the panel. For `align: "end"`, put both on their r
 
 `align` defaults to `"start"`. The shell still grows from a 40px tile at the top-left. `"end"` keeps that tile on the right-hand end. `restWidth` is a number or a function. A fresh open starts the width tween at that width, and close returns the shell width to the same value. When `restWidth` is omitted or not a finite number, the tween uses `restPx`.
 
+`overshoot` defaults to `true`. When `overshoot` is omitted or `true`, shell width, shell scale, and panel clip keep their spring easing strings. When it is `false`, those properties use the clamped open curves and the normalized close curve. `expand.easing` exposes the raw springs and those curves.
+
 ## Layout size writer
 
 Scheduled `readPx` / `writePx` under the heavy lock; not a height WAAPI helper. Prefer compositor substitutes (`scaleY` / clip) for chrome; do not height-tween a scrolling column.
