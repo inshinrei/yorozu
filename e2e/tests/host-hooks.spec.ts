@@ -25,6 +25,7 @@ test("toast closeButton false: no ×, no gutter; default keeps both", async ({ p
     await expect(toast).toHaveAttribute("data-no-close", "")
     await expect(toast.locator("[data-yorozu-toast-close]")).toHaveCount(0)
     let pad = await toast.evaluate((el) => getComputedStyle(el).paddingInlineEnd)
+    expect(pad).toBe("20px")
     await page.evaluate(() => {
         let b = document.querySelector("#toasts")!
         b.replaceChildren()
@@ -78,6 +79,19 @@ test("toast: a host rule on [data-yorozu-toast] or the action keeps winning over
     await expect(action).toHaveCSS("background-color", "rgb(1, 2, 3)")
     await action.hover()
     await expect(action).toHaveCSS("background-color", "rgb(1, 2, 3)")
+})
+
+test("toast: a host padding-inline-end wins on a toast with no close button", async ({ page }) => {
+    await page.evaluate(() => {
+        let style = document.createElement("style")
+        style.textContent = `[data-yorozu-toast] { padding-inline-end: 4rem; }`
+        document.head.append(style)
+        window.__r217.mount(false)
+        window.__r217.session.show("Saved", 60_000)
+    })
+    let toast = page.locator("[data-yorozu-toast]")
+    await expect(toast).toHaveAttribute("data-no-close", "")
+    await expect(toast).toHaveCSS("padding-inline-end", "64px")
 })
 
 test("menu rests at opacity 0 by default and honours --yorozu-menu-rest-opacity", async ({ page }) => {
