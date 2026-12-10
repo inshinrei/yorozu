@@ -61,6 +61,25 @@ test("toast action skin tokens fill the action and draw no outline or border", a
     await expect(action).toHaveCSS("outline-style", "none")
 })
 
+test("toast: a host rule on [data-yorozu-toast] or the action keeps winning over the package defaults", async ({
+    page,
+}) => {
+    await page.evaluate(() => {
+        let style = document.createElement("style")
+        style.textContent = `[data-yorozu-toast] { padding-inline-end: 4rem; }
+        [data-yorozu-toast-action] { background: rgb(1, 2, 3); }`
+        document.head.append(style)
+        window.__r217.mount(true)
+        window.__r217.session.show({ text: "Saved", actions: [{ label: "Undo", run: () => {} }] }, 60_000)
+    })
+    let toast = page.locator("[data-yorozu-toast]")
+    let action = page.locator("[data-yorozu-toast-action]")
+    await expect(toast).toHaveCSS("padding-inline-end", "64px")
+    await expect(action).toHaveCSS("background-color", "rgb(1, 2, 3)")
+    await action.hover()
+    await expect(action).toHaveCSS("background-color", "rgb(1, 2, 3)")
+})
+
 test("menu rests at opacity 0 by default and honours --yorozu-menu-rest-opacity", async ({ page }) => {
     await expect(page.locator("#menu")).toHaveCSS("opacity", "0")
     await page

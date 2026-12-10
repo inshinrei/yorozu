@@ -14,7 +14,7 @@
     background: var(--yorozu-menu-bg);
     box-shadow: var(--yorozu-menu-shadow);
     backdrop-filter: blur(var(--yorozu-menu-blur));
-    opacity: var(--yorozu-menu-rest-opacity);
+    opacity: var(--yorozu-menu-rest-opacity, 0);
     outline: none;
 }
 

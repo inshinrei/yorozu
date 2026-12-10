@@ -106,6 +106,7 @@
     gap: var(--yorozu-toast-item-gap);
     min-block-size: var(--yorozu-toast-min-block);
     padding: var(--yorozu-toast-padding);
+    padding-inline-end: var(--yorozu-toast-close-gutter);
     border-radius: var(--yorozu-toast-radius);
     color: var(--yorozu-toast-color);
     font-family: var(--yorozu-toast-font-family);
@@ -120,8 +121,8 @@
     outline: none;
 }
 
-[data-yorozu-toast]:not([data-no-close]) {
-    padding-inline-end: var(--yorozu-toast-close-gutter);
+[data-yorozu-toast][data-no-close] {
+    padding: var(--yorozu-toast-padding);
 }
 
 [data-yorozu-toast].exiting {
@@ -151,7 +152,7 @@
     padding: var(--yorozu-toast-action-padding);
     border: none;
     border-radius: var(--yorozu-toast-action-radius);
-    background: var(--yorozu-toast-action-bg);
+    background: var(--yorozu-toast-action-live-bg, var(--yorozu-toast-action-bg));
     color: var(--yorozu-toast-action-color);
     font: inherit;
     font-size: var(--yorozu-toast-action-size, inherit);
@@ -162,7 +163,7 @@
 }
 
 [data-yorozu-toast-action]:hover {
-    background: var(--yorozu-toast-action-hover-bg);
+    --yorozu-toast-action-live-bg: var(--yorozu-toast-action-hover-bg);
 }
 
 [data-yorozu-toast-action]:focus-visible,

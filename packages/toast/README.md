@@ -25,7 +25,7 @@ Undo, Retry, and close show focus as a fill. Default styles draw no focus outlin
 
 ## Filled action
 
-The action is a plain button that inherits the text colour. Set these to make it a pill. The defaults reproduce the old look (no fill, no padding). Hover and focus are fills; there is no border and no outline outside forced-colors.
+The action is a plain button that inherits the text colour. Set these to make it a pill. The defaults reproduce the old look (no fill, no padding, no hover fill). Focus is a fill. Set `--yorozu-toast-action-hover-bg` when hover should fill. An unset hover token leaves a host background in place. There is no border and no outline outside forced-colors.
 
 ```css
 [data-yorozu-toast] {

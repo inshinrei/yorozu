@@ -56,7 +56,7 @@ describe("playShake", () => {
     it("med: no movement, a 150 ms opacity dip to 0.55 and back", async () => {
         let playback = playShake(el, { level: () => "med" })
         let frames = animate.mock.calls[0]![0] as Keyframe[]
-        expect(frames).toEqual([{ opacity: "1" }, { opacity: "0.55" }, { opacity: "1" }])
+        expect(frames).toEqual([{ offset: 0 }, { offset: 0.5, opacity: "0.55" }, { offset: 1 }])
         expect(frames.some((f) => "translate" in f || "transform" in f)).toBe(false)
         expect(animate.mock.calls[0]![1]).toEqual({ duration: SHAKE_REDUCED_MS, easing: "linear", fill: "none" })
         expect(await playback.done).toBe(true)
@@ -64,7 +64,7 @@ describe("playShake", () => {
 
     it("med: reducedMs and reducedOpacity are options", () => {
         playShake(el, { level: () => "med", reducedMs: 240, reducedOpacity: 0.7 })
-        expect(animate.mock.calls[0]![0]).toEqual([{ opacity: "1" }, { opacity: "0.7" }, { opacity: "1" }])
+        expect(animate.mock.calls[0]![0]).toEqual([{ offset: 0 }, { offset: 0.5, opacity: "0.7" }, { offset: 1 }])
         expect(animate.mock.calls[0]![1]!.duration).toBe(240)
     })
 

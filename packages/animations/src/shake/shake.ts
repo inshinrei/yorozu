@@ -59,7 +59,11 @@ export function playShake(el: HTMLElement, options?: ShakeOptions): Playback {
     } else {
         anim = animateElement(
             el,
-            [{ opacity: "1" }, { opacity: String(options?.reducedOpacity ?? SHAKE_REDUCED_OPACITY) }, { opacity: "1" }],
+            [
+                { offset: 0 },
+                { offset: 0.5, opacity: String(options?.reducedOpacity ?? SHAKE_REDUCED_OPACITY) },
+                { offset: 1 },
+            ],
             { duration: options?.reducedMs ?? SHAKE_REDUCED_MS, easing: "linear", fill: "none" },
         )
     }

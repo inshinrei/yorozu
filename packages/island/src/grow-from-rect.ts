@@ -58,21 +58,17 @@ const STAGGER_SHIFT: string = "0px 6px"
 const REST_TRANSLATE: string = "0px 0px"
 const FADE_IN: string = "cubic-bezier(0.2, 0, 0, 1)"
 const FADE_OUT: string = "cubic-bezier(0.4, 0, 1, 1)"
+const OPEN_SPRING_PARAMS: { response: number; dampingFraction: number } = { response: 0.4189, dampingFraction: 0.8 }
+const CLOSE_SPRING_PARAMS: { response: number; dampingFraction: number } = { response: 0.2327, dampingFraction: 1 }
 
-const OPEN_SPRING: SpringEasing = springEasing(
-    { response: 0.4189, dampingFraction: 0.8 },
-    { durationMs: ISLAND_OPEN_MS },
-)
-const CLOSE_SPRING: SpringEasing = springEasing(
-    { response: 0.2327, dampingFraction: 1 },
-    { durationMs: CLOSE_SHAPE_MS },
-)
+const OPEN_SPRING: SpringEasing = springEasing(OPEN_SPRING_PARAMS, { durationMs: ISLAND_OPEN_MS })
+const CLOSE_SPRING: SpringEasing = springEasing(CLOSE_SPRING_PARAMS, { durationMs: CLOSE_SHAPE_MS })
 
 function openCurve(opts: GrowFromRectOpts): { ms: number; easing: string } {
     let ms = opts.durationMs ?? ISLAND_OPEN_MS
     if (opts.easing) return { ms, easing: opts.easing }
     if (ms === ISLAND_OPEN_MS) return { ms, easing: OPEN_SPRING.easing }
-    return { ms, easing: springEasing({ response: 0.4189, dampingFraction: 0.8 }, { durationMs: ms }).easing }
+    return { ms, easing: springEasing(OPEN_SPRING_PARAMS, { durationMs: ms }).easing }
 }
 
 function closeCurve(opts: ShrinkToRectOpts): { ms: number; easing: string; k: number } {
@@ -80,7 +76,7 @@ function closeCurve(opts: ShrinkToRectOpts): { ms: number; easing: string; k: nu
     let k = ms / CLOSE_SHAPE_MS
     if (opts.easing) return { ms, easing: opts.easing, k }
     if (ms === CLOSE_SHAPE_MS) return { ms, easing: CLOSE_SPRING.easing, k }
-    return { ms, easing: springEasing({ response: 0.2327, dampingFraction: 1 }, { durationMs: ms }).easing, k }
+    return { ms, easing: springEasing(CLOSE_SPRING_PARAMS, { durationMs: ms }).easing, k }
 }
 
 let runSeq = 0

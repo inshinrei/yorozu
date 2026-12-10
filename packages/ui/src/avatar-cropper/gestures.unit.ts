@@ -120,6 +120,16 @@ describe("double click and double tap", () => {
         expect(changes.some(([, r]) => r === "double")).toBe(false)
     })
 
+    it("two cancelled presses are not a double tap", () => {
+        setup()
+        stage.dispatchEvent(pointer("pointerdown", 92, 92, 1000))
+        stage.dispatchEvent(pointer("pointercancel", 92, 92, 1040))
+        stage.dispatchEvent(pointer("pointerdown", 92, 92, 1100))
+        stage.dispatchEvent(pointer("pointercancel", 92, 92, 1140))
+        expect(cropper.state.scale).toBeCloseTo(minCropScale(frame))
+        expect(changes.some(([, r]) => r === "double")).toBe(false)
+    })
+
     it("doubleClick: false turns it off", () => {
         setup({ doubleClick: false })
         tap(92, 92, 1000)
@@ -181,6 +191,15 @@ describe("Safari gesture* pinch", () => {
         expect(start.defaultPrevented).toBe(true)
     })
 
+    it("a non-finite gesture point keeps the crop centre", () => {
+        setup()
+        stage.dispatchEvent(gesture("gesturestart", 1, 92, 92))
+        stage.dispatchEvent(gesture("gesturechange", 2, Number.NaN, Number.NaN))
+        expect(cropper.state.scale).toBeCloseTo(minCropScale(frame) * 2)
+        expect(cropper.state.x).toBeCloseTo(0)
+        expect(Number.isFinite(cropper.state.y)).toBe(true)
+    })
+
     it("is ignored while two pointers already pinch", () => {
         setup()
         stage.dispatchEvent(pointer("pointerdown", 60, 92, 1000, 1))
@@ -223,6 +242,17 @@ describe("zoomBy anchor", () => {
         let s0 = cropper.state
         cropper.zoomBy(2, { clientX: 132, clientY: 92 })
         expect(cropper.state.x).toBeCloseTo(40 - (40 - s0.x) * 2)
+    })
+
+    it("a non-finite anchor keeps the crop centre", () => {
+        setup()
+        cropper.zoomBy(2, { x: Number.NaN, y: 0 })
+        expect(cropper.state.scale).toBeCloseTo(minCropScale(frame) * 2)
+        expect(cropper.state.x).toBeCloseTo(0)
+        expect(Number.isFinite(cropper.state.y)).toBe(true)
+        cropper.zoomBy(2, { clientX: Number.NaN, clientY: 92 })
+        expect(Number.isFinite(cropper.state.x)).toBe(true)
+        expect(Number.isFinite(cropper.state.y)).toBe(true)
     })
 
     it("an anchor near the edge still ends legal", () => {

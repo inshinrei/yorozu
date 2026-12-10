@@ -15,7 +15,7 @@ describe("menu resting opacity token (r217)", () => {
 
     it("default.css reads the token instead of a literal 0", () => {
         let block = css.match(/(?:^|\n)\[data-yorozu-menu\]\s*\{[^}]*\}/)?.[0] ?? ""
-        expect(block).toContain("opacity: var(--yorozu-menu-rest-opacity)")
+        expect(block).toContain("opacity: var(--yorozu-menu-rest-opacity, 0)")
         expect(block).not.toMatch(/opacity:\s*0\s*;/)
     })
 

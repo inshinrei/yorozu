@@ -38,4 +38,4 @@ The scope declares tokens only. It sets no position, border or outline.
 
 ## Gap above the actions
 
-`--yorozu-confirm-actions-margin` is the space above the actions row. It is read through `margin-block-start`, which takes one length, so the token holds a single length: `0.75rem` (12 px) by default. Until 1.1.77 the default was the shorthand `0.75rem 0 0`, which `margin-block-start` cannot use, so the gap was 0. A host that already set a single length (for example `6px`) is unaffected. `--yorozu-confirm-desc-margin` is read through the `margin` shorthand and still accepts up to four values.
+`--yorozu-confirm-actions-margin` is the space above the actions row. It is read through `margin-block-start`, which takes one length, so the token holds a single length: `0.75rem` (12 px) by default. Until 1.1.68 the default was the shorthand `0.75rem 0 0`, which `margin-block-start` cannot use, so the gap was 0. A host that already set a single length (for example `6px`) is unaffected. `--yorozu-confirm-desc-margin` is read through the `margin` shorthand and still accepts up to four values.

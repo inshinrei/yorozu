@@ -16,11 +16,11 @@ Import `@yorozu/island/tokens.css`. Import `@yorozu/island/default.css` when you
 
 Assign `top` and `left` on the island root so the rest-tile origin sits on the trigger.
 
+If you nest the backdrop under the island root, the root `z-index` creates a stacking context. The dimmer then paints over the shell. Raise the shell above `--yorozu-island-backdrop-z` in that case. Set backdrop token overrides on `[data-yorozu-island-backdrop]` or on a parent both nodes inherit from.
+
 ## Dim-only backdrop
 
-By default the backdrop takes pointer events while the island is open, so a click on it closes with reason `"backdrop"`. Pass `backdropPassive: true` to `createIsland` when the backdrop only dims. It then keeps `pointer-events: none`, clicks reach the page, and a press outside the island still closes it with `"outside"` unless `closeOnOutside` is `false`. Use `closeOnOutside: false` too when the page underneath must stay usable with the island open.
-
-If you nest the backdrop under the island root, the root `z-index` creates a stacking context. The dimmer then paints over the shell. Raise the shell above `--yorozu-island-backdrop-z` in that case. Set backdrop token overrides on `[data-yorozu-island-backdrop]` or on a parent both nodes inherit from.
+By default the backdrop takes pointer events while the island is open, so a click on it closes with reason `"backdrop"`. Pass `backdropPassive: true` to `createIsland` when the backdrop only dims. It then keeps `pointer-events: none`, clicks reach the page, and a press outside the island still closes it with `"outside"` unless `closeOnOutside` is `false`. Use `closeOnOutside: false` too when the page underneath must stay usable with the island open. An `inertTarget` stays inert while the island is open, so clicks do not reach that node.
 
 ## Width on the shell
 

@@ -86,18 +86,18 @@ describe("toast action skin tokens (r217)", () => {
         for (let name of [
             "--yorozu-toast-action-bg: transparent",
             "--yorozu-toast-action-color: currentColor",
-            "--yorozu-toast-action-hover-bg: transparent",
             "--yorozu-toast-action-radius: 0",
             "--yorozu-toast-action-padding: 0",
             "--yorozu-toast-action-min-block: 0",
         ]) {
             expect(tokens).toContain(name)
         }
+        expect(tokens).not.toContain("--yorozu-toast-action-hover-bg")
     })
 
     it("default.css reads them, keeps the fill-only hover, and sets no border or outline", () => {
         let action = css.match(/(?:^|\n)\[data-yorozu-toast-action\]\s*\{[^}]*\}/)?.[0] ?? ""
-        expect(action).toContain("background: var(--yorozu-toast-action-bg)")
+        expect(action).toContain("background: var(--yorozu-toast-action-live-bg, var(--yorozu-toast-action-bg))")
         expect(action).toContain("border-radius: var(--yorozu-toast-action-radius)")
         expect(action).toContain("padding: var(--yorozu-toast-action-padding)")
         expect(action).toContain("font-size: var(--yorozu-toast-action-size, inherit)")
@@ -105,12 +105,13 @@ describe("toast action skin tokens (r217)", () => {
         expect(action).toContain("border: none")
         expect(action).not.toContain("outline")
         expect(css).toContain("[data-yorozu-toast-action]:hover")
-        expect(css).toContain("background: var(--yorozu-toast-action-hover-bg)")
+        expect(css).toContain("--yorozu-toast-action-live-bg: var(--yorozu-toast-action-hover-bg)")
     })
 
-    it("the close gutter applies only when a close button exists", () => {
-        expect(css).toContain("[data-yorozu-toast]:not([data-no-close])")
+    it("the close gutter stays on the base rule; data-no-close restores the symmetric padding", () => {
         let base = css.match(/(?:^|\n)\[data-yorozu-toast\]\s*\{[^}]*\}/)?.[0] ?? ""
-        expect(base).not.toContain("padding-inline-end")
+        expect(base).toContain("padding-inline-end: var(--yorozu-toast-close-gutter)")
+        expect(css).toContain("[data-yorozu-toast][data-no-close]")
+        expect(css).not.toContain(":not([data-no-close])")
     })
 })

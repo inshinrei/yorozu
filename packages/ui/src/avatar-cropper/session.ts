@@ -288,7 +288,10 @@ export function createAvatarCropper(config: AvatarCropperConfig): AvatarCropper 
         drag = null
         pinch = null
         delete stage.dataset.yorozuAvatarCropDragging
-        let tap = press && !press.moved && e.timeStamp - press.at <= AVATAR_CROP_DOUBLE_TAP_MS ? press : null
+        let tap =
+            e.type !== "pointercancel" && press && !press.moved && e.timeStamp - press.at <= AVATAR_CROP_DOUBLE_TAP_MS
+                ? press
+                : null
         press = null
         if (tap && doubleClick) {
             let prev = lastTap
@@ -330,7 +333,12 @@ export function createAvatarCropper(config: AvatarCropperConfig): AvatarCropper 
         if (!gesture || pointers.size >= 2) return
         e.preventDefault()
         let g = e as Event & { scale?: number; clientX?: number; clientY?: number }
-        let at = relative({ clientX: g.clientX ?? 0, clientY: g.clientY ?? 0 })
+        let x = g.clientX
+        let y = g.clientY
+        let at =
+            x != null && y != null && Number.isFinite(x) && Number.isFinite(y)
+                ? relative({ clientX: x, clientY: y })
+                : { x: 0, y: 0 }
         let k = Number.isFinite(g.scale) && (g.scale as number) > 0 ? (g.scale as number) : 1
         live(zoomCropAt(gesture, gesture.scale * k, at), "pinch")
     }
@@ -359,7 +367,11 @@ export function createAvatarCropper(config: AvatarCropperConfig): AvatarCropper 
 
     function anchorPoint(anchor?: AvatarCropAnchor): CropPoint | undefined {
         if (!anchor) return undefined
-        if ("clientX" in anchor) return relative(anchor)
+        if ("clientX" in anchor) {
+            if (!Number.isFinite(anchor.clientX) || !Number.isFinite(anchor.clientY)) return undefined
+            return relative(anchor)
+        }
+        if (!Number.isFinite(anchor.x) || !Number.isFinite(anchor.y)) return undefined
         return { x: anchor.x, y: anchor.y }
     }
 
