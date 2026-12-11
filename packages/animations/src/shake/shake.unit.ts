@@ -100,4 +100,21 @@ describe("playShake", () => {
         playShake(el, { level: () => "high" })
         expect(el.style.transform).toBe("scale(2)")
     })
+
+    it("med with reducedCue none: no animation at all (the host shows the error as a state, e.g. a tint)", async () => {
+        let playback = playShake(el, { level: () => "med", reducedCue: "none" })
+        expect(animate).not.toHaveBeenCalled()
+        expect(await playback.done).toBe(true)
+    })
+
+    it("high with reducedCue none still shakes", () => {
+        playShake(el, { level: () => "high", reducedCue: "none" })
+        expect(animate).toHaveBeenCalledTimes(1)
+        expect((animate.mock.calls[0]![0] as Keyframe[])[1]!.translate).toBe("-8px 0px")
+    })
+
+    it("med with reducedCue dip keeps the 1.2.2 dip", () => {
+        playShake(el, { level: () => "med", reducedCue: "dip" })
+        expect(animate.mock.calls[0]![0]).toEqual([{ offset: 0 }, { offset: 0.5, opacity: "0.55" }, { offset: 1 }])
+    })
 })

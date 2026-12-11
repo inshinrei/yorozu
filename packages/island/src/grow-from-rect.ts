@@ -41,6 +41,16 @@ export type ShrinkToRectOpts = {
     easing?: string
     /** Fade duration at the reduced level, in ms. Default 150 (`ISLAND_REDUCED_MS`). */
     reducedMs?: number
+    /**
+     * `"clip"` (default): the element is clipped down to the target rect and moved onto it; its content does not
+     * scale. `"scale"`: the whole element (glass, radius, content) scales and moves onto the target rect, FLIP
+     * style, with `transform-origin: 0 0`; the radius is counter-scaled so it ends at `radiusTo` on screen.
+     */
+    mode?: "clip" | "scale"
+    /** `"scale"` only. Start of the element's fade, as a fraction of the shape duration, counted from the call (so it includes the 30 ms shape delay). Default 190/240 (0.79). */
+    fadeAt?: number
+    /** `"scale"` only. Length of the element's fade, as a fraction of the shape duration. Default 90/240 (0.375). */
+    fadeFor?: number
 }
 
 const TILE_RADIUS_PX: number = 8
@@ -82,10 +92,26 @@ function closeCurve(opts: ShrinkToRectOpts): { ms: number; easing: string; k: nu
 let runSeq = 0
 let runOf: WeakMap<HTMLElement, number> = new WeakMap()
 
+let scaled: WeakMap<HTMLElement, { origin: string; radius: string }> = new WeakMap()
+
 function begin(el: HTMLElement): number {
     let id = ++runSeq
     runOf.set(el, id)
+    undoScale(el)
     return id
+}
+
+/** `mode: "scale"` leaves `scale`, `border-radius` and `transform-origin` on the element; the next grow or shrink starts from the laid-out box. */
+function undoScale(el: HTMLElement): void {
+    let prev = scaled.get(el)
+    if (!prev) return
+    scaled.delete(el)
+    let track = createPropertyTrack(el)
+    track.cancel("scale")
+    track.cancel("borderRadius")
+    el.style.scale = ""
+    el.style.borderRadius = prev.radius
+    el.style.transformOrigin = prev.origin
 }
 
 function settled(ran: boolean): Playback {
@@ -246,6 +272,8 @@ export function shrinkToRect(el: HTMLElement, opts: ShrinkToRectOpts): Playback 
         return join([go(el, "opacity", "0", { durationMs: opts.reducedMs ?? ISLAND_REDUCED_MS, easing: "linear" })])
     }
 
+    if (opts.mode === "scale") return shrinkByScale(el, opts, stagger, radiusFrom, radiusTo, curve)
+
     let clipNow = el.style.clipPath
     let clipFrom = !clipNow || clipNow === "none" ? fullClip(radiusFrom) : undefined
     let parts: Playback[] = []
@@ -269,6 +297,52 @@ export function shrinkToRect(el: HTMLElement, opts: ShrinkToRectOpts): Playback 
             delayMs: CLOSE_FADE_DELAY_MS * curve.k,
             easing: "linear",
         }),
+    )
+    return join(parts)
+}
+
+function scaleTarget(el: HTMLElement, to: DOMRect): { translate: string; scale: string; sx: number; sy: number } {
+    let prevT = el.style.translate
+    let prevS = el.style.scale
+    el.style.translate = "none"
+    el.style.scale = "none"
+    let box = el.getBoundingClientRect()
+    el.style.translate = prevT
+    el.style.scale = prevS
+    let sx = box.width > 0 ? to.width / box.width : 1
+    let sy = box.height > 0 ? to.height / box.height : 1
+    return { translate: `${to.left - box.left}px ${to.top - box.top}px`, scale: `${sx} ${sy}`, sx, sy }
+}
+
+function shrinkByScale(
+    el: HTMLElement,
+    opts: ShrinkToRectOpts,
+    stagger: HTMLElement[],
+    radiusFrom: number,
+    radiusTo: number,
+    curve: { ms: number; easing: string; k: number },
+): Playback {
+    let target = scaleTarget(el, opts.to)
+    let delayMs = CLOSE_SHAPE_DELAY_MS * curve.k
+    let fadeAt = opts.fadeAt ?? CLOSE_FADE_DELAY_MS / CLOSE_SHAPE_MS
+    let fadeFor = opts.fadeFor ?? CLOSE_FADE_MS / CLOSE_SHAPE_MS
+    if (!scaled.has(el)) scaled.set(el, { origin: el.style.transformOrigin, radius: el.style.borderRadius })
+    el.style.transformOrigin = "0px 0px"
+    let radius = `${radiusTo / Math.max(target.sx, 0.01)}px / ${radiusTo / Math.max(target.sy, 0.01)}px`
+    let parts: Playback[] = []
+    for (let child of stagger) {
+        parts.push(go(child, "opacity", "0", { durationMs: CLOSE_FADE_MS * curve.k, easing: FADE_OUT }))
+    }
+    parts.push(
+        go(el, "translate", target.translate, { durationMs: curve.ms, delayMs, easing: curve.easing }),
+        go(el, "scale", target.scale, { durationMs: curve.ms, delayMs, easing: curve.easing, from: "1 1" }),
+        go(el, "borderRadius", radius, {
+            durationMs: curve.ms,
+            delayMs,
+            easing: curve.easing,
+            from: `${radiusFrom}px`,
+        }),
+        go(el, "opacity", "0", { durationMs: fadeFor * curve.ms, delayMs: fadeAt * curve.ms, easing: "linear" }),
     )
     return join(parts)
 }

@@ -234,7 +234,47 @@ playShake(codeRow)
 playShake(field, { axis: "y", offsets: [0, 4, 0], durationMs: 200, reducedMs: 150 })
 ```
 
-Options: `offsets`, `durationMs` (360), `axis` (`"x"`), `easing` (`"linear"`), `reducedMs` (150), `reducedOpacity` (0.55), `level`. Pair it with an error message in text. Motion is never the only signal.
+Options: `offsets`, `durationMs` (360), `axis` (`"x"`), `easing` (`"linear"`), `reducedMs` (150), `reducedOpacity` (0.55), `reducedCue` (`"dip"`), `level`. Pair it with an error message in text. Motion is never the only signal.
+
+`reducedCue: "none"` skips the `"med"` dip and resolves `done` `true` at once. Use it when the host already has a non-motion cue, for example the error tint of an auth field that transitions on its own. A dip on top of that tint reads as a flash.
+
+## Scroll to anchor
+
+`playScrollToAnchor(scroller, options)` jumps a chat history to a message that may not be loaded. When `find()` returns the element, `"high"` snaps to one viewport short of it when it is more than `snapViewports` (3) viewports away, then tweens with `playScrollTween`; `"med"` and `"low"` jump. When `find()` returns null, it calls `load()` (the host fetches the window around the target, renders it and shows its skeleton meanwhile), then places the target instantly, so the new content never scrolls past the reader. `align` is `"start"` (default), `"end"` or `"center"` against `insetStart` / `insetEnd` (header glass and sticky pill / composer). A rejected `load()` resolves `done` `false` with `phase` `"error"` and leaves the scroll as it was; show the error inline and call again for Retry. `cancel()` stops the tween or drops the pending placement.
+
+```ts
+import { playScrollToAnchor } from "@yorozu/animations"
+
+const jump = playScrollToAnchor(history, {
+    find: () => col.querySelector(".unread-sep"),
+    load: () => fetchAround(firstUnread).then(render),
+    insetStart: 104,
+    level: motion.get,
+    durationMs: 420,
+    onPhase: (p) => (p === "load" ? skeleton.start() : undefined),
+})
+```
+
+`anchorScrollTop` and `snapStart` are the pure helpers behind it.
+
+## Sticky pill
+
+`createStickyPill(options)` drives a chat's date pills. In `"sticky"` mode (default) every section header is `position: sticky` in your CSS; the controller marks the stuck one with `data-stuck` (style it with a fill change only) and reports the section under the top edge through `onActive`. In `"float"` mode one `overlay` pill under the top edge shows the label of that section while the user scrolls, hides when the section's own header reaches the edge (the inline pill takes over) and after `idleMs` (1400) without scrolling. A label change rolls up over `rollMs` (220) at `"high"`, cross-fades over `reducedMs` (150) at `"med"`, and is instant at `"low"`. `insetTop` is the header clearance plus the gap.
+
+```ts
+const pill = createStickyPill({
+    scroller: history,
+    sections: () => [...col.querySelectorAll(".day-sec")],
+    header: (s) => s.querySelector(".dpill-row"),
+    mode: "float",
+    overlay,
+    overlayLabel,
+    insetTop: 72,
+    level: motion.get,
+})
+```
+
+`update()` re-measures after you render; `destroy()` removes the scroll listener and clears `data-stuck` and the overlay's `data-visible`.
 
 ## Anchored expand
 
@@ -262,7 +302,11 @@ A fresh open, when phase is `closed` and the shell is idle, uses rest `from` val
 
 `med` snaps geometry and crossfades shell, panel, and backdrop opacity over `reducedMs` (150) linear, with no stagger. `low` writes the end pose and settles `opening` then `open` in the same call. `retarget()` while `open` or `opening` tweens width with `SPRING_SMOOTH`. Pass `lock` to acquire `"anchored-expand"` at level `"any"` for a timed shape run. Duration 0 does not take the lock. `destroy()` cancels tracks and clears inline `width`, `transform`, `opacity`, and `clip-path`.
 
-Default rest is 40px at scale 0.85. Open shape is 360ms. Close shape is 240ms after a 30ms delay.
+Default rest is 40px at scale 0.85. Open shape is 360ms. Close shape is 240ms after a 30ms delay. Pass `timing` with any subset of the fields to override the defaults. `expand.timing` is that merge, frozen (`open`: shape, panel delay and duration, dim, content delay and duration, stagger; `close`: content, shape delay and duration, panel, dim; `reducedMs`), so a host can line up its own tracks with the shape without copying constants.
+
+`panelReveal` sets how the panel shows. `"clip"` (default since 1.2.3) writes the target width at the start and reveals the box through the tile clip, so the clip is measured against the width the panel actually has. `"width"` keeps the 1.2.2 width tween: the panel width tweens from `restWidth` and the tile is measured for `restWidth`, so the visible panel follows the box. With the default springs the box overshoots, and so does the visible panel, by about 5 px on a 380 px target (1.2.2 showed about 2 px, because its clip hid the rest). In 1.2.2 the tile was measured for the target width while the width tweened, so the panel stayed 0 px wide until 124 ms on Search and 120 ms on Pins (desktop 1440×900, full motion, seeked every 4 ms).
+
+`resetOnClose: true` cancels the tracks and clears the inline `width`, `transform`, `opacity` and `clip-path` on the shell, panel and backdrop once a close settles, so host CSS (hover, responsive widths) applies again. `onSettle(phase)` runs after that for `"open"` and `"closed"`. A superseded run does not call it.
 
 The host places the shell and the panel. For `align: "end"`, put both on their right edge, for example with `right`. The panel width tween grows the box from the edge it is positioned by. A panel placed with `left` and a fixed width grows away from the anchor. The rest tile is `restWidth` wide at `restScale` (0.85), so it shows as `restWidth * 0.85` wide, centered on the origin. Pass the control's width divided by `restScale` when the tile has to match a control exactly.
 
@@ -493,7 +537,9 @@ Classifier helpers `buildOrderDiff` and `classifyReorderAnim` are public if the 
 
 | Name              | API                                         | Notes                                                                                                          |
 | ----------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Shake             | `playShake`                                 | high: damped translate; med: opacity dip; low: none                                                            |
+| Shake             | `playShake`                                 | high: damped translate; med: opacity dip (or none); low: none                                                   |
+| Scroll to anchor  | `playScrollToAnchor`                        | high: snap-then-tween to a loaded target; not loaded: `load()` then place; med/low: instant                    |
+| Sticky pill       | `createStickyPill`                          | sticky date headers (`data-stuck`), or one float pill: label roll (high), fade (med), idle hide               |
 | Intensity         | `createMotionPreference` / `AnimationLevel` | host store; null stored uses `defaultLevel`                                                                    |
 | Stack slide       | `createViewSlide` `push`                    | Full-width 100% translate                                                                                      |
 | Soft slide        | `createViewSlide` `crossfade`               | ±1.5rem + opacity                                                                                              |

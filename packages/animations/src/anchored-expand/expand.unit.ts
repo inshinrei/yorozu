@@ -121,6 +121,10 @@ function mount(opts?: {
     content?: () => HTMLElement[]
     overshoot?: boolean
     springs?: { open?: SpringEasing; panel?: SpringEasing; close?: SpringEasing }
+    panelReveal?: "clip" | "width"
+    resetOnClose?: boolean
+    onSettle?: (phase: "open" | "closed") => void
+    timing?: { open?: { shapeMs?: number }; reducedMs?: number }
 }): {
     shell: HTMLElement
     panel: HTMLElement
@@ -144,6 +148,10 @@ function mount(opts?: {
         content: opts?.content,
         overshoot: opts?.overshoot,
         springs: opts?.springs,
+        panelReveal: opts?.panelReveal,
+        resetOnClose: opts?.resetOnClose,
+        onSettle: opts?.onSettle,
+        timing: opts?.timing,
     })
     return { shell, panel, backdrop, expand }
 }
@@ -219,8 +227,8 @@ describe("createAnchoredExpand", () => {
         expect(animate).not.toHaveBeenCalled()
     })
 
-    it("high open drives panel width to the target with the shell shape tween", () => {
-        let { panel, expand } = mount()
+    it("panelReveal width drives panel width to the target with the shell shape tween", () => {
+        let { panel, expand } = mount({ panelReveal: "width" })
         expand.open()
         expect(panel.style.width).toBe("280px")
         let widths = widthTweens()
@@ -333,7 +341,7 @@ describe("createAnchoredExpand", () => {
     })
 
     it("restWidth 50 opens width from 50px and closes back to 50px", () => {
-        let { expand } = mount({ restWidth: 50 })
+        let { expand } = mount({ restWidth: 50, panelReveal: "width" })
         expand.open()
         let widths = widthTweens()
         expect(widths).toHaveLength(2)
@@ -348,7 +356,7 @@ describe("createAnchoredExpand", () => {
 
     it("reads a restWidth function again on the next fresh open", async () => {
         let width = 50
-        let { expand } = mount({ restWidth: () => width })
+        let { expand } = mount({ restWidth: () => width, panelReveal: "width" })
         let first = expand.open()
         expect(widthTweens()[0]!.frames).toEqual([{ width: "50px" }, { width: "280px" }])
         expect(await first.done).toBe(true)
@@ -432,7 +440,7 @@ describe("createAnchoredExpand", () => {
             expect(played(target.shell, "width")!.easing).toBe(closeSpring.easing)
         }
 
-        let omitted = mount()
+        let omitted = mount({ panelReveal: "width" })
         playRaw(omitted)
         expect(omitted.expand.easing.open).toBe(openSpring.easing)
         expect(omitted.expand.easing.openPanel).toBe(panelSpring.easing)
@@ -446,11 +454,11 @@ describe("createAnchoredExpand", () => {
 
         omitted.expand.destroy()
         animate.mockClear()
-        playRaw(mount({ overshoot: true }))
+        playRaw(mount({ overshoot: true, panelReveal: "width" }))
     })
 
     it("overshoot false clamps open shell width and panel clip", () => {
-        let { shell, panel, expand } = mount({ overshoot: false })
+        let { shell, panel, expand } = mount({ overshoot: false, panelReveal: "width" })
         expand.open()
         let width = played(shell, "width")
         expect(width!.easing).toBe(expand.easing.openNoOvershoot)
@@ -489,5 +497,113 @@ describe("createAnchoredExpand", () => {
         expect(width!.easing).not.toBe(custom.easing)
         expect(width!.easing).not.toBe(fallback.easing)
         expect(width!.easing).not.toBe(clampLinearOvershoot(fallback.easing))
+    })
+
+    describe("1.2.3 gap fixes", () => {
+        it("default panelReveal clip writes the target width at once and tweens only the shell width", () => {
+            let { panel, expand } = mount({ align: "end", restWidth: 56 })
+            expand.open()
+            expect(panel.style.width).toBe("280px")
+            let widths = widthTweens()
+            expect(widths).toHaveLength(1)
+            expect(widths[0]!.frames).toEqual([{ width: "56px" }, { width: "280px" }])
+        })
+
+        it("clip reveal: the fresh tile inset fits inside the box it is applied to (panel visible from frame 0)", () => {
+            let { panel, expand } = mount({ align: "end", restWidth: 56 })
+            expand.open()
+            let frames = framesStarting("clipPath", "inset(0px 0px 160px 224px round 20px)")
+            expect(frames).toBeDefined()
+            let left = 224
+            expect(parseFloat(panel.style.width) - left).toBe(56)
+        })
+
+        it("panelReveal width computes the tile for the rest width (no horizontal inset)", () => {
+            let { expand } = mount({ align: "end", restWidth: 56, panelReveal: "width" })
+            expand.open()
+            expect(framesStarting("clipPath", "inset(0px 0px 160px 0px round 20px)")).toEqual([
+                { clipPath: "inset(0px 0px 160px 0px round 20px)" },
+                { clipPath: "inset(0px 0px 0px 0px round 18px)" },
+            ])
+        })
+
+        it("start-aligned clip reveal insets from the right by target - rest", () => {
+            let { expand } = mount()
+            expand.open()
+            expect(framesStarting("clipPath", "inset(0px 240px 160px 0px round 20px)")).toBeDefined()
+        })
+
+        it("exposes the merged timing, frozen", () => {
+            let { expand } = mount({ timing: { open: { shapeMs: 400 }, reducedMs: 120 } })
+            expect(expand.timing.open.shapeMs).toBe(400)
+            expect(expand.timing.open.panelMs).toBe(380)
+            expect(expand.timing.close.shapeMs).toBe(240)
+            expect(expand.timing.reducedMs).toBe(120)
+            expect(Object.isFrozen(expand.timing)).toBe(true)
+            expect(Object.isFrozen(expand.timing.open)).toBe(true)
+        })
+
+        it("resetOnClose clears the inline poses once a close settles", async () => {
+            let row = makeEl()
+            let { shell, panel, backdrop, expand } = mount({
+                level: () => "low",
+                resetOnClose: true,
+                content: () => [row],
+            })
+            await expand.open().done
+            expect(shell.style.width).toBe("280px")
+            await expand.close().done
+            for (let el of [shell, panel, backdrop, row]) {
+                expect(el.style.width).toBe("")
+                expect(el.style.transform).toBe("")
+                expect(el.style.opacity).toBe("")
+                expect(el.style.clipPath).toBe("")
+            }
+            expect(expand.phase).toBe("closed")
+        })
+
+        it("without resetOnClose the end poses stay (1.2.2 behaviour)", async () => {
+            let { shell, expand } = mount({ level: () => "low" })
+            await expand.open().done
+            await expand.close().done
+            expect(shell.style.width).toBe("40px")
+            expect(shell.style.opacity).toBe("0")
+        })
+
+        it("onSettle fires once per settled phase, after the reset, and not for a superseded run", async () => {
+            let seen: string[] = []
+            let shellRef: HTMLElement | null = null
+            let { shell, expand } = mount({
+                level: () => "low",
+                resetOnClose: true,
+                onSettle: (p) => seen.push(`${p}:${shellRef?.style.width ?? "?"}`),
+            })
+            shellRef = shell
+            await expand.open().done
+            await expand.close().done
+            expect(seen).toEqual(["open:280px", "closed:"])
+        })
+
+        it("a throwing onSettle still settles the phase (low: the throw surfaces from open() and close())", () => {
+            let { expand } = mount({
+                level: () => "low",
+                onSettle: () => {
+                    throw new Error("host")
+                },
+            })
+            expect(() => expand.open()).toThrow("host")
+            expect(expand.phase).toBe("open")
+            expect(() => expand.close()).toThrow("host")
+            expect(expand.phase).toBe("closed")
+        })
+
+        it("onSettle is not called when an open is reversed before it settles", async () => {
+            let seen: string[] = []
+            let { expand } = mount({ onSettle: (p) => seen.push(p) })
+            let first = expand.open()
+            expand.close()
+            expect(await first.done).toBe(false)
+            expect(seen).not.toContain("open")
+        })
     })
 })
