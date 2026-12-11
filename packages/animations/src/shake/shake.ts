@@ -23,6 +23,12 @@ export type ShakeOptions = {
     reducedMs?: number
     /** Lowest opacity of the reduced cue. Default `SHAKE_REDUCED_OPACITY` (0.55). */
     reducedOpacity?: number
+    /**
+     * Cue at the `"med"` (reduced) level. `"dip"` (default): a short opacity dip. `"none"`: nothing; use it when the
+     * host already shows the error as a state change (for example a tint that fades in through a CSS transition),
+     * so reduced motion means no movement and no extra flash.
+     */
+    reducedCue?: "dip" | "none"
     level?: () => AnimationLevel
 }
 
@@ -36,7 +42,7 @@ function offsetFrames(offsets: readonly number[], axis: ShakeAxis): Keyframe[] {
 
 /**
  * Error cue for an element: a damped sideways shake at `"high"`, a short opacity dip at `"med"` (no
- * movement), nothing at `"low"`. The shake uses the individual `translate` property, so a `transform`
+ * movement; `reducedCue: "none"` skips it), nothing at `"low"`. The shake uses the individual `translate` property, so a `transform`
  * on the element stays untouched. The element returns to its resting state (`fill: "none"`).
  */
 export function playShake(el: HTMLElement, options?: ShakeOptions): Playback {
@@ -44,6 +50,11 @@ export function playShake(el: HTMLElement, options?: ShakeOptions): Playback {
     let level = (options?.level ?? defaultLevel)()
 
     if (!canAnimate(level)) {
+        resolve(true)
+        return playback
+    }
+
+    if (!canAnimateFull(level) && options?.reducedCue === "none") {
         resolve(true)
         return playback
     }

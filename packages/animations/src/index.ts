@@ -23,6 +23,7 @@ export type {
     AnchoredExpandEasing,
     AnchoredExpandPhase,
     AnchoredExpandTiming,
+    AnchoredExpandTimingInput,
 } from "./anchored-expand/expand"
 export { createAnchoredExpand } from "./anchored-expand/expand"
 export { dualRaf } from "./core/raf"
@@ -291,3 +292,17 @@ export { decodeWaveform, fitWaveform } from "./waveform/decode"
 
 export type { Spoiler, SpoilerOptions } from "./spoiler/spoiler"
 export { SPOILER_EASING, SPOILER_MS, createSpoiler } from "./spoiler/spoiler"
+export type {
+    ScrollAnchorAlign,
+    ScrollAnchorPhase,
+    ScrollToAnchorOptions,
+    ScrollToAnchorPlayback,
+} from "./scroll-anchor/anchor"
+export { SCROLL_ANCHOR_SNAP_VIEWPORTS, anchorScrollTop, snapStart, playScrollToAnchor } from "./scroll-anchor/anchor"
+export type { StickyPill, StickyPillMode, StickyPillOptions } from "./sticky-pill/sticky-pill"
+export {
+    STICKY_PILL_IDLE_MS,
+    STICKY_PILL_ROLL_MS,
+    activeSectionIndex,
+    createStickyPill,
+} from "./sticky-pill/sticky-pill"

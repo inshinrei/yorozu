@@ -2,6 +2,7 @@ import {
     createAnchoredExpand,
     defaultLevel,
     type AnchoredExpandTiming,
+    type AnchoredExpandTimingInput,
     type AnimationLevel,
     type HeavyAnimationLock,
     type Playback,
@@ -39,7 +40,7 @@ export type IslandConfig = {
     history?: boolean | Record<string, unknown>
     restoreFocus?: boolean
     inertTarget?: HTMLElement
-    timing?: Partial<IslandTiming>
+    timing?: AnchoredExpandTimingInput
     springs?: { open?: SpringEasing; panel?: SpringEasing; close?: SpringEasing }
     lock?: HeavyAnimationLock
     label?: string

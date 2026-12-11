@@ -233,4 +233,70 @@ describe("growFromRect / shrinkToRect", () => {
         expect(callsOf("opacity").at(-1)!.frames).toEqual([{ opacity: "0.7" }, { opacity: "0" }])
         for (let done of finish) done()
     })
+
+    describe("shrinkToRect mode scale (1.2.3)", () => {
+        it("scales and moves the whole element onto the dest rect, origin 0 0, after the 30 ms delay", () => {
+            let el = makeEl(laidOut)
+            shrinkToRect(el, { to: from, mode: "scale", radiusFrom: 20, radiusTo: 8, level: () => "high" })
+            expect(el.style.transformOrigin).toBe("0px 0px")
+            let scale = callsOf("scale")[0]!
+            expect(scale.frames).toEqual([{ scale: "1 1" }, { scale: `${40 / 360} ${32 / 440}` }])
+            expect(scale.opts.delay).toBe(30)
+            expect(scale.opts.duration).toBe(240)
+            let move = callsOf("translate")[0]!
+            expect(move.frames[1]).toEqual({ translate: tileTranslate })
+            expect(callsOf("clipPath")).toHaveLength(0)
+        })
+
+        it("counter-scales the radius so it ends at radiusTo on screen", () => {
+            let el = makeEl(laidOut)
+            shrinkToRect(el, { to: from, mode: "scale", radiusFrom: 20, radiusTo: 8, level: () => "high" })
+            let r = callsOf("borderRadius")[0]!
+            expect(r.frames[0]).toEqual({ borderRadius: "20px" })
+            expect(r.frames[1]).toEqual({ borderRadius: `${8 / (40 / 360)}px / ${8 / (32 / 440)}px` })
+        })
+
+        it("fadeAt / fadeFor place the element fade as fractions of the shape", () => {
+            let el = makeEl(laidOut)
+            shrinkToRect(el, {
+                to: from,
+                mode: "scale",
+                durationMs: 560,
+                fadeAt: 0.5,
+                fadeFor: 0.5,
+                level: () => "high",
+            })
+            let fade = callsOf("opacity").at(-1)!
+            expect(fade.opts.delay).toBe(280)
+            expect(fade.opts.duration).toBe(280)
+        })
+
+        it("med stays a 150 ms fade with no scale or move (reduced motion)", () => {
+            let el = makeEl(laidOut)
+            shrinkToRect(el, { to: from, mode: "scale", level: () => "med" })
+            expect(callsOf("scale")).toHaveLength(0)
+            expect(callsOf("translate")).toHaveLength(0)
+            expect(callsOf("opacity")[0]!.opts.duration).toBe(150)
+        })
+
+        it("a later grow or shrink starts from the laid-out box again (scale, origin and radius are undone)", () => {
+            let el = makeEl(laidOut)
+            el.style.borderRadius = "20px"
+            el.style.transformOrigin = "50% 50%"
+            shrinkToRect(el, { to: from, mode: "scale", radiusFrom: 20, radiusTo: 8, level: () => "high" })
+            expect(el.style.scale).not.toBe("")
+            expect(el.style.transformOrigin).toBe("0px 0px")
+            growFromRect(el, { from, radiusFrom: 8, radiusTo: 20, level: () => "high" })
+            expect(el.style.scale).toBe("")
+            expect(el.style.borderRadius).toBe("20px")
+            expect(el.style.transformOrigin).toBe("50% 50%")
+        })
+
+        it("default mode is still clip", () => {
+            let el = makeEl(laidOut)
+            shrinkToRect(el, { to: from, level: () => "high" })
+            expect(callsOf("scale")).toHaveLength(0)
+            expect(callsOf("clipPath")).toHaveLength(1)
+        })
+    })
 })

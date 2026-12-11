@@ -27,6 +27,12 @@ export type AnchoredExpandTiming = {
     reducedMs: number
 }
 
+export type AnchoredExpandTimingInput = {
+    open?: Partial<AnchoredExpandTiming["open"]>
+    close?: Partial<AnchoredExpandTiming["close"]>
+    reducedMs?: number
+}
+
 export type AnchoredAlign = "start" | "end"
 
 export type AnchoredExpandConfig = {
@@ -43,9 +49,20 @@ export type AnchoredExpandConfig = {
     origin?: string
     radiusPx?: number
     panelRadiusPx?: number
-    timing?: Partial<AnchoredExpandTiming>
+    timing?: AnchoredExpandTimingInput
     springs?: { open?: SpringEasing; panel?: SpringEasing; close?: SpringEasing }
     overshoot?: boolean
+    /**
+     * How the panel's inline size reaches the target on open. `"clip"` (default): the panel box is set to the
+     * target width at once and the tile clip, computed for that width, reveals it. `"width"`: the box width
+     * tweens from `restWidth` on the shell curve and the tile clip is computed for the rest width, so the
+     * visible panel always equals the box.
+     */
+    panelReveal?: "clip" | "width"
+    /** After a close settles, cancel the tracks and clear the inline width, transform, opacity and clip-path the expand wrote. Default `false`. */
+    resetOnClose?: boolean
+    /** Called once per settled phase, after `resetOnClose` has run. Not called for superseded runs. */
+    onSettle?: (phase: "open" | "closed") => void
     level?: () => AnimationLevel
     lock?: HeavyAnimationLock
 }
@@ -69,6 +86,12 @@ export type AnchoredExpand = {
     retarget(): void
     readonly phase: AnchoredExpandPhase
     readonly easing: AnchoredExpandEasing
+    /** The merged timing (defaults + `config.timing`). Frozen. */
+    readonly timing: {
+        readonly open: Readonly<AnchoredExpandTiming["open"]>
+        readonly close: Readonly<AnchoredExpandTiming["close"]>
+        readonly reducedMs: number
+    }
     destroy(): void
 }
 
@@ -157,7 +180,7 @@ function clipFromIfNeeded(el: HTMLElement, fallback: string): string | undefined
     return undefined
 }
 
-function mergeTiming(partial?: Partial<AnchoredExpandTiming>): AnchoredExpandTiming {
+function mergeTiming(partial?: AnchoredExpandTimingInput): AnchoredExpandTiming {
     return {
         open: { ...DEFAULT_TIMING.open, ...partial?.open },
         close: { ...DEFAULT_TIMING.close, ...partial?.close },
@@ -190,6 +213,12 @@ export function createAnchoredExpand(config: AnchoredExpandConfig): AnchoredExpa
     let radiusPx = config.radiusPx ?? restPx / 2
     let panelRadiusPx = config.panelRadiusPx ?? PANEL_RADIUS_PX
     let timing = mergeTiming(config.timing)
+    let frozenTiming: AnchoredExpand["timing"] = Object.freeze({
+        open: Object.freeze({ ...timing.open }),
+        close: Object.freeze({ ...timing.close }),
+        reducedMs: timing.reducedMs,
+    })
+    let revealByWidth = config.panelReveal === "width"
     let getLevel = config.level ?? defaultLevel
     let lock = config.lock
     let openSpring =
@@ -296,13 +325,23 @@ export function createAnchoredExpand(config: AnchoredExpandConfig): AnchoredExpa
         return started
     }
 
+    let resetInline = (): void => {
+        for (let track of tracks.values()) track.cancel()
+        for (let el of owned()) clearInline(el)
+    }
+
     let settle = (my: number, next: AnchoredExpandPhase, resolve: (ran: boolean) => void): void => {
         if (my !== gen) return
         if (next === "open" && panel) panel.style.clipPath = "none"
         phase = next
         run?.release()
         run = null
-        resolve(true)
+        if (next === "closed" && config.resetOnClose) resetInline()
+        try {
+            if (next === "open" || next === "closed") config.onSettle?.(next)
+        } finally {
+            resolve(true)
+        }
     }
 
     let waitFor = (
@@ -374,7 +413,9 @@ export function createAnchoredExpand(config: AnchoredExpandConfig): AnchoredExpa
     let playHighOpen = (fresh: boolean, restWidth: number, end: boolean): Playback[] => {
         let width = config.getTargetWidth()
         let { height } = panelSize()
-        let tile = tileClip(width, height, restWidth, restPx, radiusPx, end)
+        // The clip is in the panel box's own coordinates, so it has to be computed for the box width it is applied to:
+        // "clip" holds the box at the target width; "width" starts the box at the rest width (no horizontal inset).
+        let tile = tileClip(revealByWidth ? restWidth : width, height, restWidth, restPx, radiusPx, end)
         let full = fullClip(panelRadiusPx)
         let delayOf = (ms: number): number => (fresh ? ms : 0)
         let restFrom = (value: string): string | undefined => (fresh ? value : undefined)
@@ -397,11 +438,16 @@ export function createAnchoredExpand(config: AnchoredExpandConfig): AnchoredExpa
 
         if (panel) {
             let panelDelay = delayOf(timing.open.panelDelayMs)
-            play(panel, "width", px(width), {
-                durationMs: timing.open.shapeMs,
-                easing: widthScaleOpen,
-                from: restFrom(px(restWidth)),
-            })
+            if (revealByWidth) {
+                play(panel, "width", px(width), {
+                    durationMs: timing.open.shapeMs,
+                    easing: widthScaleOpen,
+                    from: restFrom(px(restWidth)),
+                })
+            } else {
+                trackOf(panel).cancel("width")
+                panel.style.width = px(width)
+            }
             play(panel, "opacity", "1", {
                 durationMs: PANEL_OPEN_FADE_MS,
                 delayMs: panelDelay,
@@ -613,6 +659,7 @@ export function createAnchoredExpand(config: AnchoredExpandConfig): AnchoredExpa
             return phase
         },
         easing,
+        timing: frozenTiming,
         destroy,
     }
 }

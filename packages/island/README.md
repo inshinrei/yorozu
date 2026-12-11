@@ -30,7 +30,7 @@ By default the backdrop takes pointer events while the island is open, so a clic
 
 Call `createIsland` with the host-owned nodes. The session opens and closes the shell, binds Esc, outside click, the history layer, and focus. You own results, fetching, and the active row.
 
-If you omit `level`, the session uses `defaultLevel` from `@yorozu/animations`. Pass `motion.get` from `createMotionPreference` when you store a user override.
+If you omit `level`, the session uses `defaultLevel` from `@yorozu/animations`. Pass `motion.get` from `createMotionPreference` when you store a user override. `createIsland` always opens with `panelReveal: "clip"`. It does not accept `panelReveal`, `resetOnClose`, or `onSettle`. Call `createAnchoredExpand` when you need the width tween or a settle callback.
 
 ```ts
 import { createMotionPreference } from "@yorozu/animations"
@@ -74,6 +74,12 @@ Both take `durationMs` (shape duration; default 360 on open, 240 on close), `eas
 ```ts
 growFromRect(el, { from, radiusTo: 22, durationMs: 560, reducedMs: 240 })
 shrinkToRect(el, { to: from, durationMs: 560, reducedMs: 240 })
+```
+
+`shrinkToRect` takes `mode`. `"clip"` (default) keeps the 1.2.2 close: the island clips down to the rect. `"scale"` (1.2.3) moves and scales the whole island into the rect with `translate` and `scale` from the top-left corner, counter-scales `border-radius` so the corners land on `radiusTo`, and fades over `fadeFor` (share of the shape time, default 90/240 ≈ 0.375) starting at `fadeAt` (default 190/240 ≈ 0.79, the same fade as the clip close; both are fractions of the shape duration counted from the call, so `fadeAt` includes the 30 ms shape delay). Use it when the content has to stay visible while it shrinks, for example a hand-off into a button. The next `growFromRect` or `shrinkToRect` on that node clears the inline `scale` and restores the `border-radius` and `transform-origin` from before the scale close. `"med"` is the same 150 ms fade for both modes.
+
+```ts
+shrinkToRect(sheet, { to: buttonRect, mode: "scale", radiusTo: 12, durationMs: 420 })
 ```
 
 `createActionIsland` opens a host-owned `position: fixed` node. You render the content. The session places the node, grows and shrinks it, traps Tab, and binds Esc, a catcher, and history. Focus returns to `invoker` unless the close reason is `submit`. If you omit `invoker`, the session uses the focused element when that element is outside the island. If the host already set a role, the session does not overwrite it.
