@@ -1,0 +1,32 @@
+:root,
+[data-theme="light"] {
+    --yorozu-waveform-bar: 3px;
+    --yorozu-waveform-gap: 2px;
+    --yorozu-waveform-radius: 2px;
+    --yorozu-waveform-height: 24px;
+    --yorozu-waveform-bar-min: 2px;
+    --yorozu-waveform-rest: #6e6e6e;
+    --yorozu-waveform-played: #0d0d0d;
+    --yorozu-waveform-out-rest: rgba(255, 255, 255, 0.52);
+    --yorozu-waveform-out-played: #ffffff;
+    --yorozu-waveform-focus-fill: color-mix(in oklab, #111111 12%, transparent);
+    --yorozu-waveform-seek-ms: 120ms;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --yorozu-waveform-rest: #8c8c8c;
+        --yorozu-waveform-played: #f2f2f2;
+        --yorozu-waveform-out-rest: rgba(13, 13, 13, 0.52);
+        --yorozu-waveform-out-played: #0d0d0d;
+        --yorozu-waveform-focus-fill: color-mix(in oklab, #f2f2f2 16%, transparent);
+    }
+}
+
+[data-theme="dark"] {
+    --yorozu-waveform-rest: #8c8c8c;
+    --yorozu-waveform-played: #f2f2f2;
+    --yorozu-waveform-out-rest: rgba(13, 13, 13, 0.52);
+    --yorozu-waveform-out-played: #0d0d0d;
+    --yorozu-waveform-focus-fill: color-mix(in oklab, #f2f2f2 16%, transparent);
+}

@@ -1,3 +1,4 @@
+/** @deprecated Use `decodeWaveform` from `@yorozu/waveform`. Removed in 1.3. */
 export function decodeWaveform(encoded5bit: Uint8Array): number[] {
     let bitsCount = encoded5bit.length * 8
     let valuesCount = Math.floor(bitsCount / 5)
@@ -14,6 +15,7 @@ export function decodeWaveform(encoded5bit: Uint8Array): number[] {
     return result
 }
 
+/** @deprecated Use `fitBars` from `@yorozu/waveform`. Removed in 1.3. */
 export function fitWaveform(data: readonly number[], fitCount: number): number[] {
     let count = Math.max(0, Math.floor(fitCount))
     if (count === 0) return []

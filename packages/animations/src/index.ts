@@ -211,6 +211,14 @@ export {
     playElementFlight,
 } from "./element-flight/play"
 
+export type { SurfaceMorphOptions } from "./surface-morph/play"
+export {
+    SURFACE_MORPH_MS,
+    SURFACE_MORPH_REDUCED_MS,
+    SURFACE_MORPH_STAGGER_MS,
+    playSurfaceMorph,
+} from "./surface-morph/play"
+
 export type { SwipeReveal, SwipeRevealOptions } from "./swipe-reveal/swipe"
 export {
     SWIPE_MAX,

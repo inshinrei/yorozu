@@ -564,12 +564,13 @@ Classifier helpers `buildOrderDiff` and `classifyReorderAnim` are public if the 
 | Presence pop      | `shouldPresencePop` / `playPresencePop`     | On 0 → N. Scale and fade at high, opacity only at med, snap at low. `direction?: "in" \| "out"` (`in` default) |
 | Send flight       | `playSendFlight`                            | Own send composes with `createListShift`; incoming is list shift only; dest `opacity: 0` until `playback.done` |
 | Element flight    | `playElementFlight`                         | Glyph or cloned node. Arc at high, 150ms fade at med, settle at low. `done` resolves before the land pulse ends. |
+| Surface morph     | `playSurfaceMorph`                          | High moves one ghost for 420ms. Med and low fade opacity for 150ms. Low does not snap.                        |
 | Swipe reveal      | `createSwipeReveal`                         | Pointer rubber + release tween                                                                                 |
 | Scroll tween      | `playScrollTween`                           | Animate `scrollLeft` / `scrollTop`                                                                             |
 | Overscroll bounce | `createOverscrollBounce`                    | Edge rubber on a native overflow scroller (AppKit-stiff wheel, iOS curve on touch).                            |
 | Ripple            | `playRipple`                                | Touch ink at pointer                                                                                           |
 | Pinch zoom        | `createPinchZoom`                           | Clamp / origin zoom; pan when scale > 1                                                                        |
-| Waveform          | `decodeWaveform` / `fitWaveform`            | Packed 5-bit samples, resampled bars                                                                           |
+| Waveform          | `decodeWaveform` / `fitWaveform`            | Deprecated. Use `@yorozu/waveform` and `fitBars`. Removed in 1.3.                                              |
 | Spoiler           | `createSpoiler`                             | Dot-field overlay; reveal fades it out                                                                         |
 
 ## Reduced motion
@@ -580,6 +581,7 @@ Respect user preference and host suppressors:
 - **`prefersReducedMotion()`** — reads `(prefers-reduced-motion: reduce)`. Use it only to **seed** `defaultAnimationLevel` when no source level is set. Stored `low` / `med` / `high` owns playback after that.
 - **`canAnimate(level)`** — false only for `low`.
 - **`canAnimateFull(level)`** — true only for `high`. Layout grow, list shift, and send morph snap at `med` and `low`. Presence pop fades at `med` and snaps at `low`. Element flight arcs at `high`, fades 150ms at `med`, and settles at `low`.
+- **`playSurfaceMorph`** — high moves one ghost for 420ms. Med and low fade opacity for 150ms. Low does not snap. An omitted `level` uses `defaultLevel()`. A `fromContent` inside `from` is cloned into the ghost and fades there; one outside `from` fades in place. When `done` resolves the primitive has cancelled every animation and restored every style it set, so hide or remove `from` yourself. A second morph on the same `from` or `to` cancels the first.
 - **`createCrossfade`** — omitted `level` is `defaultLevel()`, read on each `show`. `"med"` crossfades opacity over `reducedMs` (120) with `linear`, snaps the width, and ignores `widthDelayMs`. `"low"` swaps immediately and ignores `widthDelayMs`. `"high"` runs the fade and the inline-size spring after `widthDelayMs` (default 0).
 - **View slide `mode: "none"`** — skips animation; active key still updates and mount policy still applies.
 - **List reorder `isReduced`** — clears the order baseline (no FLIP). Omitted, this is true when `defaultLevel()` is not `"high"`.
