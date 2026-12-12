@@ -1,0 +1,89 @@
+.yorozu-waveform {
+    position: relative;
+    height: var(--yorozu-waveform-height);
+    touch-action: pan-y;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.yorozu-waveform:focus-visible {
+    outline: none;
+    background: var(--yorozu-waveform-focus-fill);
+}
+
+.yorozu-waveform--live {
+    display: flex;
+    align-items: center;
+    gap: var(--yorozu-waveform-gap);
+    touch-action: auto;
+    cursor: default;
+}
+
+.yorozu-waveform--live i {
+    background: var(--yorozu-waveform-played);
+}
+
+.yorozu-waveform__rest,
+.yorozu-waveform__played {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--yorozu-waveform-gap);
+}
+
+.yorozu-waveform__played {
+    clip-path: inset(0 calc((1 - var(--yorozu-waveform-p, 0)) * 100%) 0 0);
+    transition: clip-path var(--yorozu-waveform-seek-ms) ease-out;
+}
+
+.yorozu-waveform:dir(rtl) .yorozu-waveform__played {
+    clip-path: inset(0 0 0 calc((1 - var(--yorozu-waveform-p, 0)) * 100%));
+}
+
+.yorozu-waveform[data-playing] .yorozu-waveform__played,
+.yorozu-waveform[data-scrubbing] .yorozu-waveform__played,
+.yorozu-waveform[data-reduced] .yorozu-waveform__played,
+[data-reduced] .yorozu-waveform__played {
+    transition: none;
+}
+
+.yorozu-waveform i {
+    flex: none;
+    width: var(--yorozu-waveform-bar);
+    border-radius: var(--yorozu-waveform-radius);
+    height: max(var(--yorozu-waveform-bar-min), calc(var(--h) * 100%));
+}
+
+.yorozu-waveform__rest i {
+    background: var(--yorozu-waveform-rest);
+}
+
+.yorozu-waveform__played i {
+    background: var(--yorozu-waveform-played);
+}
+
+.yorozu-waveform[data-variant="out"] .yorozu-waveform__rest i {
+    background: var(--yorozu-waveform-out-rest);
+}
+
+.yorozu-waveform[data-variant="out"] .yorozu-waveform__played i {
+    background: var(--yorozu-waveform-out-played);
+}
+
+@media (forced-colors: active) {
+    .yorozu-waveform:focus-visible {
+        outline: 2px solid Highlight;
+    }
+
+    .yorozu-waveform__played i,
+    .yorozu-waveform[data-variant] .yorozu-waveform__played i {
+        background: Highlight;
+    }
+
+    .yorozu-waveform__rest i,
+    .yorozu-waveform[data-variant] .yorozu-waveform__rest i,
+    .yorozu-waveform--live i {
+        background: CanvasText;
+    }
+}

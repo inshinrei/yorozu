@@ -1,7 +1,7 @@
 {
   "name": "@yorozu/build",
   "type": "module",
-  "version": "1.2.3",
+  "version": "1.2.4",
   "license": "MIT",
   "author": "inshinrei",
   "description": "build and release utilities for yorozu packages",

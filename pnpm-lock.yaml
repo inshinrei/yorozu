@@ -309,6 +309,12 @@ importers:
 
   packages/virtual-list: {}
 
+  packages/waveform:
+    dependencies:
+      '@yorozu/animations':
+        specifier: workspace:^
+        version: link:../animations
+
 packages:
 
   '@asamuzakjp/css-color@6.0.7':
