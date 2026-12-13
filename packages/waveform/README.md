@@ -2,7 +2,25 @@
 
 Framework-agnostic voice waveform. You own the element. The package paints bars into it.
 
-Import `@yorozu/waveform/tokens.css`. Import `@yorozu/waveform/default.css` when you want the bar layout.
+Import `@yorozu/waveform/tokens.css`. Import `@yorozu/waveform/default.css` when you want the bar layout. Bar colours follow `prefers-color-scheme`. `[data-theme="dark"]` and `[data-theme="light"]` win over the OS.
+
+## Install
+
+```bash
+pnpm add @yorozu/waveform
+```
+
+```ts
+import { createWaveformBars } from "@yorozu/waveform"
+
+let el = document.createElement("div")
+let bars = createWaveformBars({
+    el,
+    bars: [0.2, 0.8, 0.4],
+    durationMs: 14_000,
+})
+bars.setPosition(0.25)
+```
 
 ## Peaks and storage
 
@@ -22,6 +40,6 @@ The slider writes `aria-valuetext` as `0:05 of 0:14`. Pass `valueText(ms, durati
 
 ## Level
 
-Pass `level` from the host store. Omitted `level` uses `defaultLevel()` from `@yorozu/animations` after that module loads, and that import is a separate copy, so a host `setLevelSource` does not reach it. It does not assume `"high"`. When the level is not `"high"`, the bars set `data-reduced` and the 120ms seek transition is off. Live bars still scroll.
+Pass `level` from the host store. `level` is a getter. Omitted `level` calls `defaultLevel()` from `@yorozu/animations` after that module loads, so a host `setLevelSource` applies. Until the import settles, the bars set `data-reduced`. They do not assume `"high"`. When the level is not `"high"`, the bars set `data-reduced` and the 120ms seek transition is off. Live bars still scroll.
 
 `@yorozu/animations` still exports `decodeWaveform` and `fitWaveform` until 1.3. Those are deprecated. Use this package, and use `fitBars` instead of `fitWaveform`.

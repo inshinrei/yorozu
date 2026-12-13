@@ -6,7 +6,7 @@ Import `@yorozu/confirm-tooltip/tokens.css` for the variables. Import `@yorozu/c
 
 ## Danger button focus
 
-The danger button darkens on keyboard focus. Default styles draw no focus outline. Focus shows as that fill. Set `--yorozu-confirm-danger-focus-outline` to opt into a ring. The fill is a static background in both motion settings. Forced-colors mode keeps a `CanvasText` outline.
+The danger button shifts on keyboard focus: it darkens in light and lightens in dark. Default styles draw no focus outline. Focus shows as that fill. Set `--yorozu-confirm-danger-focus-outline` to opt into a ring. The fill is a static background in both motion settings. Forced-colors mode keeps a `CanvasText` outline.
 
 ```css
 [data-yorozu-confirm] {
@@ -16,7 +16,7 @@ The danger button darkens on keyboard focus. Default styles draw no focus outlin
 }
 ```
 
-`--yorozu-confirm-danger-focus-bg` defaults to `color-mix(in srgb, var(--yorozu-confirm-danger-bg) 80%, black)`. `--yorozu-confirm-danger-focus-color` defaults to `--yorozu-confirm-danger-color`. `--yorozu-confirm-danger-focus-outline` defaults to `none`.
+`--yorozu-confirm-danger-focus-bg` defaults to `color-mix(in srgb, var(--yorozu-confirm-danger-bg) 80%, black)`, and in dark to `color-mix(in srgb, var(--yorozu-confirm-danger-bg) 78%, white)`. `--yorozu-confirm-danger-focus-color` defaults to `--yorozu-confirm-danger-color`. `--yorozu-confirm-danger-focus-outline` defaults to `none`.
 
 ## Reduced motion in CSS
 

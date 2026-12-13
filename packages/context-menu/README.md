@@ -1,6 +1,6 @@
 # @yorozu/context-menu
 
-Pointer-menu placement, keyboard, and session. Import `@yorozu/context-menu/default.css` for the layout. Tokens are set on `[data-yorozu-menu]`.
+Pointer-menu placement, keyboard, and session. Import `@yorozu/context-menu/default.css` for the layout. Tokens are set on `[data-yorozu-menu]`. Colours follow `prefers-color-scheme`. `[data-theme="dark"]` and `[data-theme="light"]` on the menu or an ancestor win over the OS.
 
 ## Keyboard focus
 

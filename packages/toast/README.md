@@ -17,7 +17,7 @@ Undo, Retry, and close show focus as a fill. Default styles draw no focus outlin
 }
 ```
 
-`--yorozu-toast-action-decoration` defaults to `underline`. `--yorozu-toast-action-focus-bg` defaults to `rgba(0, 0, 0, 0.08)`, and to `rgba(255, 255, 255, 0.12)` under `prefers-color-scheme: dark`. `--yorozu-toast-action-focus-color` defaults to `initial`, so the action keeps `inherit` and the close button keeps `--yorozu-toast-close-color`. `--yorozu-toast-action-focus-outline` defaults to `none`.
+`--yorozu-toast-action-decoration` defaults to `underline`. `--yorozu-toast-action-focus-bg` defaults to `rgba(0, 0, 0, 0.08)`, and to `rgba(255, 255, 255, 0.12)` under `prefers-color-scheme: dark`. `--yorozu-toast-action-focus-color` defaults to `initial`, so the action keeps `inherit` and the close button keeps `--yorozu-toast-close-color`. `--yorozu-toast-action-focus-outline` defaults to `none`. Toast colour, background, shadow, and the close colour follow `prefers-color-scheme`. `[data-theme="dark"]` and `[data-theme="light"]` on the toast or an ancestor win over the OS.
 
 ## Optional close button
 
