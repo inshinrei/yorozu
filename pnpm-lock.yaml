@@ -234,6 +234,8 @@ importers:
         specifier: 9.6.0
         version: 9.6.0
 
+  packages/interactions: {}
+
   packages/island:
     dependencies:
       '@yorozu/animations':
@@ -291,7 +293,11 @@ importers:
         specifier: workspace:^
         version: link:../log
 
-  packages/sortable: {}
+  packages/sortable:
+    dependencies:
+      '@yorozu/interactions':
+        specifier: workspace:^
+        version: link:../interactions
 
   packages/toast:
     dependencies:

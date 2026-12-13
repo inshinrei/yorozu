@@ -128,6 +128,8 @@ createSortableSession({
 
 While dragging, the session scrolls the nearest overflow parent (or `getViewport()`) when the pointer enters a **60px** edge zone on **both axes** (`AUTO_SCROLL_ZONE_PX`). Step size is quadratic in penetration, capped at **8px per frame** (`AUTO_SCROLL_MAX_PX_PER_FRAME`).
 
+The curve lives in `@yorozu/interactions`. Hosts that need insets, a live scroll max, or a pixels-per-second speed call `createEdgeAutoScroll`.
+
 - Viewport: `getViewport()` override, else `findScrollParent` from a registered node (overflow `auto` / `scroll` / `overlay` and content overflowing on that axis).
 - Scroll-max is frozen at drag begin so a lifted transform cannot grow the range.
 - Math helpers `computeAutoScrollDelta` / `computeAutoScrollDeltaX` / `computeAutoScrollDelta1d` are exported for hosts that drive their own loop.
