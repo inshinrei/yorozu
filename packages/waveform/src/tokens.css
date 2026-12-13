@@ -15,7 +15,7 @@
 
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-        --yorozu-waveform-rest: #8c8c8c;
+        --yorozu-waveform-rest: #999999;
         --yorozu-waveform-played: #f2f2f2;
         --yorozu-waveform-out-rest: rgba(13, 13, 13, 0.52);
         --yorozu-waveform-out-played: #0d0d0d;
@@ -24,9 +24,17 @@
 }
 
 [data-theme="dark"] {
-    --yorozu-waveform-rest: #8c8c8c;
+    --yorozu-waveform-rest: #999999;
     --yorozu-waveform-played: #f2f2f2;
     --yorozu-waveform-out-rest: rgba(13, 13, 13, 0.52);
     --yorozu-waveform-out-played: #0d0d0d;
     --yorozu-waveform-focus-fill: color-mix(in oklab, #f2f2f2 16%, transparent);
+}
+
+.yorozu-waveform[data-variant="out"] {
+    --yorozu-waveform-focus-fill: color-mix(
+        in oklab,
+        var(--yorozu-waveform-out-played) 18%,
+        var(--yorozu-waveform-accent, transparent)
+    );
 }

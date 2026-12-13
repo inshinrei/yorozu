@@ -22,6 +22,12 @@ let bars = createWaveformBars({
 bars.setPosition(0.25)
 ```
 
+## Colors
+
+Dark `--yorozu-waveform-rest` is `#999999`. The outgoing focus fill mixes 18% of `--yorozu-waveform-out-played` over `--yorozu-waveform-accent`. With no accent set, it is `--yorozu-waveform-out-played` at 18% alpha over the bubble, which looks the same on an opaque bubble. Set `--yorozu-waveform-accent` to the outgoing bubble color when the bubble is translucent, so the fill stays opaque.
+
+The outgoing focus fill is declared on `.yorozu-waveform[data-variant="out"]`, so a `--yorozu-waveform-focus-fill` set on `:root` does not reach outgoing bars. Theme it on that selector.
+
 ## Peaks and storage
 
 `computePeaks` writes 0..1 units. Silence is 0. `encodeWaveform` quantizes those units to 5-bit samples. `decodeWaveform` returns integers 0..31. A round trip stays within 1/31.
