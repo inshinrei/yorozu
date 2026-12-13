@@ -1,6 +1,6 @@
 # @yorozu/media-viewer
 
-Framework-agnostic media gallery overlay: session, gestures, zoom, ghost flight, and chrome slots. You own chrome DOM; this package paints the stage and drives pointers. A click on the stage fades header, footer, overlay chrome, and filmstrip in 150ms; a second click shows them.
+Framework-agnostic media gallery overlay: session, gestures, zoom, ghost flight, and chrome slots. You own chrome DOM; this package paints the stage and drives pointers. A click on the stage hides header, footer, overlay chrome, and the filmstrip over `--yorozu-media-chrome-hide-ms` (320ms). A second click shows them over `--yorozu-media-chrome-ms` (150ms).
 
 ## Install
 
@@ -115,4 +115,4 @@ In a chrome slot, `api.pinChrome(reason)` keeps chrome shown. `unpinChrome` rest
 
 ## Reduced motion in CSS
 
-The reduced rules in `default.css` apply under `@media (prefers-reduced-motion: reduce)` and under `[data-reduced]`. Put `data-reduced` on the component or on any ancestor (`<html data-reduced>`) to follow an in-app Reduce motion toggle without reloading. Remove it to go back to the OS setting. Pair it with `setLevelSource(() => "med")` from `@yorozu/animations` for the scripted animations.
+Chrome, the backdrop, and the filmstrip clip use `transition: none` under `@media (prefers-reduced-motion: reduce)`, and when `data-reduced` is on `[data-yorozu-media-viewer]` itself. An ancestor `data-reduced` only stops the strip switch animation. Attach sets `data-reduced` on the viewer when `reducedMotion()` is true. Pair that callback with `setLevelSource(() => "med")` from `@yorozu/animations` for the scripted animations.

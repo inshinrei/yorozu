@@ -12,7 +12,7 @@ Host these markers. Put `data-yorozu-island-backdrop` as a sibling overlay of `d
 - `data-yorozu-island-panel`
 - `data-yorozu-island-backdrop`
 
-Import `@yorozu/island/tokens.css`. Import `@yorozu/island/default.css` when you want the layout rules.
+Import `@yorozu/island/tokens.css`. Import `@yorozu/island/default.css` when you want the layout rules. Shell and panel text is `--yorozu-island-color`. Backdrop, background, text, and shadow follow `prefers-color-scheme`. `[data-theme="dark"]` and `[data-theme="light"]` on the island, the backdrop, or an ancestor win over the OS.
 
 Assign `top` and `left` on the island root so the rest-tile origin sits on the trigger.
 
