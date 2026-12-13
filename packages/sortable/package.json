@@ -1,6 +1,6 @@
 {
     "name": "@yorozu/sortable",
-    "version": "1.2.5",
+    "version": "1.2.6",
     "type": "module",
     "sideEffects": false,
     "author": "inshinrei",
@@ -8,5 +8,8 @@
     "description": "framework-agnostic pointer drag session for reordering lists",
     "exports": {
         ".": "./src/index.ts"
+    },
+    "dependencies": {
+        "@yorozu/interactions": "workspace:^"
     }
 }

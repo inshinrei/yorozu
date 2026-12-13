@@ -1,0 +1,12 @@
+{
+    "name": "@yorozu/interactions",
+    "version": "1.2.6",
+    "type": "module",
+    "sideEffects": false,
+    "author": "inshinrei",
+    "license": "MIT",
+    "description": "framework-agnostic edge auto-scroll",
+    "exports": {
+        ".": "./src/index.ts"
+    }
+}

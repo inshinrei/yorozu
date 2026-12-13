@@ -1,4 +1,4 @@
-import { computeAutoScrollDelta, computeAutoScrollDeltaX } from "./auto-scroll-geometry"
+import { edgeDelta1d } from "@yorozu/interactions"
 import type { SortableAxis } from "./geometry"
 
 export const AUTO_SCROLL_ZONE_PX: number = 60
@@ -34,8 +34,8 @@ function viewportDelta(
     maxStep: number,
 ): number {
     let rect = viewport.getBoundingClientRect()
-    if (axis === "y") return computeAutoScrollDelta(pointer, rect, zone, maxStep)
-    return computeAutoScrollDeltaX(pointer, rect, zone, maxStep)
+    if (axis === "y") return edgeDelta1d(pointer, { start: rect.top, end: rect.bottom }, zone, maxStep, "stop")
+    return edgeDelta1d(pointer, { start: rect.left, end: rect.right }, zone, maxStep, "stop")
 }
 
 export type SortableAutoScroll = {
