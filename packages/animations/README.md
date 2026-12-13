@@ -354,6 +354,41 @@ const grow = createLayoutGrow({
 
 Do not attach this to a scrolling column of rows — use list shift.
 
+## Anchored grow
+
+`run(mutate)` reads the border box, calls `mutate`, and eases that box to the size after the mutation. One grow runs at a time. A second `run` cancels the open playback and starts from the live border box. The default axis is `"both"`, so a collapse also eases the width to 0. Pass `"block"` for a height-only collapse. `"inline"` leaves height alone. `to: "zero"` eases the size to 0. When the axis includes block, that collapse also eases vertical margin and padding to 0. `from: "zero"` eases them in from 0 the same way. The run then restores the inline values the host had, so the natural size shows. After a `to: "zero"` collapse the element is back at full size when `done` resolves, so remove it in the `done` callback, not a frame later. The tween writes border-box sizes and sets `box-sizing: border-box` inline while it runs, so content-box elements do not jump. Both size channels of the axis are written for the whole tween, even one that does not change, so a width tween that re-wraps text cannot change the height.
+
+The default duration is 260ms (`ANCHORED_GROW_MS`). The default easing is `ANCHORED_GROW_EASING` (`cubic-bezier(0.2, 0, 0, 1)`).
+
+`pin` writes `scrollTop` in one of three modes:
+
+- `"end-if-at-end"` (default) keeps the scroller at the end when the distance to the end was less than `endThresholdPx` (default 6) before `mutate`. Otherwise it keeps the anchor stable.
+- `"stable"` keeps the anchor's viewport top, minus the scroller's viewport top, at the value measured before `mutate` (after it, when the anchor was not connected yet). When you pass no `anchor` and `el` sits entirely above the viewport, it holds `el`'s bottom edge instead, so the rows the user reads do not move.
+- `"none"` does not write `scrollTop`.
+
+`"high"` tweens and holds the heavy lock with reason `"anchored-grow"`. `"med"` changes the size immediately and calls `reducedFade` once if you passed it. `"low"`, and `isEnabled` returning false, change the size immediately and do not call `reducedFade`.
+
+`onFrame` receives linear progress. `delayMs` holds the from size. `clip` defaults to true and sets `overflow: hidden` for the tween. `anchor` defaults to the element. A detached element resolves false and leaves no inline styles. An easing that is not `cubic-bezier(...)` falls back to `ANCHORED_GROW_EASING`. Border widths are not eased.
+
+Use this when a mutation changes an element's border box inside a scroller. `createLayoutGrow` is one axis and does not pin a scroller.
+
+```ts
+import { createAnchoredGrow, createHeavyAnimationLock } from "@yorozu/animations"
+
+const lock = createHeavyAnimationLock()
+const grow = createAnchoredGrow({
+    el,
+    scroller,
+    lock,
+    reducedFade: (node) => fade(node),
+})
+grow.run(() => {
+    el.replaceChildren(next)
+})
+```
+
+`finish()` clears the inline size and resolves the open playback true. `destroy()` cancels that playback.
+
 ## List shift
 
 Variable-height FLIP for transcript rows. Geometry is `getBoundingClientRect` relative to `root`. Idle `root` scroll rebases stored tops without playing; `snapshot()` holds them until `play()` so stick-to-bottom still inverts. Insert/delete: `snapshot()` before mutate, `register` / `destroy` the row, then `play()`. Edit/reaction size changes can auto-play via row `ResizeObserver`. Omitting `isEnabled` follows `defaultLevel` the same way as layout grow: `"high"` FLIPs, `"med"` and `"low"` rebase. Duration 0 or `isEnabled` false also rebases. A passed `isEnabled` replaces the default.
@@ -552,6 +587,7 @@ Classifier helpers `buildOrderDiff` and `classifyReorderAnim` are public if the 
 | Sliding indicator | `createSlidingIndicator`                    | Size snap, position tween                                                                                      |
 | List reorder      | `createListReorder`                         | Index FLIP, fixed height                                                                                       |
 | Layout grow       | `createLayoutGrow`                          | Chrome block-size FLIP invert; observer; onDelta                                                               |
+| Anchored grow     | `createAnchoredGrow`                        | Border box after `run(mutate)`. Pins the scroller. 260ms `cubic-bezier(0.2, 0, 0, 1)`.                         |
 | List shift        | `createListShift`                           | Variable-height translateY FLIP                                                                                |
 | Dock              | `createDock`                                | Edge open/close + backdrop fade                                                                                |
 | Fade              | `createFade`                                | Opacity show/hide. Optional physical px offset at high.                                                       |
