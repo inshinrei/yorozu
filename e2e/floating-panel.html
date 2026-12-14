@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>floating panel e2e</title>
+        <style>
+            body {
+                margin: 0;
+                min-height: 100vh;
+            }
+            [data-open],
+            [data-close] {
+                position: absolute;
+                left: 24px;
+                z-index: 1;
+            }
+            [data-open] {
+                top: 24px;
+            }
+            [data-close] {
+                top: 64px;
+            }
+            [data-yorozu-floating-panel-handle] {
+                height: 40px;
+            }
+        </style>
+    </head>
+    <body>
+        <button type="button" data-open>Open</button>
+        <button type="button" data-close>Close</button>
+        <div data-yorozu-floating-panel>
+            <div data-yorozu-floating-panel-handle tabindex="0">Notes</div>
+        </div>
+        <script type="module" src="/src/floating-panel.ts"></script>
+    </body>
+</html>

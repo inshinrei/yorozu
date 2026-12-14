@@ -1,0 +1,64 @@
+@import "./tokens.css";
+
+[data-yorozu-floating-panel] {
+    position: fixed;
+    z-index: var(--yorozu-floating-panel-z);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-sizing: border-box;
+    border: none;
+    border-radius: var(--yorozu-floating-panel-radius);
+    background: color-mix(in srgb, var(--yorozu-floating-panel-bg) 88%, transparent);
+    color: var(--yorozu-floating-panel-color);
+    box-shadow: var(--yorozu-floating-panel-shadow);
+    -webkit-backdrop-filter: blur(var(--yorozu-floating-panel-blur)) saturate(var(--yorozu-floating-panel-saturate));
+    backdrop-filter: blur(var(--yorozu-floating-panel-blur)) saturate(var(--yorozu-floating-panel-saturate));
+}
+
+[data-yorozu-floating-panel][data-layout="free"] [data-yorozu-floating-panel-handle] {
+    cursor: grab;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+:where([data-yorozu-floating-panel]) :where(button, a, input, textarea, select) {
+    border: none;
+}
+
+:where([data-yorozu-floating-panel]) :where(button, a, [role="button"]):focus-visible {
+    outline: none;
+    background: var(--yorozu-floating-panel-focus-bg);
+    color: var(--yorozu-floating-panel-focus-color);
+}
+
+:where([data-yorozu-floating-panel]) :where(input, textarea, select):focus-visible {
+    outline: none;
+    background: var(--yorozu-floating-panel-field-focus-bg);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    [data-yorozu-floating-panel] {
+        background: var(--yorozu-floating-panel-bg);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    [data-yorozu-floating-panel] {
+        background: var(--yorozu-floating-panel-bg);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+}
+
+@media (forced-colors: active) {
+    [data-yorozu-floating-panel] {
+        border: 1px solid CanvasText;
+    }
+
+    [data-yorozu-floating-panel] :focus-visible {
+        outline: 2px solid Highlight;
+    }
+}

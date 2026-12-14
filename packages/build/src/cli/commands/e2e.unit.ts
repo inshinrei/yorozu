@@ -31,6 +31,7 @@ describe("mapChangedFilesToE2eProjects", () => {
             "media-viewer",
         ])
         expect(mapChangedFilesToE2eProjects(["packages/island/src/session.ts"])).toEqual(["host-hooks", "island"])
+        expect(mapChangedFilesToE2eProjects(["packages/floating-panel/src/session.ts"])).toEqual(["floating-panel"])
         expect(mapChangedFilesToE2eProjects(["packages/toast/src/attach.ts"])).toEqual(["host-hooks"])
         expect(mapChangedFilesToE2eProjects(["packages/animations/src/overscroll-bounce/session.ts"])).toEqual([
             "confirm-tooltip",
@@ -63,6 +64,9 @@ describe("mapChangedFilesToE2eProjects", () => {
         expect(mapChangedFilesToE2eProjects(["e2e/src/date-picker.ts"])).toEqual(["date-picker"])
         expect(mapChangedFilesToE2eProjects(["e2e/date-picker.html"])).toEqual(["date-picker"])
         expect(mapChangedFilesToE2eProjects(["e2e/tests/host-hooks.spec.ts"])).toEqual(["host-hooks"])
+        expect(mapChangedFilesToE2eProjects(["e2e/tests/floating-panel.spec.ts"])).toEqual(["floating-panel"])
+        expect(mapChangedFilesToE2eProjects(["e2e/src/floating-panel.ts"])).toEqual(["floating-panel"])
+        expect(mapChangedFilesToE2eProjects(["e2e/floating-panel.html"])).toEqual(["floating-panel"])
     })
 
     it("maps shared e2e infra to all projects", () => {
