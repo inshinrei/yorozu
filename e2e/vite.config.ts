@@ -9,6 +9,8 @@ export default defineConfig({
     root: fileURLToPath(new URL(".", import.meta.url)),
     resolve: {
         alias: [
+            { find: "@yorozu/floating-panel/default.css", replacement: `${src("floating-panel")}/default.css` },
+            { find: "@yorozu/floating-panel/tokens.css", replacement: `${src("floating-panel")}/tokens.css` },
             { find: "@yorozu/confirm-tooltip/default.css", replacement: `${src("confirm-tooltip")}/default.css` },
             { find: "@yorozu/confirm-tooltip/tokens.css", replacement: `${src("confirm-tooltip")}/tokens.css` },
             { find: "@yorozu/context-menu/default.css", replacement: `${src("context-menu")}/default.css` },
@@ -22,6 +24,7 @@ export default defineConfig({
             { find: "@yorozu/ui/default.css", replacement: `${src("ui")}/default.css` },
             { find: "@yorozu/ui/tokens.css", replacement: `${src("ui")}/tokens.css` },
             { find: "@yorozu/animations", replacement: `${src("animations")}/index.ts` },
+            { find: "@yorozu/floating-panel", replacement: `${src("floating-panel")}/index.ts` },
             { find: "@yorozu/confirm-tooltip", replacement: `${src("confirm-tooltip")}/index.ts` },
             { find: "@yorozu/context-menu", replacement: `${src("context-menu")}/index.ts` },
             { find: "@yorozu/island", replacement: `${src("island")}/index.ts` },

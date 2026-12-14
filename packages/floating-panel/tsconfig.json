@@ -1,0 +1,9 @@
+{
+    "extends": "../../tsconfig.json",
+    "compilerOptions": {
+        "paths": {
+            "@yorozu/floating-panel": ["./src/index.ts"]
+        }
+    },
+    "include": ["src/**/*.ts"]
+}
