@@ -59,6 +59,22 @@ If the root has no `role`, `createIsland` sets `role="dialog"` and `aria-modal="
 
 `relayout()` retargets width while the island is not closed. Call it from a window `resize` listener.
 
+## Non-modal
+
+Pass `modal: false` to leave the page usable while the island is open. Omit `modal`, or pass `true`, for the modal session.
+
+When the root has no role, the session sets `role="dialog"`. A non-modal session always sets `aria-modal="false"`, including when you already set `aria-modal="true"`. The session does not replace a role you set.
+
+The session does not trap Tab, so focus can leave the island. It does not set `inert` on `inertTarget`. A pointerdown on the backdrop or outside the root does not close the island. `close("backdrop")` and `close("outside")` still close when you call them.
+
+The session does not write `pointer-events` on the backdrop. It does not pass the backdrop to `createAnchoredExpand`, so the backdrop does not dim. The element stays in the DOM as you left it.
+
+Escape runs the clear-then-close or close path only while focus is inside the root. Escape while focus is outside does nothing. Escape during IME composition stays ignored.
+
+On close, focus goes back to the trigger only while focus is still inside the root or on `body`. Focus the user moved to the page stays there.
+
+History, the shortcut, arrow keys, and the open and close timings stay the same.
+
 ## Point-anchored placement
 
 `placeActionIsland` is a pure helper. You pass a point, the design width and height, and the viewport. It returns `left`, `width`, `height`, and either `top` in `"below"` mode or `bottom` in `"docked"` mode. It never flips above the point.

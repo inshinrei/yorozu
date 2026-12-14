@@ -175,6 +175,22 @@ test("backdropPassive: the dim backdrop lets pointer events through, outside pre
     await expect(under).toHaveAttribute("data-clicks", "1")
 })
 
+test("non-modal Escape outside leaves the island open and focus on the page", async ({ page }) => {
+    await page.goto("/island.html?modal=0")
+    await page.locator("[data-yorozu-island-trigger]").click()
+    let island = page.locator("[data-yorozu-island]")
+    await expect(island).toHaveAttribute("data-phase", "open")
+    await expect(island).toHaveAttribute("aria-modal", "false")
+    let pageButton = page.locator("[data-action-island-under]")
+    await pageButton.focus()
+    await page.keyboard.press("Escape")
+    await expect(island).toHaveAttribute("data-phase", "open")
+    await expect(pageButton).toBeFocused()
+    await page.locator("[data-yorozu-island] input").focus()
+    await page.keyboard.press("Escape")
+    await expect(island).toHaveAttribute("data-phase", "closed")
+})
+
 test("default backdrop still takes pointer events while open", async ({ page }) => {
     await page.goto("/island.html")
     await page.locator("[data-yorozu-island-trigger]").click()

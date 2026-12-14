@@ -39,6 +39,7 @@ export type IslandConfig = {
     closeOnOutside?: boolean
     history?: boolean | Record<string, unknown>
     restoreFocus?: boolean
+    modal?: boolean
     inertTarget?: HTMLElement
     timing?: AnchoredExpandTimingInput
     springs?: { open?: SpringEasing; panel?: SpringEasing; close?: SpringEasing }
@@ -89,6 +90,7 @@ export function createIsland(config: IslandConfig): Island {
     let escapeMode = config.escape ?? "clear-then-close"
     let closeOnOutside = config.closeOnOutside !== false
     let restoreFocus = config.restoreFocus !== false
+    let modal = config.modal !== false
     let historyOpt = config.history ?? true
     let shortcut: { key: string; meta?: boolean; ctrl?: boolean } | false =
         config.shortcut === false ? false : (config.shortcut ?? DEFAULT_SHORTCUT)
@@ -96,7 +98,12 @@ export function createIsland(config: IslandConfig): Island {
     let onPhaseChange = config.onPhaseChange
     let level = config.level ?? defaultLevel
 
-    if (!root.getAttribute("role")) {
+    if (!modal) {
+        if (!root.getAttribute("role")) {
+            root.setAttribute("role", "dialog")
+        }
+        root.setAttribute("aria-modal", "false")
+    } else if (!root.getAttribute("role")) {
         root.setAttribute("role", "dialog")
         root.setAttribute("aria-modal", "true")
     }
@@ -123,7 +130,7 @@ export function createIsland(config: IslandConfig): Island {
     let expand = createAnchoredExpand({
         shell,
         panel,
-        backdrop,
+        backdrop: modal ? backdrop : undefined,
         content: config.content,
         panelContent: config.panelContent,
         getTargetWidth,
@@ -142,7 +149,13 @@ export function createIsland(config: IslandConfig): Island {
 
     root.dataset.phase = "closed"
     trigger.setAttribute("aria-expanded", "false")
-    if (backdrop) backdrop.style.pointerEvents = "none"
+    if (modal && backdrop) backdrop.style.pointerEvents = "none"
+
+    /** Non-modal: the page stays usable, so focus restore only runs when focus is still in the island or was dropped. */
+    function focusIsInsideOrLost(): boolean {
+        let active = document.activeElement
+        return active == null || active === document.body || isNodeIn(root, active)
+    }
 
     function focusInput(): void {
         input.focus({ preventScroll: true })
@@ -175,11 +188,11 @@ export function createIsland(config: IslandConfig): Island {
 
         if (next === "opening" || next === "open") {
             trigger.setAttribute("aria-expanded", "true")
-            if (backdrop) backdrop.style.pointerEvents = backdropPassive ? "none" : "auto"
-            if (inertTarget) inertTarget.inert = true
+            if (modal && backdrop) backdrop.style.pointerEvents = backdropPassive ? "none" : "auto"
+            if (modal && inertTarget) inertTarget.inert = true
         } else {
             trigger.setAttribute("aria-expanded", "false")
-            if (backdrop) backdrop.style.pointerEvents = "none"
+            if (modal && backdrop) backdrop.style.pointerEvents = "none"
         }
 
         if (next === "opening") {
@@ -188,9 +201,9 @@ export function createIsland(config: IslandConfig): Island {
         }
 
         if (next === "closed") {
-            if (inertTarget) inertTarget.inert = false
+            if (modal && inertTarget) inertTarget.inert = false
             releaseHistory()
-            if (restoreFocus && closeReason !== "select") {
+            if (restoreFocus && closeReason !== "select" && (modal || focusIsInsideOrLost())) {
                 trigger.focus({ preventScroll: true })
             }
             onClose?.(closeReason)
@@ -255,6 +268,7 @@ export function createIsland(config: IslandConfig): Island {
         if (phase !== "opening" && phase !== "open") return
         if (event.key === "Escape") {
             if (event.isComposing || event.keyCode === 229) return
+            if (!modal && !isNodeIn(root, document.activeElement)) return
             if (event.defaultPrevented) return
             event.preventDefault()
             if (escapeMode === "clear-then-close" && input.value !== "") {
@@ -266,7 +280,7 @@ export function createIsland(config: IslandConfig): Island {
             return
         }
         if (event.key === "Tab") {
-            if (isNodeIn(root, event.target) || isNodeIn(root, document.activeElement)) {
+            if (modal && (isNodeIn(root, event.target) || isNodeIn(root, document.activeElement))) {
                 trapTab(root, event)
             }
             return
@@ -279,7 +293,7 @@ export function createIsland(config: IslandConfig): Island {
     }
 
     function onPointerDown(event: PointerEvent): void {
-        if (destroyed) return
+        if (!modal || destroyed) return
         if (phase === "closing") return
         if (phase !== "opening" && phase !== "open") return
         let target = event.target
@@ -313,12 +327,12 @@ export function createIsland(config: IslandConfig): Island {
         if (historyLayer && closeReason !== "history") historyLayer.release()
         historyLayer = null
         current = null
-        if (inertTarget) inertTarget.inert = false
+        if (modal && inertTarget) inertTarget.inert = false
         let prev = phase
         phase = "closed"
         root.dataset.phase = "closed"
         trigger.setAttribute("aria-expanded", "false")
-        if (backdrop) backdrop.style.pointerEvents = "none"
+        if (modal && backdrop) backdrop.style.pointerEvents = "none"
         if (prev !== "closed") onPhaseChange?.("closed", prev)
     }
 

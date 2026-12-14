@@ -587,4 +587,121 @@ describe("createIsland", () => {
         input.dispatchEvent(key("ArrowDown"))
         expect(input.getAttribute("aria-activedescendant")).toBe("opt-a")
     })
+
+    describe("modal: false", () => {
+        it("outside pointerdown leaves the island open", async () => {
+            island = mount({ modal: false })
+            await island.open().done
+            outside.dispatchEvent(pointerdown())
+            expect(island.phase).toBe("open")
+            expect(onClose).not.toHaveBeenCalled()
+        })
+
+        it("backdrop pointerdown leaves the island open and does not paint the backdrop", async () => {
+            island = mount({ modal: false })
+            await island.open().done
+            expect(backdrop.style.pointerEvents).toBe("")
+            expect(backdrop.style.opacity).toBe("")
+            backdrop.dispatchEvent(pointerdown())
+            expect(island.phase).toBe("open")
+            expect(onClose).not.toHaveBeenCalled()
+        })
+
+        it("Tab inside the root does not preventDefault", async () => {
+            island = mount({ modal: false })
+            await island.open().done
+            closeBtn.focus()
+            let event = key("Tab")
+            closeBtn.dispatchEvent(event)
+            expect(event.defaultPrevented).toBe(false)
+        })
+
+        it("Escape outside the root does not close", async () => {
+            island = mount({ modal: false })
+            await island.open().done
+            outside.tabIndex = 0
+            outside.focus()
+            expect(document.activeElement).toBe(outside)
+            let event = key("Escape")
+            document.dispatchEvent(event)
+            expect(event.defaultPrevented).toBe(false)
+            expect(island.phase).toBe("open")
+            expect(onClose).not.toHaveBeenCalled()
+        })
+
+        it("Escape inside the root closes with escape", async () => {
+            island = mount({ modal: false })
+            await island.open().done
+            input.value = "hi"
+            document.dispatchEvent(key("Escape"))
+            expect(input.value).toBe("")
+            expect(island.phase).toBe("open")
+            document.dispatchEvent(key("Escape"))
+            expect(island.phase).toBe("closing")
+            await Promise.resolve()
+            expect(onClose).toHaveBeenCalledWith("escape")
+        })
+
+        it("ignores Escape inside the root while composing", async () => {
+            island = mount({ modal: false })
+            await island.open().done
+            document.dispatchEvent(key("Escape", { isComposing: true }))
+            expect(island.phase).toBe("open")
+            expect(onClose).not.toHaveBeenCalled()
+        })
+
+        it("leaves inertTarget inert false while open", async () => {
+            inertTarget.inert = false
+            island = mount({ modal: false, inertTarget })
+            await island.open().done
+            expect(inertTarget.inert).toBe(false)
+        })
+
+        it("sets dialog role and aria-modal false when the root has no role", () => {
+            root.removeAttribute("role")
+            root.removeAttribute("aria-modal")
+            island = mount({ modal: false })
+            expect(root.getAttribute("role")).toBe("dialog")
+            expect(root.getAttribute("aria-modal")).toBe("false")
+        })
+
+        it("sets aria-modal false when the host set a role and no aria-modal", () => {
+            root.setAttribute("role", "search")
+            root.removeAttribute("aria-modal")
+            island = mount({ modal: false })
+            expect(root.getAttribute("role")).toBe("search")
+            expect(root.getAttribute("aria-modal")).toBe("false")
+        })
+
+        it("sets aria-modal false when the host set true", () => {
+            root.setAttribute("aria-modal", "true")
+            island = mount({ modal: false })
+            expect(root.getAttribute("role")).toBe("dialog")
+            expect(root.getAttribute("aria-modal")).toBe("false")
+        })
+
+        it("close leaves focus where the user put it outside the island", async () => {
+            island = mount({ modal: false })
+            await island.open().done
+            outside.tabIndex = 0
+            outside.focus()
+            await island.close("api").done
+            expect(document.activeElement).toBe(outside)
+        })
+
+        it("close restores focus to the trigger when focus was inside", async () => {
+            island = mount({ modal: false })
+            await island.open().done
+            input.focus()
+            await island.close("button").done
+            expect(document.activeElement).toBe(trigger)
+        })
+
+        it("close still accepts backdrop and outside", async () => {
+            island = mount({ modal: false })
+            await island.open().done
+            await island.close("backdrop").done
+            expect(onClose).toHaveBeenCalledWith("backdrop")
+        })
+    })
 })

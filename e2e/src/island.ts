@@ -31,6 +31,8 @@ if (
     throw new Error("missing island markup")
 }
 
+let params = new URLSearchParams(location.search)
+
 createIsland({
     root,
     trigger,
@@ -38,7 +40,8 @@ createIsland({
     input,
     panel,
     backdrop,
-    backdropPassive: new URLSearchParams(location.search).has("passive"),
+    backdropPassive: params.has("passive"),
+    modal: params.get("modal") === "0" ? false : undefined,
     level: () => "low",
 })
 
