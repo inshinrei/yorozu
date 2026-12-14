@@ -67,6 +67,7 @@ describe("mapChangedFilesToE2eProjects", () => {
         expect(mapChangedFilesToE2eProjects(["e2e/tests/floating-panel.spec.ts"])).toEqual(["floating-panel"])
         expect(mapChangedFilesToE2eProjects(["e2e/src/floating-panel.ts"])).toEqual(["floating-panel"])
         expect(mapChangedFilesToE2eProjects(["e2e/floating-panel.html"])).toEqual(["floating-panel"])
+        expect(mapChangedFilesToE2eProjects(["e2e/tests/floating-panel.touch.spec.ts"])).toEqual(["floating-panel"])
     })
 
     it("maps shared e2e infra to all projects", () => {

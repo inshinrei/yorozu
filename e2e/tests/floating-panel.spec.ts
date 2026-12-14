@@ -5,6 +5,7 @@ declare global {
         __panel: {
             moveTo: (x: number, y: number) => void
             box: () => { x: number; y: number; w: number; h: number }
+            close: () => void
         }
     }
 }
@@ -48,4 +49,29 @@ test("a closed panel is not the hit target", async ({ page }) => {
         { x: box.x + box.width / 2, y: box.y + 24 },
     )
     expect(hit).toBe(false)
+})
+
+test("Escape inside moves focus to returnFocus", async ({ page }) => {
+    await page.goto("/floating-panel.html")
+    await page.locator("[data-open]").click()
+    let panel = page.locator("[data-yorozu-floating-panel]")
+    await expect(panel).toHaveAttribute("data-phase", "open")
+    await page.locator("[data-yorozu-floating-panel-handle]").focus()
+    await page.keyboard.press("Escape")
+    await expect(panel).toHaveAttribute("data-phase", "closed")
+    await expect(page.locator("[data-return]")).toBeFocused()
+})
+
+test("close leaves focus outside the panel", async ({ page }) => {
+    await page.goto("/floating-panel.html")
+    await page.locator("[data-open]").click()
+    let panel = page.locator("[data-yorozu-floating-panel]")
+    await expect(panel).toHaveAttribute("data-phase", "open")
+    let back = page.locator("[data-return]")
+    await back.focus()
+    await page.evaluate(() => {
+        window.__panel.close()
+    })
+    await expect(panel).toHaveAttribute("data-phase", "closed")
+    await expect(back).toBeFocused()
 })

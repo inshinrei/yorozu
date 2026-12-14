@@ -9,7 +9,8 @@
                 min-height: 100vh;
             }
             [data-open],
-            [data-close] {
+            [data-close],
+            [data-return] {
                 position: absolute;
                 left: 24px;
                 z-index: 1;
@@ -20,14 +21,22 @@
             [data-close] {
                 top: 64px;
             }
+            [data-return] {
+                top: 104px;
+            }
             [data-yorozu-floating-panel-handle] {
                 height: 40px;
+            }
+            [data-spacer] {
+                height: 1600px;
             }
         </style>
     </head>
     <body>
         <button type="button" data-open>Open</button>
         <button type="button" data-close>Close</button>
+        <button type="button" data-return>Back</button>
+        <div data-spacer></div>
         <div data-yorozu-floating-panel>
             <div data-yorozu-floating-panel-handle tabindex="0">Notes</div>
         </div>
