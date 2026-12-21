@@ -44,6 +44,6 @@ let result = ex.finish()
 
 `sniffBytes(head: Uint8Array, fallbackEncoding = "utf-8")` classifies the leading bytes. Text is `{ kind: "text", encoding, bom }`. A BOM selects `"utf-8"`, `"utf-16le"`, or `"utf-16be"`. A UTF-16 zero pattern selects `"utf-16le"` or `"utf-16be"`. Other text uses `fallbackEncoding`. Binary is `{ kind: "binary", detected }` where `detected` is `"xlsx"`, `"zip"`, `"pdf"`, `"image"`, `"gzip"`, `"xls"`, or `"binary"`.
 
-`detectFormat(head: string, fileName?: string, mime?: string)` returns `"txt"`, `"csv"`, `"tsv"`, `"vcf"`, `"json"`, `"html"`, or `"eml"`. The file extension wins, then a MIME type other than `text/plain`, then the first decoded characters.
+`detectFormat(head: string, fileName?: string, mime?: string)` returns `"txt"`, `"csv"`, `"tsv"`, `"vcf"`, `"json"`, `"html"`, or `"eml"`. The file extension wins, then a known MIME type other than `text/plain`, then the first decoded characters.
 
 `guessDelimiter(head: string)` returns `","`, `";"`, `"\t"`, `"|"`, or null. It counts comma, semicolon, tab, and pipe outside quotes, and it needs at least two lines. A delimiter wins when the first line has it and at least 60% of the lines share that count. Prose returns null.
