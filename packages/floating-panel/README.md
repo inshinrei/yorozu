@@ -26,11 +26,11 @@ panel.open()
 
 ## Defaults
 
-The dock is `"top-right"`. The inset is top 76 and right 24. The size is 400 by 640. The margin is 16. Snap edges are on, and the threshold is 48. The minimum size is 360 by 420. The right inset is 8px inside the snap margin, so the first drag release toward that edge travels the last 8px.
+The dock is `"top-right"`. The inset is top 76 and right 24. The size is 400 by 640. The margin is 16. Snap edges are on, and the threshold is 48. `minSize` defaults to `{ w: 360, h: 420 }`. The right inset is 8px inside the snap margin, so the first drag release toward that edge travels the last 8px.
 
 When `container().width` is below 900, `narrowBox` places a bottom panel. Its height is `0.72` of the container height. The handle does not drag in that layout. Alt+arrows still resize. The stored box stays the free box. Widening the window restores it.
 
-Arrow keys on the handle move by 24px. Shift uses 96px. Alt+arrows resize from the bottom-right when `resizable` is not `false`. `ArrowLeft` decreases `x`, including in RTL. Keys clamp but do not snap, so a step smaller than the snap threshold can leave an edge. `data-snap` still lists the edges the box touches. The package does not announce that change. Use `onSnap` when the host should. Arrow keys in a field inside the handle (`input`, `textarea`, `select`, contenteditable), or ones a handler already prevented, are left alone. A pointerdown on a button inside the handle does not drag, unless the button has `data-yorozu-floating-panel-grip`: use that for a grip button that both drags and takes arrow keys.
+Arrow keys on the handle move by `keyboard.moveStep` (default 24). Shift uses `keyboard.fastStep` (default 96). Alt+arrows resize from the bottom-right when `keyboard.resizeWithAlt` (default true) and `resizable` is not `false`. `ArrowLeft` decreases `x`, including in RTL. Keys clamp but do not snap, so a step smaller than the snap threshold can leave an edge. `data-snap` still lists the edges the box touches. The package does not announce that change. Use `onSnap` when the host should. Arrow keys in a field inside the handle (`input`, `textarea`, `select`, contenteditable), or ones a handler already prevented, are left alone. A pointerdown on a button inside the handle does not drag, unless the button has `data-yorozu-floating-panel-grip`: use that for a grip button that both drags and takes arrow keys.
 
 The session marks the handle with `data-yorozu-floating-panel-handle` and sets `touch-action: none` on it and on `resizeHandle`, so a touch drag is not taken over by page panning. `destroy` restores the previous value. `default.css` gives the handle `cursor: grab` and `user-select: none` in the free layout.
 
@@ -42,13 +42,15 @@ Pass `focusCycle` to move focus with F6. From inside the panel, F6 focuses the f
 
 `open` reads `memory.key` from `sessionStorage` when the value is a finite `{ x, y, w, h }`. Otherwise it uses the dock. Pass `from` and `open` runs `growFromRect`. With no `from`, the panel fades in.
 
-`close` runs `shrinkToRect` when you pass `to`. Otherwise it fades out. The reasons are `"escape"`, `"outside"`, `"api"`, and `"history"`. When focus is inside at close, it moves to `returnFocus()`, else to `to` when it is an element, else to the first `focusCycle` target. Focus outside the panel is left alone.
+`close` runs `shrinkToRect` when you pass `to`. Otherwise it fades out. When the close settles, `onClose` is called with `"escape"`, `"outside"`, `"api"`, or `"history"`. When focus is inside at close, it moves to `returnFocus()`, else to `to` when it is an element, else to the first `focusCycle` target. Focus outside the panel is left alone.
+
+Omit `level` to use `defaultLevel` from `@yorozu/animations` (`"med"` under `prefers-reduced-motion: reduce` when no level source is set). `"med"` fades open, close, minimize, and restore for 150ms, and a snap writes the box with no animation. `"low"` paints the end state immediately.
 
 While closed, and once a minimize shrink settles, the panel gets `inert` and `visibility: hidden`, so the invisible box does not take clicks or focus. It is `inert` from the start of a close or minimize. `open` and `restore` reveal it.
 
 `open` pushes a history entry so Back closes the panel. Pass `history: false` to skip it.
 
-`minimize({ pill })` shrinks to the pill and sets `pill.restore`. That function calls `restore` and then deletes itself. `restore`, `close`, and `destroy` also delete `pill.restore`. You own the pill element. The package does not paint the pill or animate it. Minimize only shrinks the panel to the pill's rect.
+`minimize({ pill })` sets `pill.restore`, calls `onMinimize`, and shrinks to the pill. `pill.restore` calls `restore` and then deletes itself. `restore`, `close`, and `destroy` also delete `pill.restore`. You own the pill element. The package does not paint the pill or animate it. Minimize only shrinks the panel to the pill's rect.
 
 `moveTo`, `snap`, and `clamp` write the box onto the element. `box` reads it back. `destroy` removes the listeners and releases the history entry.
 
@@ -56,7 +58,7 @@ In RTL, the default dock mirrors to `"top-left"` and the right inset applies on 
 
 ## Place
 
-`initialBox`, `clampBox`, `snapBox`, `moveBox`, `resizeBox`, and `narrowBox` are pure. `snapBox` returns the box and the edges within the threshold. The session calls them. You can call them without a DOM.
+`initialBox`, `clampBox`, `snapBox`, `moveBox`, `resizeBox`, `narrowBox`, `edgesAt`, and `parsePanelBox` are pure. `snapBox` returns the box and the edges within the threshold. `edgesAt(box, container, margin)` reports the edges the box already touches, within half a pixel, and does not move it. `parsePanelBox(raw)` returns `{ x, y, w, h }` when `raw` is JSON of four finite numbers, and null otherwise. The session calls them. You can call them without a DOM.
 
 ## Install
 
